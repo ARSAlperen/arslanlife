@@ -14,8 +14,8 @@
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="icon-japonya.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="icon-japonya.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=9.53.2" />
-  <link rel="stylesheet" href="css/gemini.css?v=9.53.2" />
+  <link rel="stylesheet" href="css/style.css?v=9.54.0" />
+  <link rel="stylesheet" href="css/gemini.css?v=9.54.0" />
   <title>ArslanLife</title>
 </head>
 <body>
@@ -310,7 +310,6 @@
           </div>
         </div>
       </div>
-      <div id="ekranKullanimPanel"></div>
       </div>
       <div data-kapi="gorunum" class="hidden">
       <div id="temaMotorPanel"></div>
@@ -372,6 +371,7 @@
       </div>
       </div>
       <div data-kapi="bildirim" class="hidden">
+      <div id="kocAyarPanel"></div>
       <div class="section-box">
         <label class="row" style="cursor:pointer;margin-bottom:10px;"><span style="font-weight:700;">Bu telefona bildirim gelsin</span><input id="ayarBildirimAcik" type="checkbox" class="ay-anahtar" onchange="bildirimAc(this.checked)" /></label>
         <div id="ayarPush"></div>
@@ -417,8 +417,8 @@
           <label class="btn btn-sm btn-ghost" style="flex:1;text-align:center;cursor:pointer;">Yedek yükle<input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" /></label>
         </div>
         <button id="yedekGeriBtn" class="btn btn-sm btn-ghost hidden" style="width:100%;margin-top:8px;" onclick="yedekGeriAl()">↩️ Yedek yüklemeden önceki hâle dön</button>
+        <div id="veriKasaPanel"></div>
       </div>
-      <div id="veriKasaPanel"></div>
       <div class="section-box">
         <div style="font-weight:700;font-size:13px;margin-bottom:8px;">🗑️ Son 30 günde silinenler</div>
         <div id="copListe"></div>
@@ -550,7 +550,7 @@
       </div>
       </details>
       </div>
-      <span id="appVersionBadge" class="muted ay-surum">v9.53.2 (29 Ara 21:17 — x)<12px temizliği)</span>
+      <span id="appVersionBadge" class="muted ay-surum">v9.54.0 (29 Ara 21:17 — Harita: gizli görevler, nadir araçlar, sır açıklamaları)<12px temizliği)</span>
     </div>
   </div>
 
@@ -733,6 +733,7 @@
         <button class="btn btn-sm btn-cyan" onclick="lookupBarcode()">Ara</button>
       </div>
       <div id="barcodeResultBox"></div>
+      <div id="barcodeCompareBox"></div>
     </div>
   </div>
 
@@ -991,7 +992,7 @@
   <script type="module">
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
     function bootApp(attempt) {
-      var url = attempt === 0 ? "./js/app.js?v=9.53.2" : "./js/app.js?v=9.53.2&r=" + Date.now();
+      var url = attempt === 0 ? "./js/app.js?v=9.54.0" : "./js/app.js?v=9.54.0&r=" + Date.now();
       return import(url).catch(function(err) {
         if (navigator.onLine !== false && attempt < 2) {
           return sleep(attempt === 0 ? 700 : 1800).then(function() { return bootApp(attempt + 1); });
@@ -1001,7 +1002,7 @@
     }
     bootApp(0).catch(function(err) {
       if (typeof window.__arslanLogError === "function") {
-        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.53.2", err && err.stack);
+        window.__arslanLogError("boot_import", (err && err.message) ? err.message : String(err), "js/app.js?v=9.54.0", err && err.stack);
       }
       window.__arslanAcilamadi();
     });

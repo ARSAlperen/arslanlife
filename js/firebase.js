@@ -41,13 +41,13 @@ async function ensureFirebaseSdk() {
   }
   return fbSdkPromise;
 }
-import { filmOrtakBirlestir } from "./film-ortak.js?v=9.53.2";
+import { filmOrtakBirlestir } from "./film-ortak.js?v=9.54.0";
 import {
   state, DEFAULT_STATE, NAV_MODULES, KARTLAR, saveLocal, profileDisplayName, partnerProfileId,
   mergeById, mergeTrips, mergeButce, mergeDateMap, mekanDuzelt, merakTasi
-} from "./state.js?v=9.53.2";
-import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.53.2";
-import { ayikla, arsivYolla } from "./suzgec.js?v=9.53.2";
+} from "./state.js?v=9.54.0";
+import { kisiselKarar, kisiselBirlestir, ozet } from "./kisisel-birlestir.js?v=9.54.0";
+import { ayikla, arsivYolla } from "./suzgec.js?v=9.54.0";
 
 let db = null;
 let authUid = "";

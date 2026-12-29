@@ -1,15 +1,19 @@
-// Beslenme Zekâsı (Dalga 3): 100 dışarı öğünü, aç/kapa aralıklı oruç (16:8), akıllı haftalık
-// kalori bankası, kafein kesim uyarısı, sık öğün tek tık fişleri, 2 barkod yan yana kıyaslama,
-// sıcaklık/spor bazlı dinamik su hedefi + gün içi "Hadi su iç" push bildirimi.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.53.2";
-import { pushPersonalToCloud } from "./firebase.js?v=9.53.2";
-import { showToast, haptic } from "./ui.js?v=9.53.2";
-import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.53.2";
-import { DISARI_OGUNLER, DISARI_KATEGORILER } from "./disari-ogun.js?v=9.53.2";
+// Beslenme Zekâsı (v9.54.0 — Mevcut Ekrana Gömülü):
+// - Mevcut öğün input'unda sık yediklerin için anlık combobox
+// - Arka planda 100 dışarı öğünü veri tabanı ("Dışarıda mı yiyorsun?" Evet/Hayır)
+// - Normal öğünlerden otomatik kafein algılama + yalnızca kesim/limit aşımında uyarı
+// - Mevcut barkod ekranında "Karşılaştır" butonu ile 2 ürün yan yana kıyaslama
+// - Mevcut su barında dinamik hedef + yalnızca gerideysen sessizce uyaran "Hadi su iç" bildirimi
+// - Mevcut günlük özet satırında tek hap: haftalık kalori bankası & aç/kapa 16:8 oruç
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.54.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.54.0";
+import { showToast, haptic } from "./ui.js?v=9.54.0";
+import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.54.0";
+import { DISARI_OGUNLER } from "./disari-ogun.js?v=9.54.0";
 
 let _kanca = { ogunEkle: () => {}, addWater: () => {}, render: () => {}, gunHedefi: () => ({ kcal: 2100 }) };
-let _disariAra = "", _disariKat = "Tümü", _disariCarpan = 1;
-let _kiasA = null, _kiasB = null, _kiasYukleniyor = false;
+let _disariReddedilen = "";
+let _kiasA = null;
 
 function bzAyar() {
   if (!state.spor) state.spor = {};
@@ -18,10 +22,10 @@ function bzAyar() {
       orucAcik: false,
       orucSaat: 16,
       sonOgunTs: 0,
-      suBildirim: false,
+      suBildirim: true,
       suAralikSaat: 2,
       uykuSaat: "23:30",
-      kafein: {} // { "YYYY-MM-DD": [{ ad, mg, ts }] }
+      kafein: {}
     };
   }
   return state.spor.beslenmeZeka;
@@ -29,7 +33,7 @@ function bzAyar() {
 
 export function bzKancaKur(kanca = {}) {
   _kanca = { ..._kanca, ...kanca };
-  // 100/#16 — Gün içi "Hadi su iç" push bildirim kuyruğu (notify.js gecHaberEkle ile yerel + Worker uyumlu)
+  // Akıllı su bildirimi: zaten hedefin yolundaysan rahatsız etmez; gerideysen "Hadi su iç" der
   gecHaberEkle("su", () => {
     const a = bzAyar();
     if (!a.suBildirim) return [];
@@ -38,6 +42,10 @@ export function bzKancaKur(kanca = {}) {
     const hedef = bzDinamikSuHedefi().hedefMl;
     if (icilen >= hedef) return [];
     const simdi = Date.now();
+    const saatSimdi = new Date(simdi).getHours();
+    // Gün içi beklenen tempo (09:00–21:00 arası doğrusal)
+    const gecenOran = Math.max(0, Math.min(1, (saatSimdi - 9) / 12));
+    if (saatSimdi >= 9 && saatSimdi <= 21 && icilen >= hedef * gecenOran * 0.9) return [];
     const aralikMs = Math.max(1, Number(a.suAralikSaat) || 2) * 3600000;
     const liste = [];
     for (let i = 1; i <= 3; i++) {
@@ -48,62 +56,55 @@ export function bzKancaKur(kanca = {}) {
         kimlik: `hatirlat-${i}`,
         an,
         baslik: "💧 Hadi su iç!",
-        metin: `Bugün ${icilen} / ${hedef} ml içtin. Bir bardak (+250 ml) içip tek dokunuşla kaydet.`
+        metin: `Bugün ${icilen} / ${hedef} ml içtin. Bir bardak (+250 ml) içip kaydet.`
       });
     }
     return liste;
   });
 }
 
-// 100/#16 — Sıcaklık ve spor bazlı dinamik su hedefi
-export function bzDinamikSuHedefi() {
-  const taban = Number(state.spor?.nutrition?.targets?.waterMl) || 2500;
+// Sıcaklık + spor bazlı dinamik su hedefi (mevcut su barına doğrudan yedirilir)
+export function bzDinamikSuHedefi(tabanVerilen) {
+  const taban = Number(tabanVerilen) || Number(state.spor?.nutrition?.targets?.waterMl) || 2500;
   const bugun = todayISO();
-  const sporVar = Boolean(state.spor?.activeSession) || (state.spor?.history || []).some(h => h?.date === bugun);
-  let sicakC = 0;
-  try {
-    const w = state.weatherCache || state.weather || {};
-    sicakC = Number(w.temp ?? w.current?.temp_c ?? w.current?.temperature_2m ?? 0) || 0;
-  } catch {}
-  const bonusSpor = sporVar ? 500 : 0;
-  const bonusSicak = sicakC >= 28 ? 500 : 0;
-  const hedefMl = taban + bonusSpor + bonusSicak;
-  const neden = [bonusSpor ? "+500 ml spor" : "", bonusSicak ? `+500 ml sıcak (${Math.round(sicakC)}°C)` : ""].filter(Boolean).join(" · ");
-  return { taban, hedefMl, bonus: bonusSpor + bonusSicak, neden };
+  const sporVar = (state.spor?.history || []).some(h => h?.date === bugun) || state.spor?.activeSession?.date === bugun;
+  const sicak = Number(state.weather?.current?.temp ?? state.weather?.temp ?? 0);
+  let bonus = 0;
+  const sebep = [];
+  if (sporVar) { bonus += 500; sebep.push("spor"); }
+  if (sicak >= 28) { bonus += 400; sebep.push(`${Math.round(sicak)}°C`); }
+  else if (sicak >= 24) { bonus += 200; sebep.push(`${Math.round(sicak)}°C`); }
+  return { taban, bonus, hedefMl: taban + bonus, sebep: sebep.join(" + ") };
+}
+
+export function bzSuBildirimAcik() {
+  return Boolean(bzAyar().suBildirim);
 }
 
 export function bzSuBildirimToggle() {
   const a = bzAyar();
   a.suBildirim = !a.suBildirim;
   saveLocal();
-  pushPersonalToCloud(true);
-  if (!a.suBildirim) {
-    gecHaberSil("su", ["hatirlat-1", "hatirlat-2", "hatirlat-3"]).catch(() => {});
-  }
+  pushPersonalToCloud();
+  if (!a.suBildirim) gecHaberSil("su", "hatirlat-1");
   haptic("light");
-  showToast(a.suBildirim ? "💧 Gün içi 'Hadi su iç' hatırlatıcı açıldı (2 saatte bir)." : "💧 Su hatırlatıcı kapatıldı.");
+  showToast(a.suBildirim ? "💧 Akıllı su uyarısı açık — sadece geride kalırsan haber verir." : "💧 Su bildirimi kapatıldı.");
   _kanca.render();
 }
 
-export function bzSuHizliEkle(ml) {
+export function bzSuHizliEkle(ml = 250) {
   _kanca.addWater(ml);
-  haptic("success");
-  showToast(`💧 +${ml} ml su kaydedildi!`, { type: "success" });
-  const bugun = todayISO();
-  if ((state.spor?.nutrition?.days?.[bugun]?.waterMl || 0) >= bzDinamikSuHedefi().hedefMl) {
-    gecHaberSil("su", ["hatirlat-1", "hatirlat-2", "hatirlat-3"]).catch(() => {});
-  }
 }
 
-// 100/#11 — Aralıklı oruç (16:8) canlı pencere sayacı (Aç/Kapa anahtarı!)
+// Aç/Kapa 16:8 Aralıklı Oruç (sadece mevcut özet satırında ufak hap)
 export function bzOrucToggle() {
   const a = bzAyar();
   a.orucAcik = !a.orucAcik;
   if (a.orucAcik && !a.sonOgunTs) a.sonOgunTs = Date.now();
   saveLocal();
-  pushPersonalToCloud(true);
+  pushPersonalToCloud();
   haptic("light");
-  showToast(a.orucAcik ? "⏳ Aralıklı oruç (16:8) açıldı." : "⏳ Aralıklı oruç kapatıldı.");
+  showToast(a.orucAcik ? "⏳ 16:8 Oruç sayacı açıldı." : "⏳ Oruç sayacı kapatıldı.");
   _kanca.render();
 }
 
@@ -112,282 +113,246 @@ export function bzOrucBaslat() {
   a.orucAcik = true;
   a.sonOgunTs = Date.now();
   saveLocal();
-  pushPersonalToCloud(true);
-  haptic("success");
-  showToast("⏳ Son öğün şimdi olarak işaretlendi — 16 saatlik açlık penceresi başladı!", { type: "success" });
+  pushPersonalToCloud();
+  haptic("medium");
+  showToast("⏳ Son öğün şimdi işaretlendi — 16 saatlik pencere başladı.");
   _kanca.render();
 }
 
-function orucKartHtml() {
+function bzOrucBilgi() {
   const a = bzAyar();
-  if (!a.orucAcik) {
-    return `<div class="row bz-mini-toggle">
-      <span class="muted" style="font-size:12.5px;">⏳ Aralıklı Oruç (16:8) şu an kapalı</span>
-      <button type="button" class="btn btn-xs btn-ghost" onclick="bzOrucToggle()">Aç</button>
-    </div>`;
-  }
-  const hedefMs = (Number(a.orucSaat) || 16) * 3600000;
-  const gecenMs = a.sonOgunTs ? Math.max(0, Date.now() - a.sonOgunTs) : 0;
-  const kalanMs = Math.max(0, hedefMs - gecenMs);
-  const yuzde = Math.min(100, Math.round((gecenMs / hedefMs) * 100));
-  const sa = Math.floor(kalanMs / 3600000), dk = Math.floor((kalanMs % 3600000) / 60000);
-  const acilisSaat = a.sonOgunTs ? new Date(a.sonOgunTs + hedefMs).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "--:--";
-  const bitti = kalanMs === 0 && a.sonOgunTs > 0;
-  return `<div class="bz-box">
-    <div class="row" style="margin-bottom:4px;">
-      <b>⏳ Aralıklı Oruç (16:8)</b>
-      <div style="display:flex;gap:5px;">
-        <button type="button" class="btn btn-xs btn-cyan" onclick="bzOrucBaslat()">Son öğünü bitirdim</button>
-        <button type="button" class="btn btn-xs btn-ghost" onclick="bzOrucToggle()">Kapat</button>
-      </div>
-    </div>
-    <div class="bz-bar"><i style="width:${yuzde}%;background:${bitti ? "#10b981" : "#38bdf8"};"></i></div>
-    <div class="row" style="font-size:12px;margin-top:4px;">
-      <span>${bitti ? "✅ Yeme penceresi açık!" : `Kalan: <b>${sa} sa ${dk} dk</b>`}</span>
-      <span class="muted">Açılış: ${acilisSaat} (%${yuzde})</span>
-    </div>
-  </div>`;
+  if (!a.orucAcik) return null;
+  const saat = Number(a.orucSaat) || 16;
+  const gecenDk = a.sonOgunTs ? Math.max(0, Math.floor((Date.now() - a.sonOgunTs) / 60000)) : 0;
+  const s = Math.floor(gecenDk / 60), d = gecenDk % 60;
+  return { tamam: gecenDk >= saat * 60, metin: `${s}s ${d}dk / ${saat}s` };
 }
 
-// 100/#13 — Akıllı haftalık kalori bankası (spor/dinlenme günü + hafta sonu esnek pay)
-function haftalikBankaHtml() {
+// Akıllı Haftalık Kalori Bankası (mevcut özet satırına tek hap)
+function bzHaftalikBanka() {
+  const days = state.spor?.nutrition?.days || {};
   const bugun = new Date();
-  const gunNo = (bugun.getDay() + 6) % 7; // Pzt=0 ... Paz=6
-  const pazartesi = new Date(bugun);
-  pazartesi.setDate(bugun.getDate() - gunNo);
-  let haftaHedef = 0, haftaYenen = 0, doluGun = 0;
-  for (let i = 0; i <= gunNo; i++) {
-    const d = new Date(pazartesi);
-    d.setDate(pazartesi.getDate() + i);
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const h = _kanca.gunHedefi(iso)?.kcal || 2100;
-    const gun = state.spor?.nutrition?.days?.[iso];
-    const kcal = (gun?.meals || []).reduce((s, m) => s + (Number(m.kcal) || 0), 0);
+  const pazartesiFark = (bugun.getDay() + 6) % 7;
+  let alinan = 0, hedefToplam = 0, kayitliGun = 0;
+  for (let i = 0; i < pazartesiFark; i++) {
+    const dt = new Date(bugun);
+    dt.setDate(bugun.getDate() - (pazartesiFark - i));
+    const iso = dt.toISOString().slice(0, 10);
+    const d = days[iso];
+    const kcal = (d?.meals || []).reduce((s, m) => s + (Number(m.kcal) || 0), 0);
     if (kcal > 0) {
-      haftaHedef += h;
-      haftaYenen += kcal;
-      doluGun++;
+      alinan += kcal;
+      hedefToplam += _kanca.gunHedefi(iso)?.kcal || 2100;
+      kayitliGun++;
     }
   }
-  const fark = Math.round(haftaHedef - haftaYenen); // + ise tasarruf, - ise fazla
-  const kalanGun = Math.max(1, 6 - gunNo);
-  const gunBasi = Math.round(fark / kalanGun);
-  const durum = !doluGun
-    ? "Bu hafta öğün girdikçe hafta sonu esnek kalori payın burada hesaplanır."
-    : fark >= 150
-    ? `Bu hafta <b>+${fark} kcal</b> güvenli bütçe biriktirdin. Kalan ${kalanGun} günde günde <b>+${gunBasi} kcal</b> (veya hafta sonu tek akşamda esnek öğün) kullanabilirsin.`
-    : fark <= -250
-    ? `Bu hafta hedefin <b>${Math.abs(fark)} kcal</b> üstündesin. Kalan ${kalanGun} günde günde yalnızca <b>${Math.abs(gunBasi)} kcal</b> hafif kısarak haftayı tam dengede kapatabilirsin.`
-    : `Haftalık kalori dengen tam hedefte (${fark >= 0 ? "+" : ""}${fark} kcal). Harika gidiyorsun!`;
-  return `<div class="bz-box">
-    <div class="row" style="margin-bottom:4px;">
-      <b>🏦 Akıllı Haftalık Kalori Bankası</b>
-      <span class="badge ${fark >= 0 ? "green" : ""}">${fark >= 0 ? "+" : ""}${fark} kcal</span>
-    </div>
-    <div style="font-size:12.5px;line-height:1.45;">${durum}</div>
-  </div>`;
+  const kalanGun = Math.max(1, 7 - pazartesiFark);
+  const fark = Math.round(hedefToplam - alinan);
+  const gunlukPay = Math.round(fark / kalanGun);
+  return { kayitliGun, fark, gunlukPay };
 }
 
-// 35/#08 — Kafein kesim saati ve uyku kalitesi uyarısı
-export function bzKafeinEkle(ad, mg) {
+export function bzOzetHapHtml() {
+  const banka = bzHaftalikBanka();
+  const oruc = bzOrucBilgi();
+  const bankaTxt = banka.kayitliGun > 0
+    ? (banka.fark >= 0
+        ? `<span class="bz-hap bz-hap-ok">🏦 Hafta +${banka.fark} kcal (+${banka.gunlukPay}/g)</span>`
+        : `<span class="bz-hap bz-hap-warn">🏦 Hafta ${banka.fark} kcal (${banka.gunlukPay}/g)</span>`)
+    : "";
+  const orucBtn = oruc
+    ? `<button type="button" class="bz-hap ${oruc.tamam ? "bz-hap-ok" : "bz-hap-info"}" onclick="bzOrucToggle()" title="Kapatmak için dokun">⏳ ${oruc.metin}</button>
+       <button type="button" class="bz-hap" onclick="bzOrucBaslat()" title="Son öğünü şimdi başlat">↺</button>`
+    : `<button type="button" class="bz-hap" onclick="bzOrucToggle()">⏳ Oruç</button>`;
+  return `<div class="bz-ozet-row">${bankaTxt}${orucBtn}</div>`;
+}
+
+// Normal öğünlerden otomatik kafein algılama (ayrı kafein menüsü yok)
+const KAFEIN_KURALLAR = [
+  [/espresso|double\s*shot/i, 75],
+  [/filtre\s*kahve|americano|cold\s*brew/i, 120],
+  [/latte|cappuccino|flat\s*white|macchiato|mocha|cortado|kahve/i, 75],
+  [/t[üu]rk\s*kahvesi/i, 65],
+  [/enerji\s*i[çc]ece[ğg]i|red\s*bull|monster/i, 80],
+  [/matcha|ye[şs]il\s*[çc]ay|[çc]ay/i, 35],
+  [/kola|cola|pepsi/i, 35]
+];
+
+export function bzOgunKafeinKontrol(meal) {
+  const ad = String(meal?.name || "").trim();
+  if (!ad) return;
+  let mg = 0;
+  for (const [rx, val] of KAFEIN_KURALLAR) {
+    if (rx.test(ad)) { mg = val; break; }
+  }
+  if (!mg) return;
   const a = bzAyar();
   const bugun = todayISO();
-  if (!a.kafein || typeof a.kafein !== "object") a.kafein = {};
+  if (!a.kafein) a.kafein = {};
   if (!Array.isArray(a.kafein[bugun])) a.kafein[bugun] = [];
   a.kafein[bugun].push({ ad, mg, ts: Date.now() });
-  saveLocal();
-  pushPersonalToCloud(true);
-  haptic("light");
-  const uykuSaat = Number(String(a.uykuSaat || "23:30").split(":")[0]) || 23;
-  const kesim = (uykuSaat - 8 + 24) % 24;
+  const toplam = a.kafein[bugun].reduce((s, x) => s + (Number(x.mg) || 0), 0);
+  const [uh] = String(a.uykuSaat || "23:30").split(":").map(Number);
+  const kesim = ((uh || 23) - 8 + 24) % 24;
   const simdiSaat = new Date().getHours();
-  if (simdiSaat >= kesim) {
-    showToast(`☕ ${ad} (${mg} mg) eklendi — Uyarı: uyku kesim saatini (${String(kesim).padStart(2, "0")}:00) geçtin!`, { duration: 4800 });
-  } else {
-    showToast(`☕ ${ad} (+${mg} mg kafein) kaydedildi.`, { type: "success" });
+  saveLocal();
+  if (toplam >= 350) {
+    showToast(`☕ Günlük kafein ${toplam} mg oldu (400 mg sınırına yaklaştın).`, { duration: 4200 });
+  } else if (simdiSaat >= kesim) {
+    showToast(`🌙 Kafein kesim saatini (${String(kesim).padStart(2, "0")}:00) geçtin — uyku için bundan sonra kafeinsiz tercih et.`, { duration: 4200 });
   }
-  _kanca.render();
 }
 
-function kafeinKartHtml() {
-  const a = bzAyar();
-  const bugun = todayISO();
-  const liste = Array.isArray(a.kafein?.[bugun]) ? a.kafein[bugun] : [];
-  const toplam = liste.reduce((s, x) => s + (Number(x.mg) || 0), 0);
-  const uykuSaat = Number(String(a.uykuSaat || "23:30").split(":")[0]) || 23;
-  const kesim = (uykuSaat - 8 + 24) % 24;
-  const gec = new Date().getHours() >= kesim;
-  return `<div class="bz-box">
-    <div class="row" style="margin-bottom:6px;">
-      <b>☕ Kafein &amp; Uyku Kesimi (${toplam} / 400 mg)</b>
-      <span class="muted" style="font-size:11.5px;">Kesim: ${String(kesim).padStart(2, "0")}:00</span>
-    </div>
-    ${gec ? `<div class="bz-warn">🌙 Uyku kalitesi için kafein kesim saatini geçtin; kafeinsiz tercih et.</div>` : ""}
-    <div style="display:flex;flex-wrap:wrap;gap:5px;">
-      <button type="button" class="btn btn-xs btn-ghost" onclick="bzKafeinEkle('Türk Kahvesi',65)">+ Türk Kahvesi (65mg)</button>
-      <button type="button" class="btn btn-xs btn-ghost" onclick="bzKafeinEkle('Filtre / Americano',120)">+ Filtre/Amer. (120mg)</button>
-      <button type="button" class="btn btn-xs btn-ghost" onclick="bzKafeinEkle('Espresso / Latte',75)">+ Espresso (75mg)</button>
-      <button type="button" class="btn btn-xs btn-ghost" onclick="bzKafeinEkle('Çay',35)">+ Çay (35mg)</button>
-    </div>
-  </div>`;
+// Sık yediklerin + 100 dışarı öğünü: mevcut öğün input'unda yazarken alttan açılan ufak combobox
+function normTr(s) {
+  return String(s || "").toLowerCase().replace(/ı/g, "i").replace(/İ/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c").trim();
 }
 
-// 35/#10 — Sık yenen öğün tek dokunuş fişleri
-function sikOgunlerBul() {
+function sikOgunHavuzu() {
   const days = state.spor?.nutrition?.days || {};
-  const harita = new Map();
-  Object.values(days).forEach(d => {
-    (d?.meals || []).forEach(m => {
-      const ad = String(m?.name || "").trim();
-      if (!ad || ad.length < 2 || Number(m.kcal) <= 0) return;
-      const k = ad.toLowerCase();
-      const prev = harita.get(k);
-      if (prev) prev.n++;
-      else harita.set(k, { n: 1, name: ad, kcal: Math.round(Number(m.kcal) || 0), protein: Math.round(Number(m.protein) || 0), carbs: Math.round(Number(m.carbs) || 0), fat: Math.round(Number(m.fat) || 0) });
-    });
-  });
-  return Array.from(harita.values()).sort((a, b) => b.n - a.n).slice(0, 6);
+  const map = new Map();
+  for (const fav of (state.spor?.nutrition?.favorites || [])) {
+    const key = normTr(fav?.name);
+    if (!key) continue;
+    map.set(key, { name: fav.name, kcal: Math.round(fav.kcal || 0), protein: Math.round(fav.protein || 0), carbs: Math.round(fav.carbs || 0), fat: Math.round(fav.fat || 0), sayi: 5, kaynak: "Favori" });
+  }
+  const gunler = Object.keys(days).sort().slice(-30);
+  for (const iso of gunler) {
+    for (const m of (days[iso]?.meals || [])) {
+      const key = normTr(m?.name);
+      if (!key || !(m.kcal > 0)) continue;
+      const cur = map.get(key) || { name: m.name, kcal: Math.round(m.kcal), protein: Math.round(m.protein || 0), carbs: Math.round(m.carbs || 0), fat: Math.round(m.fat || 0), sayi: 0, kaynak: "Sık" };
+      cur.sayi += 1;
+      map.set(key, cur);
+    }
+  }
+  return [...map.values()].sort((a, b) => b.sayi - a.sayi);
 }
 
-export function bzSikOgunEkle(idx) {
-  const liste = sikOgunlerBul();
-  const m = liste[idx];
-  if (!m) return;
-  _kanca.ogunEkle({ name: m.name, kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, source: "quick" });
-  haptic("success");
-  showToast(`⚡ ${m.name} (${m.kcal} kcal) eklendi!`, { type: "success" });
-}
-
-// 100/#15 — 100 Dışarı Öğünü Kataloğu etkileşimleri
-export function bzDisariAra(v) { _disariAra = String(v || "").trim().toLowerCase(); bzDisariListeCiz(); }
-export function bzDisariKatSec(k) { _disariKat = k; bzDisariListeCiz(); }
-export function bzDisariCarpanSec(c) { _disariCarpan = Number(c) || 1; bzDisariListeCiz(); }
-
-export function bzDisariEkle(idx) {
-  const item = DISARI_OGUNLER[idx];
-  if (!item) return;
-  const [ad, , kcal, p, k, y] = item;
-  const c = _disariCarpan || 1;
-  const etiket = c === 1 ? ad : `${ad} (${c}×)`;
-  _kanca.ogunEkle({
-    name: etiket,
-    kcal: Math.round(kcal * c),
-    protein: Math.round(p * c),
-    carbs: Math.round(k * c),
-    fat: Math.round(y * c),
-    source: "disari100"
-  });
-  haptic("success");
-  showToast(`🍽️ ${etiket} (${Math.round(kcal * c)} kcal) eklendi!`, { type: "success" });
-}
-
-export function bzDisariListeCiz() {
-  const box = document.getElementById("bzDisariListe");
+export function bzOneriGuncelle(metin = "") {
+  const box = document.getElementById("mealSmartSuggest");
   if (!box) return;
-  const sonuclar = DISARI_OGUNLER.map((x, idx) => ({ x, idx })).filter(({ x }) => {
-    if (_disariKat !== "Tümü" && x[1] !== _disariKat) return false;
-    if (_disariAra && !`${x[0]} ${x[1]}`.toLowerCase().includes(_disariAra)) return false;
-    return true;
-  });
-  const goster = sonuclar.slice(0, 24);
-  box.innerHTML = goster.length ? goster.map(({ x, idx }) => {
-    const c = _disariCarpan || 1;
-    return `<div class="bz-disari-row">
-      <div><b>${escapeHtml(x[0])}</b><small class="muted">${Math.round(x[2]*c)} kcal · P ${Math.round(x[3]*c)}g · K ${Math.round(x[4]*c)}g · Y ${Math.round(x[5]*c)}g</small></div>
-      <button type="button" class="btn btn-xs btn-cyan" onclick="bzDisariEkle(${idx})">+ Ekle</button>
+  const q = normTr(metin);
+  if (q.length < 2) { box.innerHTML = ""; return; }
+
+  // 1) Sık yediklerin / favoriler combobox (en fazla 4 öneri)
+  const siklar = sikOgunHavuzu().filter(m => normTr(m.name).includes(q)).slice(0, 4);
+
+  // 2) Arka plan 100 dışarı öğünü eşleşmesi (yalnızca reddedilmemişse)
+  let disariIdx = -1;
+  if (_disariReddedilen !== q) {
+    disariIdx = DISARI_OGUNLER.findIndex(x => normTr(x[0]).includes(q) || q.includes(normTr(x[0].split("(")[0])));
+  }
+
+  let html = "";
+  if (siklar.length) {
+    html += `<div class="bz-combo">${siklar.map(m =>
+      `<button type="button" class="bz-combo-item" onclick="bzSikSec('${encodeURIComponent(m.name)}',${m.kcal},${m.protein},${m.carbs},${m.fat})">
+        <span><b>${escapeHtml(m.name)}</b> <small class="muted">(${m.kaynak})</small></span>
+        <span class="bz-combo-kcal">${m.kcal} kcal</span>
+      </button>`
+    ).join("")}</div>`;
+  }
+  if (disariIdx >= 0) {
+    const d = DISARI_OGUNLER[disariIdx];
+    html += `<div class="bz-disari-soru">
+      <span>🍽️ <b>${escapeHtml(d[0])}</b> — Dışarıda mı yiyorsun?</span>
+      <div class="bz-disari-btns">
+        <button type="button" class="btn btn-xs btn-cyan" onclick="bzDisariOnayla(${disariIdx})">Evet (${d[2]} kcal)</button>
+        <button type="button" class="btn btn-xs btn-ghost" onclick="bzDisariReddet('${escapeHtml(q)}')">Hayır, evde</button>
+      </div>
     </div>`;
-  }).join("") + (sonuclar.length > 24 ? `<div class="muted" style="text-align:center;font-size:11.5px;margin-top:6px;">${sonuclar.length} öğünden ilk 24'ü — aratarak daraltabilirsin.</div>` : "")
-  : `<div class="muted">Eşleşen dışarı öğünü bulunamadı.</div>`;
+  }
+  box.innerHTML = html;
 }
 
-// 35/#07 — Barkodla 2 ürünü yan yana kıyaslama (OpenFoodFacts ücretsiz API)
-async function barkodGetir(kod) {
-  const r = await fetch(`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(kod)}.json`);
-  const d = await r.json();
-  if (!d || d.status !== 1 || !d.product) return null;
-  const p = d.product, n = p.nutriments || {};
-  return {
-    kod,
-    ad: p.product_name_tr || p.product_name || `Ürün ${kod}`,
-    kcal: Math.round(Number(n["energy-kcal_100g"] || 0)),
-    protein: +(Number(n.proteins_100g || 0)).toFixed(1),
-    seker: +(Number(n.sugars_100g || 0)).toFixed(1),
-    yag: +(Number(n.fat_100g || 0)).toFixed(1)
-  };
+export function bzSikSec(encName, kcal, protein, carbs, fat) {
+  const name = decodeURIComponent(encName);
+  _kanca.ogunEkle({ name, kcal: Number(kcal), protein: Number(protein), carbs: Number(carbs), fat: Number(fat), source: "quick" });
+  const inp = document.getElementById("mealTextInput");
+  if (inp) inp.value = "";
+  const box = document.getElementById("mealSmartSuggest");
+  if (box) box.innerHTML = "";
+  haptic("light");
 }
 
-export async function bzBarkodKiyasla() {
-  const a = (document.getElementById("bzBarkodA")?.value || "").trim();
-  const b = (document.getElementById("bzBarkodB")?.value || "").trim();
-  if (a.length < 6 || b.length < 6) { showToast("İki ürünün barkod numarasını gir."); return; }
-  _kiasYukleniyor = true;
-  _kanca.render();
-  try {
-    const [ua, ub] = await Promise.all([barkodGetir(a), barkodGetir(b)]);
-    _kiasA = ua; _kiasB = ub;
-    if (!ua || !ub) showToast("Ürünlerden biri OpenFoodFacts'te bulunamadı.", { type: "error" });
-    else haptic("success");
-  } catch {
-    showToast("Barkod sorgusu başarısız (internet bağlantını kontrol et).", { type: "error" });
-  } finally {
-    _kiasYukleniyor = false;
-    _kanca.render();
+export function bzDisariOnayla(idx) {
+  const item = DISARI_OGUNLER[Number(idx)];
+  if (!item) return;
+  _kanca.ogunEkle({
+    name: `${item[0]} (Dışarıda)`,
+    kcal: item[2], protein: item[3], carbs: item[4], fat: item[5],
+    source: "disari"
+  });
+  const inp = document.getElementById("mealTextInput");
+  if (inp) inp.value = "";
+  const box = document.getElementById("mealSmartSuggest");
+  if (box) box.innerHTML = "";
+  haptic("medium");
+}
+
+export function bzDisariReddet(q) {
+  _disariReddedilen = String(q || "");
+  const box = document.getElementById("mealSmartSuggest");
+  if (box) {
+    const soru = box.querySelector(".bz-disari-soru");
+    if (soru) soru.remove();
   }
 }
 
-export function bzPanelHtml() {
-  const su = bzDinamikSuHedefi();
-  const a = bzAyar();
-  const siklar = sikOgunlerBul();
-  return `<div class="card bz-card">
+// Mevcut Barkod Ekranı İçi 2 Ürün Karşılaştırma
+export function bzBarkodKiyasBaslat(prod) {
+  if (!prod?.per100) return;
+  _kiasA = {
+    name: prod.name || "Ürün 1",
+    kcal: Math.round(Number(prod.per100.kcal) || 0),
+    protein: Math.round((Number(prod.per100.protein) || 0) * 10) / 10,
+    carbs: Math.round((Number(prod.per100.carbs) || 0) * 10) / 10,
+    fat: Math.round((Number(prod.per100.fat) || 0) * 10) / 10
+  };
+  haptic("light");
+  bzBarkodKiyasCiz(null);
+  showToast("⚖️ 1. ürün hafızada — şimdi 2. ürünün barkodunu okut veya yaz.");
+}
+
+export function bzBarkodKiyasKapat() {
+  _kiasA = null;
+  const el = document.getElementById("barcodeCompareBox");
+  if (el) el.innerHTML = "";
+}
+
+export function bzBarkodKiyasCiz(prodB) {
+  const el = document.getElementById("barcodeCompareBox");
+  if (!el) return;
+  if (!_kiasA) { el.innerHTML = ""; return; }
+  if (!prodB?.per100 || prodB.name === _kiasA.name) {
+    el.innerHTML = `<div class="bz-disari-soru" style="margin-top:8px;">
+      <span>⚖️ Kıyaslama için <b>${escapeHtml(_kiasA.name)}</b> seçildi — 2. ürünü okut veya ara.</span>
+      <button type="button" class="btn btn-xs btn-ghost" onclick="bzBarkodKiyasKapat()">İptal</button>
+    </div>`;
+    return;
+  }
+  const b = {
+    name: prodB.name || "Ürün 2",
+    kcal: Math.round(Number(prodB.per100.kcal) || 0),
+    protein: Math.round((Number(prodB.per100.protein) || 0) * 10) / 10,
+    carbs: Math.round((Number(prodB.per100.carbs) || 0) * 10) / 10,
+    fat: Math.round((Number(prodB.per100.fat) || 0) * 10) / 10
+  };
+  const a = _kiasA;
+  const skorA = a.protein * 4 - a.kcal * 0.04;
+  const skorB = b.protein * 4 - b.kcal * 0.04;
+  const kazanan = Math.abs(skorA - skorB) < 2 ? "Benzer profil" : (skorA > skorB ? a.name : b.name);
+  el.innerHTML = `<div class="section-box" style="margin-top:8px;border-color:rgba(34,211,238,0.4);">
     <div class="row" style="margin-bottom:6px;">
-      <b>💧 Dinamik Su Hedefi: ${su.hedefMl} ml</b>
-      <button type="button" class="btn btn-xs ${a.suBildirim ? "btn-cyan" : "btn-ghost"}" onclick="bzSuBildirimToggle()">${a.suBildirim ? "🔔 Su Bildirimi Açık" : "🔕 Hadi Su İç Bildirimi"}</button>
+      <b style="font-size:12.5px;">⚖️ 100g Yan Yana Karşılaştırma</b>
+      <button type="button" class="btn btn-xs btn-ghost" onclick="bzBarkodKiyasKapat()">Kapat</button>
     </div>
-    ${su.neden ? `<div class="muted" style="font-size:12px;margin-bottom:6px;">Bonus: ${escapeHtml(su.neden)}</div>` : ""}
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-      <button type="button" class="btn btn-xs btn-cyan" onclick="bzSuHizliEkle(250)">+250 ml Bardak</button>
-      <button type="button" class="btn btn-xs btn-cyan" onclick="bzSuHizliEkle(500)">+500 ml Şişe</button>
-      <button type="button" class="btn btn-xs btn-purple" onclick="bzSuHizliEkle(750)">+750 ml Matara</button>
+    <div class="bz-kias-grid">
+      <div><b>${escapeHtml(a.name)}</b><br>${a.kcal} kcal<br>P: ${a.protein}g • K: ${a.carbs}g • Y: ${a.fat}g</div>
+      <div><b>${escapeHtml(b.name)}</b><br>${b.kcal} kcal<br>P: ${b.protein}g • K: ${b.carbs}g • Y: ${b.fat}g</div>
     </div>
-    ${orucKartHtml()}
-    ${haftalikBankaHtml()}
-    ${siklar.length ? `<div class="bz-box">
-      <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">⚡ Sık Yediklerin (Tek Dokunuş)</div>
-      <div style="display:flex;flex-wrap:wrap;gap:5px;">
-        ${siklar.map((m, idx) => `<button type="button" class="btn btn-xs btn-ghost" onclick="bzSikOgunEkle(${idx})">+ ${escapeHtml(m.name.slice(0, 24))} (${m.kcal})</button>`).join("")}
-      </div>
-    </div>` : ""}
-    ${kafeinKartHtml()}
-
-    <details class="bz-det">
-      <summary>🍽️ Dışarıda Yeme Kataloğu (100 Türk &amp; Dünya Öğünü)</summary>
-      <div style="margin-top:8px;">
-        <input type="search" placeholder="Pide, İskender, döner, latte, sushi ara..." value="${escapeHtml(_disariAra)}" oninput="bzDisariAra(this.value)" style="margin-bottom:6px;" />
-        <div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:6px;">
-          ${DISARI_KATEGORILER.map(k => `<button type="button" class="btn btn-xs ${_disariKat === k ? "btn-cyan" : "btn-ghost"}" onclick="bzDisariKatSec('${k}')">${k}</button>`).join("")}
-        </div>
-        <div class="row" style="gap:4px;margin-bottom:8px;justify-content:flex-start;">
-          <span class="muted" style="font-size:12px;">Porsiyon:</span>
-          ${[0.5, 1, 1.5].map(c => `<button type="button" class="btn btn-xs ${_disariCarpan === c ? "btn-purple" : "btn-ghost"}" onclick="bzDisariCarpanSec(${c})">${c}×</button>`).join("")}
-        </div>
-        <div id="bzDisariListe"></div>
-      </div>
-    </details>
-
-    <details class="bz-det">
-      <summary>🏷️ Barkodla 2 Ürünü Yan Yana Kıyasla (100g)</summary>
-      <div style="margin-top:8px;">
-        <div class="grid-2" style="gap:6px;margin-bottom:6px;">
-          <input id="bzBarkodA" type="text" inputmode="numeric" placeholder="1. Barkod no" style="margin:0;" />
-          <input id="bzBarkodB" type="text" inputmode="numeric" placeholder="2. Barkod no" style="margin:0;" />
-        </div>
-        <button type="button" class="btn btn-xs btn-cyan" style="width:100%;" onclick="bzBarkodKiyasla()">${_kiasYukleniyor ? "Sorgulanıyor..." : "Yan Yana Kıyasla"}</button>
-        ${_kiasA && _kiasB ? `<div class="bz-kiyas">
-          <div class="bz-k-col"><b>${escapeHtml(_kiasA.ad.slice(0, 26))}</b><span>${_kiasA.kcal} kcal</span><span>Protein: <b>${_kiasA.protein}g</b></span><span>Şeker: ${_kiasA.seker}g</span><span>Yağ: ${_kiasA.yag}g</span></div>
-          <div class="bz-k-col"><b>${escapeHtml(_kiasB.ad.slice(0, 26))}</b><span>${_kiasB.kcal} kcal</span><span>Protein: <b>${_kiasB.protein}g</b></span><span>Şeker: ${_kiasB.seker}g</span><span>Yağ: ${_kiasB.yag}g</span></div>
-        </div>` : ""}
-      </div>
-    </details>
+    <div class="muted" style="font-size:12px;margin-top:6px;">Protein/kalori dengesinde öne çıkan: <b style="color:#34d399;">${escapeHtml(kazanan)}</b></div>
   </div>`;
 }
+
