@@ -27,7 +27,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 ### Notlar (en yeni üstte)
 
-- **v9.65.0 (Claude, Akış 5. paket):** `js/akis-kural.js` (Akış'a söylenen sözler, asla listesi, kaynak seçimi, yolculuk/Ankara/çıkış radarı/haftalık soru), JARVIS `akis_kural` işi, bildirim yalnız 3+ kaynaklı olayda ve 08.00-23.00 arası (`scripts/akis_takip.py`), akşam e-postası (`scripts/aksam_posta.py`, `aksam-posta.yml`; `MAIL_KULLANICI` ve `MAIL_SIFRE` secret'ları eklenene kadar bir şey göndermez).
+- **v9.65.0 (Claude, Akış 5. paket):** `js/akis-kural.js` (Akış'a söylenen sözler, asla listesi, kaynak seçimi, yolculuk/Ankara/çıkış radarı/haftalık soru), JARVIS `akis_kural` işi, bildirim yalnız 3+ kaynaklı olayda ve 08.00-23.00 arası (`scripts/akis_takip.py`), akşam özeti uygulama bildirimi olarak gider (`scripts/aksam_ozeti.py`, `aksam-ozeti.yml`, 19.23; e-posta yok).
 
 - **v9.64.0 (Claude, Akış 4. paket):** Akış artık gazeteyle açılır (`js/akis-gazete.js`): günde iki baskı (05:00 ve 17:00), 15 haber, üstte "Son dakika" şeridi, haberden olay dosyasına geçiş. Kaydırmalı akış ve dergi duruyor. Baskı ve dosya eşleştirme kuralları `js/akis-sira.js`, testi `tools/akis_testi.mjs`.
 

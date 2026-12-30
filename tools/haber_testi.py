@@ -31,13 +31,14 @@ l = onem_duzelt([kart(str(i), f"haber {i}", onem=10) for i in range(30)])
 assert max(c["onem"] for c in l) == 8 and sum(c["onem"] >= 7 for c in l) == 15
 iki = kart("x", "büyük olay", onem=10, sources=["A", "B"])
 assert onem_duzelt([iki])[0]["onem"] == 10
-# Bildirim yalnız büyük olayda ve gündüz; akşam e-postası okunmamışları en önemliden başlayarak verir
+# Bildirim yalnız büyük olayda ve gündüz; akşam özeti okunmamışları en önemliden başlayarak verir
 from akis_takip import buyuk_mu, gece_mi  # noqa: E402
-from aksam_posta import kacanlar  # noqa: E402
+from aksam_ozeti import kacanlar, ozet  # noqa: E402
 
 assert buyuk_mu({"sourceCount": 3}) and not buyuk_mu({"sourceCount": 2}) and not buyuk_mu({})
 saatte = lambda s: ((s - 3) % 24) * SAAT + 1000 * 24 * SAAT
 assert gece_mi(saatte(23)) and gece_mi(saatte(7)) and not gece_mi(saatte(8)) and not gece_mi(saatte(22))
 haber = lambda i, onem, saat=1: {**kart(i, f"başlık {i}", onem=onem, saat=saat), "isNews": True}
 assert [c["id"] for c in kacanlar([haber("a", 4), haber("b", 8), haber("c", 9), haber("d", 9, saat=30)], ["c"], t)] == ["b", "a"]
+assert ozet([haber(str(i), 5) for i in range(5)])[1].endswith("ve 2 haber daha")
 print("Haber kalitesi testi geçti.")
