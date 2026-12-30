@@ -1,7 +1,7 @@
 // Bugünün tabağı: yazılan öğünler tek tabakta dilim olur, eksik kalan grup boş dilim olarak görünür.
 // Yalnız çizim ve metin üretir; veriyi beslenme.js verir.
-import { escapeHtml } from "./state.js?v=9.78.1";
-import { katla } from "./mikro.js?v=9.78.1";
+import { escapeHtml } from "./state.js?v=9.78.2";
+import { katla, kokle } from "./mikro.js?v=9.78.2";
 
 // Sıra önemli: bir yemeğin rengi ilk uyan satırdan gelir.
 const TUR = [
@@ -9,7 +9,7 @@ const TUR = [
   ["protein", "#e2b77f", /tavuk|hindi|pilic|kanat/],
   ["protein", "#a55f38", /kofte(?!si)|bonfile|biftek|kiyma|\bdana|\bkuzu|kavurma|antrikot|steak|burger|kebap|doner|sucuk|manti|\bet(i|li)?\b/],
   ["protein", "#c07b3e", /mercimek|nohut|kuru fasulye|barbunya|borulce|humus|falafel/],
-  ["protein", "#fbf3d6", /yumurta|omlet|menemen|yogurt|kefir|peynir|\blor\b|\bsut\b|ayran|cacik|protein|whey/],
+  ["protein", "#fbf3d6", /yumurta|omlet|menemen|yogurt|kefir|peynir|\blor\b|\bsutu?\b|ayran|cacik|protein|whey/],
   ["tahil", "#efe2b8", /pilav|bulgur|makarna|ekmek|ekmeg|tost|simit|pide|lahmacun|pizza|borek|pogaca|yulaf|kinoa|karabugday|cavdar|\bpirinc|sandvic|manti|eriste|durum|patates|musli|granola/],
   ["sebze", "#5f9e58", /salata|brokoli|ispanak|kabak|\broka|semizotu|pirasa|karnabahar|enginar|bamya|sebze|marul|avokado|domates|biber|havuc|patlican|yesillik|menemen|taze fasulye|lahana|dolma|turlu|cacik/],
   ["sebze", "#e27a55", /elma|muz|portakal|mandalina|armut|cilek|uzum|kivi|nar\b|karpuz|kavun|seftali|kayisi|meyve|yaban mersini|ananas|incir|erik/]
@@ -24,15 +24,15 @@ const ONERI = {
 // "Pilav, salata" sebze diliminde "salata" diye yazılır.
 // Ayraçsız uzun adda ("Tavuk pilav salata") yalnız uyan kelime alınır.
 const parcaAdi = (ad, re) => {
-  const p = ad.split(/,|\+| ve | ile /).map(x => x.trim()).find(x => re.test(katla(x))) || ad;
-  return p.length > 13 ? p.split(" ").find(x => re.test(katla(x))) || p : p;
+  const p = ad.split(/,|\+| ve | ile /).map(x => x.trim()).find(x => re.test(kokle(katla(x)))) || ad;
+  return p.length > 13 ? p.split(" ").find(x => re.test(kokle(katla(x)))) || p : p;
 };
 export function tabakVeri(meals = [], totals = {}, hedef = {}) {
   const l = { tahil: [], sebze: [], protein: [] }, yan = [];
   meals.forEach(m => {
     const ad = String(m?.name || "").trim();
     if (!ad) return;
-    const s = katla(`${ad} ${m.icerik || ""}`), once = new Set();
+    const s = kokle(katla(`${ad} ${m.icerik || ""}`)), once = new Set();
     TUR.forEach(([g, renk, re]) => { if (!once.has(g) && re.test(s)) { once.add(g); l[g].push({ ad: parcaAdi(ad, re), renk }); } });
     if (!once.size) (Number(m.protein) >= 15 ? l.protein.push({ ad, renk: "#c99368" }) : yan.push(ad));
   });
