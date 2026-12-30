@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.58.1";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.58.1";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.58.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.58.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.58.1 (30 Ara 00:27 — Harita: Capri'de '64 Coquette)";
+export const APP_VERSION = "9.58.2 (30 Ara 13:27 — GTA VI harita ve kupa denetimi (eksik noktalar, cift temizligi, ozel silah dukkanlari, stick-up))";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
