@@ -51,6 +51,11 @@ def hareketler():
     return list(dict.fromkeys(adlar))
 
 
+def soguma():
+    """js/koc-2.js içindeki soğuma hareketleri: (ad, anlatım)."""
+    return re.findall(r'ad:\s*"([^"]+)",\s*sure:\s*\d+,\s*talimat:\s*"([^"]+)"', oku("js/koc-2.js"))
+
+
 def cumleler():
     """(anahtarı belirleyen metin, okunacak metin) çiftleri; en sık duyulanlar önce."""
     koc = oku("js/koc.js")
@@ -81,6 +86,15 @@ def cumleler():
         ciftler.append((f"{soz} kilo,", f"{soz} kilo."))
         ciftler.append((f"{yazi} kg ile devam.", f"{soz} kilo ile devam."))
         ciftler.append((f"Sıradaki set {yazi} kg,", f"Sıradaki set {soz} kilo."))
+    # Soğuma adımları uzun cümle: canlı ses 6 saniyede yetişmiyor.
+    for s in ("Soğumaya başlıyoruz.", "Sıradaki hareket:", "Son 5 saniye, derin bir nefes ver.",
+              "Soğuma bitti, harika iş çıkardın.", "Bol su iç ve güzel dinlen."):
+        ciftler.append((s, s))
+    ciftler += [(f"{sn} saniye.", f"{sn} saniye.") for sn in range(40, 80, 5)]
+    for ad, talimat in soguma():
+        ciftler.append((f"{ad}.", f"{ad.replace('/', ' ')}."))
+        for cumle in re.split(r"(?<=[.!?])\s+", talimat):
+            ciftler.append((cumle, re.sub(r"\bsn\b", "saniye", cumle)))
     for ad in hareketler():
         okunus = re.sub(r"\([^)]*\)", "", ad).split(" / ")[0].strip()
         ciftler.append((f"{ad} seni bekliyor.", f"{okunus} seni bekliyor."))
