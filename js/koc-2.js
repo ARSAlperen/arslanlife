@@ -1,16 +1,16 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.77.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.77.0";
-import { callGemini } from "./gemini.js?v=9.77.0";
-import { kotaSay } from "./kota.js?v=9.77.0";
-import { showToast } from "./ui.js?v=9.77.0";
-import { hazirSesBul, hazirSesKismi } from "./koc-ses.js?v=9.77.0";
-import { recordAppError } from "./diagnostics.js?v=9.77.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.77.1";
+import { pushPersonalToCloud } from "./firebase.js?v=9.77.1";
+import { callGemini } from "./gemini.js?v=9.77.1";
+import { kotaSay } from "./kota.js?v=9.77.1";
+import { showToast } from "./ui.js?v=9.77.1";
+import { hazirSesBul, hazirSesKismi } from "./koc-ses.js?v=9.77.1";
+import { recordAppError } from "./diagnostics.js?v=9.77.1";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.77.0";
-import { getDayNutrition } from "./beslenme.js?v=9.77.0";
+} from "./antrenor.js?v=9.77.1";
+import { getDayNutrition } from "./beslenme.js?v=9.77.1";
 
 const TTS_VARSAYILAN = [
   "gemini-3.8-flash-lite-tts",

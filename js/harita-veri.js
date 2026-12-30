@@ -1,11 +1,11 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { sirEkle } from "./harita-sir.js?v=9.77.0";
-import { EK, ekSatirlar, buyukBankaKonumlari } from "./harita-ek.js?v=9.77.0";
-import { BAG } from "./harita-bag.js?v=9.77.0";
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.77.0";
-import { kaydet } from "./ps-veri.js?v=9.77.0";
+import { sirEkle } from "./harita-sir.js?v=9.77.1";
+import { EK, ekSatirlar, buyukBankaKonumlari } from "./harita-ek.js?v=9.77.1";
+import { BAG } from "./harita-bag.js?v=9.77.1";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.77.1";
+import { kaydet } from "./ps-veri.js?v=9.77.1";
 
 export const PAKET = {
   gta6: {
