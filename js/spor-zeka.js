@@ -5,19 +5,32 @@
 // - Koç Ses Testi & Tempo 3-1-1: Ayarlar menüsünde (1. sette yazıyla gösterir)
 // - Watch nabız & HRV: mevcut Vücut ekranında
 // - Canlı çift salon satırı: yalnızca ikiniz de aktifken üstte ince tek satır
-import { state, saveLocal, todayISO, escapeHtml, partnerProfileId } from "./state.js?v=9.77.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.77.0";
-import { showToast, haptic } from "./ui.js?v=9.77.0";
-import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.77.0";
+import { state, saveLocal, todayISO, escapeHtml, partnerProfileId } from "./state.js?v=9.78.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.78.1";
+import { showToast, haptic } from "./ui.js?v=9.78.1";
+import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.78.1";
 
 const KAS_HARITA = [
-  { ad: "Göğüs", rx: /bench|chest|press|fly|pec|dip|push\s*up|incline|decline/i, saat: 48, itis: true },
-  { ad: "Sırt", rx: /row|pull|lat|chin|deadlift|shrug|face\s*pull|pulldown/i, saat: 48, itis: false },
-  { ad: "Omuz", rx: /shoulder|overhead|ohp|lateral|raise|delt|arnold|upright/i, saat: 48, itis: true },
-  { ad: "Biceps", rx: /curl|bicep|hammer|preacher/i, saat: 36, itis: false },
-  { ad: "Triceps", rx: /tricep|pushdown|skull|extension|kickback/i, saat: 36, itis: true },
-  { ad: "Bacak", rx: /squat|leg|lunge|bulgarian|rdl|hamstring|quad|calf|hip\s*thrust/i, saat: 72, itis: null },
-  { ad: "Karın", rx: /plank|crunch|ab|core|hollow|leg\s*raise|twist/i, saat: 24, itis: null }
+  { ad: "Göğüs", saat: 48, itis: true },
+  { ad: "Sırt", saat: 48, itis: false },
+  { ad: "Omuz", saat: 48, itis: true },
+  { ad: "Biceps", saat: 36, itis: false },
+  { ad: "Triceps", saat: 36, itis: true },
+  { ad: "Bacak", saat: 72, itis: null },
+  { ad: "Karın", saat: 24, itis: null }
+];
+// Sıra önemli, ilk eşleşen kazanır: "Shoulder Press" göğüs, "Lateral Raise" sırt, "Overhead Triceps" omuz sayılmasın.
+// Arka omuz hareketleri Omuz'a yazılır ama çekiş sayılır.
+const KAS_KURAL = [
+  ["Karın", /dead bug|pallof|plank|bird dog|crunch|karın|hollow|twist|\babs?\b|hanging leg raise/i],
+  ["Bacak", /squat|\bleg\b|lunge|bulgarian|rdl|deadlift|hamstring|quad|calf|hip\s*thrust|glute|abduction|back extension|pull-through|step-up|kalça|bacak/i],
+  ["Omuz", /face\s*pull|rear delt|reverse|external rotation|pull-apart|arka omuz/i, false],
+  ["Sırt", /pulldown|pull-?up|pullover|\brows?\b|\bchin\b|barfiks|shrug|\blat\b|sırt/i],
+  ["Triceps", /tricep|pushdown|skull|kickback|(overhead|cable|dumbbell) extension/i],
+  ["Biceps", /curl|bicep|hammer|preacher/i],
+  ["Omuz", /shoulder|omuz|lateral|arnold|raise|delt|upright|ohp|overhead/i],
+  ["Göğüs", /chest|bench|fly|pec|push-?\s?up|press|incline|decline|göğüs/i],
+  ["Triceps", /dips?\b/i]
 ];
 
 const EKLEM_HARITA = {
@@ -32,9 +45,10 @@ const TEMPO_KEY = "arslanlife_tempo_v1";
 let _tempoAcik = localStorage.getItem(TEMPO_KEY) === "1";
 
 function kasTespit(ad = "") {
-  const s = String(ad || "");
-  for (const k of KAS_HARITA) if (k.rx.test(s)) return k;
-  return null;
+  const k = KAS_KURAL.find(x => x[1].test(String(ad || "")));
+  if (!k) return null;
+  const kas = KAS_HARITA.find(x => x.ad === k[0]);
+  return k.length > 2 ? { ...kas, itis: k[2] } : kas;
 }
 
 export function kasAnalizHesapla() {
@@ -52,7 +66,7 @@ export function kasAnalizHesapla() {
       for (const it of (blk.items || [])) {
         const k = kasTespit(it?.name);
         if (!k) continue;
-        const done = (it.sets || []).filter(s => s?.done).length || (it.sets?.length || 0);
+        const done = (it.sets || []).filter(s => s?.done || parseFloat(s?.reps) > 0).length; // yapılmayan set sayılmaz
         if (!done) continue;
         if (!sonYuk[k.ad] || ts > sonYuk[k.ad]) sonYuk[k.ad] = ts;
         if (ts >= haftaOnce) {
@@ -169,15 +183,17 @@ export function szTekElAdim(bIdx, iIdx, alan, fark) {
   document.dispatchEvent(new Event("arslan:spor-yenile"));
 }
 
+// Kilo boş bırakılır: set sırası gelince bir önceki setten hesaplanır (koc.js setKg). İkinci dokunuş geri alır.
 export function szDropsetEkle(bIdx, iIdx) {
   const ex = state.spor?.activeSession?.blocks?.[bIdx]?.items?.[iIdx];
   if (!ex || !Array.isArray(ex.sets) || !ex.sets.length) return;
   const son = ex.sets[ex.sets.length - 1];
-  const dropKg = Math.max(0, Math.round(((Number(son.kg) || 0) * 0.75) * 2) / 2);
-  ex.sets.push({ kg: dropKg, reps: Number(son.reps) || 10, done: false, drop: true });
+  const geri = son.drop && !son.done;
+  if (geri) ex.sets.pop();
+  else ex.sets.push({ kg: "", reps: "", done: false, drop: true });
   saveLocal();
   haptic("medium");
-  showToast(`⚡ Dropset eklendi (${dropKg} kg)`);
+  showToast(geri ? "Drop set kaldırıldı." : "⚡ Son sete drop set eklendi.");
   document.dispatchEvent(new Event("arslan:spor-yenile"));
 }
 
@@ -296,9 +312,9 @@ export function szUstSeritHtml(tab) {
         const renk = pct < 65 ? "#fb7185" : (pct < 85 ? "#fbbf24" : "#34d399");
         const kotaRenk = sets >= 10 && sets <= 20 ? "#34d399" : (sets > 20 ? "#fb7185" : "#38bdf8");
         return `<div class="sz-kas-item">
-          <div class="sz-kas-top"><span>${k.ad}</span><small style="color:${renk};">%${pct}</small></div>
+          <div class="sz-kas-top"><span>${k.ad}</span><small style="color:${renk};">${pct >= 90 ? "dinlendi" : `%${pct} dinlendi`}</small></div>
           <div class="sz-kota-bar"><i style="width:${Math.min(100, Math.round((sets / 20) * 100))}%;background:${kotaRenk};"></i></div>
-          <div class="sz-kas-alt">${sets}/14 set</div>
+          <div class="sz-kas-alt">7 günde ${sets}/14 set</div>
         </div>`;
       }).join("")}
     </div>

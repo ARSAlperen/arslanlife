@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.77.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.77.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.78.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.78.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.77.0 (30 Ara 18:41 — Sporda müzik durmaz, ses günlüğü, pres sırası)";
+export const APP_VERSION = "9.78.1 (30 Ara 19:15 — Kas sayımı ve soğuma anlatımı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

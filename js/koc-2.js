@@ -1,16 +1,17 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.77.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.77.0";
-import { callGemini } from "./gemini.js?v=9.77.0";
-import { kotaSay } from "./kota.js?v=9.77.0";
-import { showToast } from "./ui.js?v=9.77.0";
-import { hazirSesBul, hazirSesKismi } from "./koc-ses.js?v=9.77.0";
-import { recordAppError } from "./diagnostics.js?v=9.77.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.78.1";
+import { pushPersonalToCloud } from "./firebase.js?v=9.78.1";
+import { callGemini } from "./gemini.js?v=9.78.1";
+import { kotaSay } from "./kota.js?v=9.78.1";
+import { showToast } from "./ui.js?v=9.78.1";
+import { hazirSesBul, hazirSesKismi } from "./koc-ses.js?v=9.78.1";
+import { anlatimDugme } from "./anlatim.js?v=9.78.1";
+import { recordAppError } from "./diagnostics.js?v=9.78.1";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.77.0";
-import { getDayNutrition } from "./beslenme.js?v=9.77.0";
+} from "./antrenor.js?v=9.78.1";
+import { getDayNutrition } from "./beslenme.js?v=9.78.1";
 
 const TTS_VARSAYILAN = [
   "gemini-3.8-flash-lite-tts",
@@ -668,7 +669,7 @@ export function sogumaPlaniOlustur(sess) {
   (sess?.blocks || []).forEach(b => (b.items || []).forEach(it => {
     const done = (it.sets || []).filter(s => s.done || (s.kg && s.reps));
     if (!done.length) return;
-    const kas = muscleOf(it) || "genel";
+    const kas = (muscleOf(it) || "genel").replace(/^(ön|arka) bacak$/, "bacak");
     let agirlik = 0;
     done.forEach(s => {
       topSet++;
@@ -740,7 +741,7 @@ export function sogumaKartHtml(sess) {
           <div class="koc-soguma-satir">
             <span class="koc-soguma-no">${i + 1}</span>
             <div style="flex:1;min-width:0;">
-              <div style="font-weight:700;font-size:13px;">${escapeHtml(a.ad)} <span class="muted">(${a.sure} sn)</span></div>
+              <div style="font-weight:700;font-size:13px;">${escapeHtml(a.ad)} <span class="muted">(${a.sure} sn)</span> ${anlatimDugme(a.ad)}</div>
               <div class="muted al-fs-12">${escapeHtml(a.neden)}</div>
             </div>
           </div>`).join("")}
@@ -769,7 +770,7 @@ function sogumaCiz() {
         <span class="muted al-fs-12">Hareket ${idx + 1}/${adimlar.length}</span>
         <b style="font-size:20px;color:#6ee7b7;font-variant-numeric:tabular-nums;">${kalan} sn</b>
       </div>
-      <div style="font-weight:800;font-size:15px;margin-bottom:4px;">${escapeHtml(a.ad)}</div>
+      <div style="font-weight:800;font-size:15px;margin-bottom:4px;">${escapeHtml(a.ad)} ${anlatimDugme(a.ad)}</div>
       <div class="al-fs-13" style="line-height:1.45;margin-bottom:6px;">${escapeHtml(a.talimat)}</div>
       <div class="muted al-fs-12" style="margin-bottom:8px;">💡 ${escapeHtml(a.neden)}</div>
       <div class="koc-kas-bar" style="margin-bottom:10px;"><i style="width:${pct}%;background:#34d399;"></i></div>

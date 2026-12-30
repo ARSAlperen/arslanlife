@@ -2,9 +2,9 @@
 // Her hareketin iki karesi (başlangıç ve bitiş) sırayla gösterilir, altında kısa püf noktaları durur.
 // Fotoğraflar free-exercise-db deposundan sabit bir sürümle okunur; bizim depoya kopyalanmaz.
 // Telefon gördüğü fotoğrafı saklar (sw.js, "arslanlife-hareket").
-import { escapeHtml } from "./state.js?v=9.77.0";
-import { recordAppError } from "./diagnostics.js?v=9.77.0";
-import { exerciseKey } from "./antrenor.js?v=9.77.0";
+import { escapeHtml } from "./state.js?v=9.78.1";
+import { recordAppError } from "./diagnostics.js?v=9.78.1";
+import { exerciseKey } from "./antrenor.js?v=9.78.1";
 
 const KOK = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/a304abf2afcf2d2e89db658431f2a1ae52b5ebf1/exercises/";
 const kare = (id, n) => `${KOK}${encodeURIComponent(id)}/${n}.jpg`;
@@ -124,7 +124,22 @@ const HAM = {
   "Göğüs Açma & Torasik Rotasyon (60 sn)": { p: [["Dynamic_Chest_Stretch", "Göğüs açma"], ["Torso_Rotation", "Gövde döndürme"]], ip: "30 sn kolları önde kapatıp geniş aç, 30 sn kalça sabit, üst gövdeyi sağa sola çevir. Top gerekmez." },
   "Omuz & Torasik Açma (60 sn)": { p: [["Arm_Circles", "Kol çevirme"], ["Torso_Rotation", "Gövde döndürme"]], ip: "30 sn kol daireleri, 30 sn üst gövdeyi sağa sola çevir. Top gerekmez." },
   "Kalça Mobilite & Derin Squat (60 sn)": { p: [["Standing_Hip_Circles", "Kalça dairesi"], ["Bodyweight_Squat", "Derin squat"]], ip: "30 sn kalça daireleri, 30 sn yavaş ve derin squat." },
-  "Hafif Nabız Yükseltme — Jumping Jack / Yürüyüş (60 sn)": { p: [["", "Jumping jack"], ["Walking_Treadmill", "Yürüyüş"]], ip: "Jumping jack: zıplarken bacakları aç, kolları baş üstünde birleştir, geri dön. İstersen tempolu yürü." }
+  "Hafif Nabız Yükseltme — Jumping Jack / Yürüyüş (60 sn)": { p: [["", "Jumping jack"], ["Walking_Treadmill", "Yürüyüş"]], ip: "Jumping jack: zıplarken bacakları aç, kolları baş üstünde birleştir, geri dön. İstersen tempolu yürü." },
+  // Soğuma
+  "90/90 Diyafram Nefesi": tek("", "Sırt üstü uzan, bacakları sehpaya koy. 4 sn burundan al, 6 sn ağızdan yavaşça ver."),
+  "Kapı / Direk Göğüs Açma": tek("", "Ön kolunu direğe yasla, gövdeni ters yöne hafifçe çevir. Omuz öne düşmesin."),
+  "Torasik Open Book (Sırt Açma)": tek("", "Yan yat, üst diz yerde sabit. Üst kolunu yay çizerek karşıya aç."),
+  "Child's Pose Lat Esnetme": tek("Childs_Pose", "Dizlerin üzerinde öne uzan, kollarını hafif sağa sonra sola yürüt."),
+  "Kedi-İnek Omurga Mobilitesi": tek("Cat_Stretch", "Nefes alırken göğsü aç, verirken sırtı yuvarla. Yavaş, 8-10 tekrar."),
+  "Duvar Meleği (Omuz Mobilitesi)": tek("", "Sırt ve kolların arkası duvarda. Kolları yavaşça yukarı kaydırıp indir."),
+  "Çapraz Kol Arka Omuz Esnetme": tek("Shoulder_Stretch", "Kolunu göğsünün önünden geçir, diğer elinle dirsek üstünden çek. Omuz aşağıda."),
+  "Thread the Needle (İğne İplik)": tek("", "Dört ayakta bir kolunu diğerinin altından uzatıp omzunu yere yaklaştır."),
+  "Duvar Biceps & Ön Kol Açma": tek("Standing_Biceps_Stretch", "Avuç geriye bakacak şekilde elini duvara koy, gövdeni ters yöne çevir.", "Fotoğrafta duvar yok, eller arkada birleşiyor."),
+  "Baş Üstü Triceps Esnetme": tek("Triceps_Stretch", "Elini sırtının ortasına koy, diğer elinle dirseğinden nazikçe aşağı it."),
+  "90/90 Kalça & Quad Açma": tek("", "İki diz de 90° açıda yerde otur. Gövde dik öne eğil, sonra iki yana geç."),
+  "Ayakta / Yerde Hamstring Esnetme": tek("Hamstring_Stretch", "Sırtı düz tut, diz arkasını zorlamadan gerilmeyi hisset.", "Fotoğraf yerde ve lastikle."),
+  "Güvercin / Figure-4 Kalça Esnetme": tek("Ankle_On_The_Knee", "Bir bileğini diğer dizinin üstüne koy, alttaki bacağı göğsüne çek."),
+  "Omuz Çevirme & Boyun Gevşetme": { p: [["Shoulder_Circles", "Omuz çevirme"], ["Side_Neck_Stretch", "Boyun"]], ip: "Omuzları geriye büyük dairelerle indir, başını sağa sola nazikçe yatır." }
 };
 const TABLO = new Map(Object.entries(HAM).map(([ad, x]) => [exerciseKey(ad), x]));
 export const anlatimBilgi = (ad) => TABLO.get(exerciseKey(ad)) || null;

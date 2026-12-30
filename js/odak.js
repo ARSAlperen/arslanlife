@@ -1,11 +1,11 @@
 // ================= TEK HAREKETLİK ANTRENMAN EKRANI =================
 // Ekranda yalnız sıradaki set durur. Hangi setin sırada olduğuna koc.js (getHedef) karar verir,
 // böylece koç şeridi ile bu ekran hep aynı şeyi söyler.
-import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.77.0";
-import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.77.0";
-import { anlatimDugme, anlatimOnYukle } from "./anlatim.js?v=9.77.0";
-import { kirmaNotu } from "./gelisim.js?v=9.77.0";
-import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.77.0";
+import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.78.1";
+import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.78.1";
+import { anlatimDugme, anlatimOnYukle } from "./anlatim.js?v=9.78.1";
+import { kirmaNotu } from "./gelisim.js?v=9.78.1";
+import { dropUygun, getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.78.1";
 
 const num = (v) => parseFloat(v) || 0;
 const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };
@@ -31,6 +31,7 @@ function hazirTekrar(h, kg) {
   const { min, max } = parseRepRange(h.ex.repsTarget);
   const own = num(h.ex.sets[h.sIdx].reps);
   if (own) return own;
+  if (h.ex.sets[h.sIdx].drop) return min;
   const prev = h.ex.sets[h.sIdx - 1];
   if (prev?.done && num(prev.reps) && num(prev.kg) === kg) return num(prev.reps);
   const last = getExerciseLogs(h.ex.name)[0]?.sets[h.sIdx];
@@ -69,7 +70,7 @@ function hareketHtml(sess, h, ikili) {
   const gecen = last ? escapeHtml(last.sets.map(s => `${s.kg || "-"}×${s.reps || "-"}`).join(", ")) : "";
   const setler = ex.sets.map((s, i) => s.done
     ? `<button type="button" class="chip active-green" onclick="odakDuzelt(${h.bIdx},${h.iIdx},${i})">${i + 1}: ${s.kg || "vücut"}×${s.reps || "?"} ${HIS[s.his] || ""}</button>`
-    : `<span class="chip ${i === h.sIdx ? "active" : ""}">${i + 1}</span>`).join("");
+    : `<span class="chip ${i === h.sIdx ? "active" : ""}">${s.drop ? "⚡" : i + 1}</span>`).join("");
   const isinma = getIsinma(sess, h).map((x, i) => {
     const bitti = i < (ex.isinma || 0);
     return `<button type="button" class="chip isinma ${bitti ? "active-green" : ""}" onclick="odakIsinma(${i})">${bitti ? "✓" : "🔥"} ${x.kg || "hafif"}×${x.reps}</button>`;
@@ -88,6 +89,7 @@ function hareketHtml(sess, h, ikili) {
           <button class="btn btn-xs btn-ghost" onclick="openAltModal(${h.bIdx},${h.iIdx})">🔄${ikili ? "" : " Değiştir"}</button>
         </div>
         <div class="chip-wrap" style="margin:${ikili ? "6px 0 0" : "12px 0 4px"};">${isinma}${setler}</div>
+        ${ex.sets[h.sIdx].drop ? `<div style="font-size:12.5px;font-weight:700;color:#fcd34d;margin:4px 0;">⚡ Drop set: dinlenmeden kiloyu düşür, yapabildiğin kadar.</div>` : ""}
         <div class="odak-ikili">${kgSatir}${tekrarSatir}</div>`;
 }
 
@@ -106,6 +108,7 @@ function acikHtml(sess) {
           ${superset ? "" : `<button class="btn btn-xs btn-ghost" onclick="addSetToExercise(${bIdx},0)">+ Set</button>
           ${ex.sets.length > 1 && !ex.sets[ex.sets.length - 1].done ? `<button class="btn btn-xs btn-ghost" onclick="removeSetFromExercise(${bIdx},0)">− Set</button>` : ""}`}
           <button class="btn btn-xs btn-ghost" onclick="doluAlet()">Alet dolu</button>
+          ${tur.filter(h => dropUygun(h.ex)).map(h => `<button class="btn btn-xs btn-ghost" onclick="szDropsetEkle(${h.bIdx},${h.iIdx})">⚡ ${superset ? escapeHtml(h.ex.code) + " " : ""}${h.ex.sets[h.ex.sets.length - 1].drop ? "Drop'u kaldır" : "Drop set"}</button>`).join("")}
           <button class="btn btn-xs btn-ghost" onclick="kocGitSonraki()">Sonraki${superset ? "" : " hareket"} ›</button>
           ${tur.filter(h => !(isBodyweight(h.ex.name) && !getTaslak(sess, h).kg)).map(h => `<button class="btn btn-xs btn-ghost" onclick="odakAdimAc(${h.iIdx})">⚙️ ${superset ? escapeHtml(h.ex.code) + " " : ""}±${kgStep(getTaslak(sess, h).kg, h.ex.name)} kg</button>`).join("")}
           ${superset ? `<span class="muted" style="font-size:12px;">Arka arkaya yap, sonra ${block.rest} sn dinlen</span>` : ""}

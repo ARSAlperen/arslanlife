@@ -1,6 +1,6 @@
 // Tema Motoru (100/#94) & Güncelleme Günlüğü (100/#100) — Dalga 1
-import { APP_VERSION, escapeHtml } from "./state.js?v=9.77.0";
-import { showToast, haptic, hapticAcik } from "./ui.js?v=9.77.0";
+import { APP_VERSION, escapeHtml } from "./state.js?v=9.78.1";
+import { showToast, haptic, hapticAcik } from "./ui.js?v=9.78.1";
 
 const TEMA_KEY = "arslanlife_tema_modu";
 const SURUM_KEY = "arslanlife_gorulen_surum";
