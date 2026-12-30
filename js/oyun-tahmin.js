@@ -1,9 +1,11 @@
 // Birinin kurduğu, ötekinin çözdüğü oyunlar: kasa hırsızı, yalancı pati, yasak kelime, burnunun dibinde, yarım resim.
-import { zar } from "./gizem-bulmaca.js?v=9.78.3";
-import { radarOku, radarYaz } from "./firebase.js?v=9.78.3";
-import { resimAc, kucult } from "./ev-esya.js?v=9.78.3";
-import { D, YENI, dugme, karsi } from "./oyun-kap.js?v=9.78.3";
-import { YASAK, YARATIK } from "./oyun-havuz-2.js?v=9.78.3";
+import { zar } from "./gizem-bulmaca.js?v=9.79.0";
+import { radarOku, radarYaz } from "./firebase.js?v=9.79.0";
+import { resimAc, kucult } from "./ev-esya.js?v=9.79.0";
+import { D, YENI, dugme, karsi, skor } from "./oyun-kap.js?v=9.79.0";
+import { YASAK, YARATIK } from "./oyun-havuz-2.js?v=9.79.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.79.0";
+import { konuMu } from "./suzgec.js?v=9.79.0";
 
 const el = (i) => document.getElementById(i);
 const giris = (id, ad, eylem, yer, yazi, uz = 40) => `<div class="kk-ekle"><input id="${id}" maxlength="${uz}" placeholder="${yer}" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')oyunYap('${ad}','${eylem}')" /><button class="kk-d dolu" onclick="oyunYap('${ad}','${eylem}')">${yazi}</button></div>`;
@@ -181,12 +183,69 @@ const cizgiler = () => { const t = D.bugun(); if (taslak?.t !== t) taslak = { t,
 const isaret = (ust) => `<path class="yr-iz" d="M130 ${ust ? 320 : 0}v${ust ? -16 : 16}M190 ${ust ? 320 : 0}v${ust ? -16 : 16}"/>`;
 const birlesik = (u, a) => `<svg class="yr-butun" viewBox="0 0 320 640" role="img" aria-label="Birlikte çizdiğiniz yaratık"><g>${D.cizgiSvg(D.guvenliResim(u))}</g><g transform="translate(0 320)">${D.cizgiSvg(D.guvenliResim(a))}</g></svg>`;
 const parca = (t) => { const [p, q] = ["alperen", "zeynep"].map(k => ({ k, r: D.oku(t, "yarimresim-cizgi", k) })), ust = ustMu(t, "alperen") ? p : q, alt = ust === p ? q : p; return ust.r && alt.r ? birlesik(ust.r.v, alt.r.v) : ""; };
+// Yapay zekâ puanı: ikisi de çizince bir kez istenir, "yarimresim-puan-ortak" { alperen: { y, d, not }, zeynep } ortak kayıtta durur.
+const puanKaydi = (t) => D.oku(t, "yarimresim-puan", "ortak");
+const toplamPuan = (x) => x.y + x.d;
+let puanlanan = "", puanDenenen = "", puanHatasi = "";
+// Gemini'nin cevabı: { ust: { yaraticilik, dogruluk, yorum }, alt: {...} }. Eksik ya da bozuksa null.
+export function puanOku(cevap) {
+  const al = (x) => { const y = Math.round(Number(x?.yaraticilik)), d = Math.round(Number(x?.dogruluk)), not = String(x?.yorum || "").replace(/\s+/g, " ").trim().slice(0, 140); return y >= 0 && y <= 10 && d >= 0 && d <= 10 ? { y, d, not: konuMu(not) ? "" : not } : null; };
+  const ust = al(cevap?.ust), alt = al(cevap?.alt);
+  return ust && alt ? { ust, alt } : null;
+}
+// İki yarıyı beyaz zemine çizer; ortadaki kesik çizgi yarıları ayırır.
+function resimYap(ust, alt) {
+  const c = document.createElement("canvas"); c.width = 320; c.height = 640;
+  const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, 320, 640);
+  x.strokeStyle = "#cbd5e1"; x.lineWidth = 2; x.setLineDash([8, 8]); x.beginPath(); x.moveTo(0, 320); x.lineTo(320, 320); x.stroke(); x.setLineDash([]);
+  x.lineWidth = 6; x.lineCap = x.lineJoin = "round";
+  [ust, alt].forEach((v, yari) => D.guvenliResim(v).forEach(s => {
+    x.strokeStyle = D.RENK[Number(s[0])] || D.RENK[0];
+    x.beginPath();
+    D.nokta(s).split(" ").forEach((n, i) => { const [a, b] = n.split(",").map(Number); x[i ? "lineTo" : "moveTo"](a, b + yari * 320); });
+    x.stroke();
+  }));
+  return c.toDataURL("image/png").split(",")[1];
+}
+async function puanla(t) {
+  if (puanlanan === t || puanKaydi(t)) return;
+  const [ust, alt] = (ustMu(t, "alperen") ? ["alperen", "zeynep"] : ["zeynep", "alperen"]).map(k => ({ k, v: D.oku(t, "yarimresim-cizgi", k)?.v }));
+  if (!ust.v || !alt.v) return;
+  puanlanan = puanDenenen = t; puanHatasi = "";
+  D.ciz();
+  try {
+    const konu = D.sec("yaratik", YARATIK, t, 1)[0];
+    const istem = `Bir "yarım resim" oyunu. Konu: "${konu}". Kesik çizginin üstündeki yarıyı (kafa) bir kişi, altındaki yarıyı (gövde) başka biri, birbirini görmeden parmakla çizdi. İki yarıyı ayrı ayrı ve adil puanla: "yaraticilik" (0-10: özgün fikir, ayrıntı, mizah) ve "dogruluk" (0-10: konuya ve çizdiği yarıya uygunluk, ne olduğunun anlaşılması). Her yarıya çizimde gördüğün bir şeyi söyleyen kısa, neşeli, Türkçe bir yorum yaz. Yalnız JSON ver: {"ust":{"yaraticilik":0,"dogruluk":0,"yorum":""},"alt":{"yaraticilik":0,"dogruluk":0,"yorum":""}}`;
+    const p = puanOku(extractJsonObject(await callGemini([{ inlineData: { mimeType: "image/png", data: resimYap(ust.v, alt.v) } }, { text: istem }], true, { preferLite: false, sure: 40000 })));
+    if (!p) throw new Error("Cevap okunamadı");
+    // Bu sırada eşin telefonu puanladıysa onunki kalır.
+    if (!puanKaydi(t)) D.yaz(D.kimlik(t, "yarimresim-puan", "ortak"), { t, [ust.k]: p.ust, [alt.k]: p.alt });
+  } catch (e) {
+    puanHatasi = e?.message === "NO_KEY" ? "Puanlamak için bu telefonda yapay zekâ anahtarı gerekli (Ayarlar)." : "Yapay zekâ şu an puan veremedi.";
+  }
+  puanlanan = "";
+  D.ciz();
+}
+function puanHtml(t) {
+  const p = puanKaydi(t), es = D.kod(D.es());
+  if (!p) {
+    if (puanlanan === t) return D.bekle("Yapay zekâ çizimlere bakıyor…");
+    if (puanDenenen !== t) setTimeout(() => puanla(t), 0);
+    return `${puanHatasi ? `<div class="oy-not">${puanHatasi}</div>` : ""}${dugme("yarimresim", "puanla", "Yapay zekâya puanlat", "", "tam")}`;
+  }
+  const ben = p[D.ben()], o = p[D.esId()], a = toplamPuan(ben), b = toplamPuan(o);
+  const satir = (ad, x, ust) => `<div class="kk-is"><span class="kk-ik">${ust ? "🙂" : "👕"}</span><div><b>${ad} (${ust ? "kafa" : "gövde"}): yaratıcılık ${x.y}/10, doğruluk ${x.d}/10</b><small>${D.kod(x.not)}</small></div></div>`;
+  return `${skor(a, b, es)}<div class="kk-tamam">${a === b ? "Yapay zekâya göre berabere!" : a > b ? "Bu turu sen kazandın! 🏆" : `Bu turu ${es} kazandı.`}</div>${satir("Sen", ben, ustMu(t, D.ben()))}${satir(es, o, ustMu(t, D.esId()))}`;
+}
 export function yarimKur() { D.TUVAL.yrTuval = { panel: "oy-yarimresim", dolu: () => cizgiler().join(" ").length >= 2600, renk: () => kalem, bitti: (v) => { cizgiler().push(v); D.yarimYaz("yarimresim", { l: cizgiler() }); } }; }
 YENI.yarimresim = {
-  ikon: "🖍️", ad: "Yarım resim", alt: "Yarısını sen çiz, yarısını o",
-  puan: (a, b) => (b?.puan === undefined ? 1 : 3),
+  ikon: "🖍️", ad: "Yarım resim", alt: "Yarısını sen çiz, yarısını o; yapay zekâ puanlar",
+  // Yapay zekânın yüksek verdiği 3, öteki 1; berabere ya da puanlanmamışsa ikisi de 3.
+  puan(a, b, t, k) { if (b?.puan === undefined) return 1; const p = puanKaydi(t); return !p?.[k] || toplamPuan(p[k]) >= toplamPuan(p[karsi(k)]) ? 3 : 1; },
   yap: {
     kalem(i) { kalem = i; D.ciz(); },
+    puanla() { puanla(D.bugun()); },
     geri(hepsi) { const l = cizgiler(); if (hepsi) l.length = 0; else l.pop(); D.yarimYaz("yarimresim", { l }); D.ciz(); },
     yolla() { const t = D.bugun(), l = cizgiler(); if (l.join("").length < 12) { D.toast("Önce bir şeyler çiz."); return; } if (D.oku(t, "yarimresim-cizgi", D.ben())) return; D.kaydet(t, "yarimresim-cizgi", { v: l.join(" ") }); D.bitir("yarimresim", 1, 1); },
     adla() { const t = D.bugun(), s = al("yrAd").slice(0, 30); if (!s || !D.temiz(s)) return; sil("yrAd"); D.kaydet(t, "yarimresim-ad", { v: s }); D.ciz(); }
@@ -199,6 +258,6 @@ YENI.yarimresim = {
     if (!m) return `<p class="oy-soru">${ust ? "Kafasını" : "Gövdesini"} çiz: <b>${D.kod(konu)}</b></p>${D.tuval(`${isaret(ust)}${D.cizgiSvg(cizgiler())}`, 'id="yrTuval"')}${D.kalemHtml(kalem, "yrKalem", "yrGeri").replace(/yrKalem\(/g, "oyunYap('yarimresim','kalem',").replace(/yrGeri\(/g, "oyunYap('yarimresim','geri',")}${dugme("yarimresim", "yolla", "Yarımı teslim et")}<small class="muted">${ust ? "Boynu alttaki iki çizgide bitir" : "Boynu üstteki iki çizgiden başlat"}, ${es} ${ust ? "gövdeyi" : "kafayı"} görmeden çiziyor.</small>`;
     if (!butun) return `${D.tuval(`${isaret(ust)}${D.cizgiSvg(D.guvenliResim(m.v))}`)}${D.bekle(`${D.es()} öteki yarısını çizince yaratık birleşecek.`)}${duvar}`;
     const ad = D.oku(t, "yarimresim-ad", D.ben());
-    return `<p class="oy-soru">${D.kod(konu)}</p>${butun}${adlar(t) ? `<div class="kk-tamam">Adı: ${adlar(t)}</div>` : ""}${ad ? "" : giris("yrAd", "yarimresim", "adla", "Bu yaratığın adı ne olsun?", "Adını koy", 30)}${duvar}`;
+    return `<p class="oy-soru">${D.kod(konu)}</p>${butun}${puanHtml(t)}${adlar(t) ? `<div class="kk-tamam">Adı: ${adlar(t)}</div>` : ""}${ad ? "" : giris("yrAd", "yarimresim", "adla", "Bu yaratığın adı ne olsun?", "Adını koy", 30)}${duvar}`;
   }
 };
