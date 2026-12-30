@@ -5,11 +5,11 @@
 // - Mevcut barkod ekranında "Karşılaştır" butonu ile 2 ürün yan yana kıyaslama
 // - Mevcut su barında dinamik hedef + yalnızca gerideysen sessizce uyaran "Hadi su iç" bildirimi
 // - Mevcut günlük özet satırında tek hap: haftalık kalori bankası & aç/kapa 16:8 oruç
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.78.4";
-import { pushPersonalToCloud } from "./firebase.js?v=9.78.4";
-import { showToast, haptic } from "./ui.js?v=9.78.4";
-import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.78.4";
-import { DISARI_OGUNLER } from "./disari-ogun.js?v=9.78.4";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.79.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.79.0";
+import { showToast, haptic } from "./ui.js?v=9.79.0";
+import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.79.0";
+import { DISARI_OGUNLER } from "./disari-ogun.js?v=9.79.0";
 
 let _kanca = { ogunEkle: () => {}, addWater: () => {}, render: () => {}, gunHedefi: () => ({ kcal: 2100 }) };
 let _disariReddedilen = "";

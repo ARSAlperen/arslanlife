@@ -1,5 +1,5 @@
 // Film bölümünün tam ekranı: kart destesi, gizli seçim, fragman akışı, defter gibi sayfalar aynı kutuda açılır.
-import { cagir, filmIs } from "./film-veri.js?v=9.78.4";
+import { cagir, filmIs } from "./film-veri.js?v=9.79.0";
 
 // Buluttan gelen değişiklikte ekran baştan yazılmaz: eski ve yeni çizim karşılaştırılır, yalnız değişen parça yerine konur.
 // Böylece parmağın altındaki kart, afişler, kaydırma ve yazılan metin olduğu gibi kalır.

@@ -1,7 +1,7 @@
 // ArslanLife v8.2.3 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
 // veya 8 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v9.78.4";
+const CACHE_NAME = "arslanlife-netfirst-v9.79.0";
 const GEZI = "arslanlife-gezi"; // gezi rehberinin fotoğrafları; sürüm değişince silinmez
 const UCUS = "arslanlife-ucus"; // uçuş paketinin fotoğrafları
 const HAREKET = "arslanlife-hareket"; // spor hareketlerinin anlatım fotoğrafları; sürüm değişince silinmez
@@ -12,8 +12,8 @@ const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=9.78.4",
-  "./css/gemini.css?v=9.78.4"
+  "./css/style.css?v=9.79.0",
+  "./css/gemini.css?v=9.79.0"
 ];
 
 // Yeni sürüm devreye girmeden uygulamanın bütün dosyaları iner: index.html'den başlayıp import ve url() izlenir.

@@ -1,19 +1,19 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.78.4";
-import { pushPersonalToCloud } from "./firebase.js?v=9.78.4";
-import { warmGemini } from "./gemini.js?v=9.78.4";
-import { huyOku } from "./jarvis-huy.js?v=9.78.4";
-import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.78.4";
-import { showToast } from "./ui.js?v=9.78.4";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.79.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.79.0";
+import { warmGemini } from "./gemini.js?v=9.79.0";
+import { huyOku } from "./jarvis-huy.js?v=9.79.0";
+import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.79.0";
+import { showToast } from "./ui.js?v=9.79.0";
 import {
   PHASES, PAIN_AREAS, agriAlanlari, donemOlcu, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=9.78.4";
+} from "./antrenor.js?v=9.79.0";
 import {
   kocSesCal, kocSesDur, kocSesOnHazirla, kocArkaPlanBaslat, kocArkaPlanDurdur, kocKilitEkraniGuncelle, dinlenmeOgren, ogrenilenDinlenme
-} from "./koc-2.js?v=9.78.4";
+} from "./koc-2.js?v=9.79.0";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
