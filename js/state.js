@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.58.3";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.58.3";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.59.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.59.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.58.3 (30 Ara 13:44 — Harita: iOS/Safari simge kaymasi duzeltildi (piksel ortalamali simge onbellegi))";
+export const APP_VERSION = "9.59.0 (30 Ara 14:05 — Dalga 5: JARVIS & Karar (Akıllı Model, Makrolar, Arama/Sabitleme, .ics, Karar Matrisi, Resmî Belgeler, Hafıza Kapsülü))";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

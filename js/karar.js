@@ -1,14 +1,14 @@
 // Karar ver: tek büyük çark, üç soru. Parmakla çevrilir; hangi dilimin geleceği çevrilmeden önce eşit olasılıkla seçilir.
 // shared.karar: { id, tur: "yap"|"yiyelim", e, ad } kişinin kendi dilimi; { id: "gizle-…", gizle: ad } bir daha çıkmasın istenen.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.58.3";
-import { pushSharedToCloud } from "./firebase.js?v=9.58.3";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.58.3";
-import { showToast } from "./ui.js?v=9.58.3";
-import { konuMu } from "./suzgec.js?v=9.58.3";
-import { eseBildir } from "./jarvis-beyin.js?v=9.58.3";
-import { aksamBosMu } from "./randevu.js?v=9.58.3";
-import { planOnerileri } from "./ikimiz.js?v=9.58.3";
-import { dunyaHafta } from "./dunya.js?v=9.58.3";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.59.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.59.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.59.0";
+import { showToast } from "./ui.js?v=9.59.0";
+import { konuMu } from "./suzgec.js?v=9.59.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.59.0";
+import { aksamBosMu } from "./randevu.js?v=9.59.0";
+import { planOnerileri } from "./ikimiz.js?v=9.59.0";
+import { dunyaHafta } from "./dunya.js?v=9.59.0";
 
 let ciz = () => {};
 export function kararKancasi(cb) { ciz = cb; }
@@ -184,5 +184,6 @@ export function kararHtml() {
         ${mod === "kim" ? "" : `<div class="row" style="gap:6px;margin-top:8px;"><button class="btn btn-sm btn-ghost" style="flex:1;" onclick="kararYenile()">Karıştır</button><button class="btn btn-sm btn-ghost" style="flex:1;" ${mesgul ? "disabled" : ""} onclick="kararFikir()">${mesgul ? "Düşünüyorum…" : "✨ Yeni fikirler"}</button></div>`}</div>` : ""}
       <div class="ik-satir" onclick="setCarkSubTab('turnuva')"><span>🏆</span><div><b>Eleme turnuvası</b><small>Film ya da mekân, ikişer ikişer eleyin</small></div><i>›</i></div>
       <div class="ik-satir" onclick="setCarkSubTab('hesap')"><span>🧾</span><div><b>Hesabı böl</b><small>Bahşiş dahil kişi başı tutar</small></div><i>›</i></div>
+      <div class="ik-satir" onclick="setCarkSubTab('matris')"><span>⚖️</span><div><b>Ağırlıklı karar matrisi</b><small>Kriter ağırlıklarıyla net kazananı hesapla</small></div><i>›</i></div>
     </div>`;
 }

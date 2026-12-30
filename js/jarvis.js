@@ -1,21 +1,22 @@
-import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.58.3";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.58.3";
-import { pushPersonalToCloud } from "./firebase.js?v=9.58.3";
-import { showToast } from "./ui.js?v=9.58.3";
-import { sendSmartHomeCommand } from "./ev.js?v=9.58.3";
-import { eksikGunler, gunAdlari } from "./tekrar.js?v=9.58.3";
-import { tekrarTamamla, isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.58.3";
-import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.58.3";
-import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.58.3";
-import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.58.3";
-import { internetteAra, googleBag } from "./internet.js?v=9.58.3";
-import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.58.3";
-import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.58.3";
-import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.58.3";
-import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.58.3";
-import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.58.3";
-import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.58.3";
-import { hatirlatmaGecti } from "./brifing.js?v=9.58.3";
+import { state, saveLocal, escapeHtml, profileDisplayName } from "./state.js?v=9.59.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.59.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.59.0";
+import { showToast } from "./ui.js?v=9.59.0";
+import { sendSmartHomeCommand } from "./ev.js?v=9.59.0";
+import { eksikGunler, gunAdlari } from "./tekrar.js?v=9.59.0";
+import { tekrarTamamla, isleriYap, isGeriAl, isTarifleri, jarvisIsHook, gunlukBul, yeniId, EKRANLAR } from "./jarvis-is.js?v=9.59.0";
+import { jarvisBilgi, ekranBilgisi } from "./jarvis-bilgi.js?v=9.59.0";
+import { panelHtml, panelAcik, panelSirKapat } from "./jarvis-panel.js?v=9.59.0";
+import { huyMetni, SURPRIZ_SOZ, kararBul, kararHtml, jarvisAd } from "./jarvis-huy.js?v=9.59.0";
+import { internetteAra, googleBag } from "./internet.js?v=9.59.0";
+import { geceDe, iyiGecelerMi } from "./ev-nese.js?v=9.59.0";
+import { halKomut, halMetni, halAdlari, ingilizceMi, tersMi, kisaMi } from "./jarvis-hal.js?v=9.59.0";
+import { rutinler, ekipHook } from "./jarvis-ekip.js?v=9.59.0";
+import { haftaVerisi, haftaKonusuldu } from "./komuta.js?v=9.59.0";
+import { KART_KURAL, kartBekle, kartHtml } from "./jarvis-kart.js?v=9.59.0";
+import { kapHtml, isKap } from "./jarvis-kapi.js?v=9.59.0";
+import { hatirlatmaGecti } from "./brifing.js?v=9.59.0";
+import { jzKancaKur, jzAramaAcikMi, jzAramaHtml, jzMesajFiltrele, jzSabitSeritHtml, jzMesajAltHtml, jzMakroBarHtml, jzMakroGuncelle, jzKomutYakala, jzUstUyariHtml } from "./jarvis-zeka.js?v=9.59.0";
 
 let mesgul = false;
 let taslak = "";
@@ -294,6 +295,7 @@ export async function jarvisSor(metin, yer = "jarvis", { paylasim = false } = {}
     mesajEkle(soru);
     mesajEkle({
       role: "assistant", ts: yeniId(), text: cevap.yanit || (sonuc.sonuc.length || sonuc.onaylar.length || sonuc.uzmanlar.length || sonuc.kararlar.length ? "" : "Bunu anlayamadım, başka türlü söyler misin?"),
+      ...(resim ? { fromImage: true } : {}),
       ...(sonuc.sonuc.length ? { isler: sonuc.sonuc } : {}), ...(sonuc.onaylar.length ? { pendingCmds: sonuc.onaylar } : {}), ...(sonuc.kararlar.length ? { kararlar: sonuc.kararlar } : {}), ...(sonuc.uzmanlar.length ? { uzmanlar: sonuc.uzmanlar } : {}), ...(hata ? { tekrar: metin, ...(paylasim ? { paylasim: true } : {}) } : {}), ...(web?.metin || web?.neden ? { web } : {}), ...(kart ? { kart } : {}), ...(gizli ? { gizli: true } : {})
     });
     mesgul = false;
@@ -422,6 +424,7 @@ export function jarvisGonder(yer = "jarvis") {
   if (!metin && !foto) { inp?.focus(); return; }
   if (mesgul) { showToast("Bir saniye, öncekini bitiriyorum."); return; }
   if (inp) { inp.value = ""; inp.blur(); }
+  if (!foto && jzKomutYakala(metin, yer)) return;
   jarvisSor(metin, yer);
 }
 // Paylaş menüsündeki kestirme ya da "Kopyala" panoya koyar, burada tek dokunuşla işlenir.
@@ -586,11 +589,11 @@ export function jarvisTekrar(ts) {
 }
 // Sürpriz konuşması kapanınca örtülür; telefona yandan bakan görmesin.
 const mesajHtml = (m) => (m.gizli && !(sonTs && m.ts >= sonTs) ? `<details class="jv-msj ${m.role === "user" ? "ben" : ""}"><summary>🤫 Gizli</summary>${mesajIci(m)}</details>` : mesajIci(m));
-const mesajIci = (m) => `<div class="jv-msj ${m.role === "user" ? "ben" : ""}">${m.hasImage && m.text !== "📸 Fotoğraf" ? "📸 " : ""}${m.text ? `<div class="jv-yazi">${escapeHtml(m.text)}</div>` : ""}${m.role === "user" ? "" : islerHtml(m)}</div>`;
+const mesajIci = (m) => `<div class="jv-msj ${m.role === "user" ? "ben" : ""}">${m.hasImage && m.text !== "📸 Fotoğraf" ? "📸 " : ""}${m.text ? `<div class="jv-yazi">${escapeHtml(m.text)}</div>` : ""}${m.role === "user" ? "" : `${islerHtml(m)}${jzMesajAltHtml(m)}`}</div>`;
 const bekleHtml = () => (mesgul ? `<div class="jv-msj"><span class="jv-bekle">${durum || "Bakıyorum…"}</span></div>` : "");
 const fotoHtml = () => (foto ? `<div class="row" style="gap:8px;margin:8px 0;"><img src="data:${foto.mime};base64,${foto.data}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px;" /><span class="muted" style="flex:1;">Fotoğraf hazır, gönder ya da ne yapılacağını yaz.</span><button class="btn btn-xs btn-ghost" onclick="clearJarvisPhoto()">✕</button></div>` : "");
-const girisHtml = (yer, ipucu) => `${fotoHtml()}<div class="jv-giris">
-  <textarea id="${KUTU[yer]}" rows="1" placeholder="${ipucu}" ${yer === "jarvis" ? `oninput="setJarvisDraft(this.value)"` : ""} onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();jarvisGonder('${yer}')}"></textarea>
+const girisHtml = (yer, ipucu) => `${fotoHtml()}${jzMakroBarHtml(yer)}<div class="jv-giris">
+  <textarea id="${KUTU[yer]}" rows="1" placeholder="${ipucu}" oninput="${yer === "jarvis" ? "setJarvisDraft(this.value);" : ""}jzMakroGuncelle('${yer}',this.value)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();jarvisGonder('${yer}')}"></textarea>
   <label class="btn btn-sm btn-ghost" title="Fotoğraf">📸<input type="file" accept="image/*" style="display:none;" onchange="handleJarvisPhotoSelect(event)" /></label>
   <button class="btn btn-sm btn-ghost" title="Kopyaladığımı işle" onclick="jarvisPanodan('${yer}')">📥</button>
   <button id="jarvisMic-${yer}" class="btn btn-sm btn-ghost" title="Konuş" onclick="jarvisDinle('${yer}')">🎙️</button>
@@ -651,21 +654,26 @@ function pencereCiz() {
 export function renderJarvis() {
   const root = document.getElementById("jarvis-content");
   if (!root) return;
+  jzKancaKur({ jarvisCiz: ciz, mesajEkle: (m) => { mesajEkle(m); kaydet(); } });
   setTimeout(isKap, 1500);
-  const j = ensureJarvisState(), l = j.messages.slice(-30);
+  const j = ensureJarvisState(), l = jzMesajFiltrele(j.messages.slice(-40));
   root.innerHTML = `<div class="card jv-kart">
     <div class="row" style="margin-bottom:8px;">
       <b style="font-size:17px;flex:1;">🤖 ${escapeHtml(jarvisAd())}</b>
+      <button class="btn btn-xs ${jzAramaAcikMi() ? "btn-cyan" : "btn-ghost"}" title="Sohbette ara" onclick="jzAramaToggle()">🔍</button>
       <button class="btn btn-xs btn-ghost" title="Bıraktığım işler" onclick="kkPanel('jarvisis')">🛰️</button>
       <button class="btn btn-xs btn-ghost" title="Sesli cevap" onclick="toggleJarvisAutoSpeak()">${j.autoSpeak ? "🔊" : "🔇"}</button>
       <button class="btn btn-xs ${panelAcik() ? "btn-cyan" : "btn-ghost"}" title="Yönet" onclick="jarvisPanel()">⚙️ Yönet</button>
     </div>
+    ${jzAramaHtml()}
+    ${jzUstUyariHtml()}
+    ${jzSabitSeritHtml()}
     ${panelHtml()}
     ${kapHtml()}
     <div class="chip-row"><button class="chip active-cyan" onclick="kkPanel('jarviskapi')">📱 Telefonda</button><button class="chip" onclick="kkPanel('sesizi')">👥 Seslerimiz</button><button class="chip" onclick="isKap(true)">🙋 Listemden iş kap</button><button class="chip active-cyan" onclick="kkPanel('haller')">🎭 Haller</button><button class="chip" onclick="kkPanel('goster')">📷 Göster, anlat</button><button class="chip" onclick="kkPanel('prova')">📞 Prova</button>${[...rutinler().map(r => escapeHtml(r.ad)), "Benim yerime karar ver", "Neden yorgunum?", "Bu akşam ne yapalım?", "Günün özetini geç", "Haftamı özetle", "Haftamı planla", "Bugün en önemli 2 iş ne?", "Akşam ne yiyeyim?", "Yarın beni ne bekliyor?", "Gündemde ne var?"].map(s => `<button class="chip" onclick="askJarvisQuick(this.textContent)">${s}</button>`).join("")}</div>
     ${halSatiri()}
     <div id="jarvisChatScroll" class="jv-akis jv-uzun">${l.map(mesajHtml).join("") || `<div class="muted" style="text-align:center;padding:26px 10px;">Emrindeyim ${escapeHtml(profileDisplayName())}.<br />Birkaç işi tek cümlede söyleyebilirsin: “Süt ve yumurta al, yarına kargoyu yaz, 500 ml su içtim.”</div>`}${bekleHtml()}</div>
-    ${girisHtml("jarvis", "Mesaj yaz")}
+    ${girisHtml("jarvis", "Mesaj yaz (/sabah, /spor, /kapanis)")}
   </div>`;
   document.getElementById(KUTU.jarvis).value = taslak;
   const a = document.getElementById("jarvisChatScroll");

@@ -1,7 +1,7 @@
-import { state } from "./state.js?v=9.58.3";
-import { fetchWithTimeout } from "./ui.js?v=9.58.3";
-import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.58.3";
-import { KONU_KURALI } from "./suzgec.js?v=9.58.3";
+import { state } from "./state.js?v=9.59.0";
+import { fetchWithTimeout } from "./ui.js?v=9.59.0";
+import { kotaSay, kotaDoldu, kotaAz } from "./kota.js?v=9.59.0";
+import { KONU_KURALI } from "./suzgec.js?v=9.59.0";
 
 let cachedKey = "";
 let discoveredModels = [];
@@ -267,9 +267,10 @@ export async function callGemini(partsInput, expectJson = false, opts = {}) {
   const sonMetin = parts.findLastIndex(p => p.text);
   if (sonMetin >= 0) parts[sonMetin] = { text: parts[sonMetin].text + KONU_KURALI };
 
-  // Kolay iş hafif modele gider (günlük hakkı bol), zor iş büyük modele (hakkı az). Çağıran bir şey demezse
-  // fotoğraf okumak zordur, gerisi kolaydır. Biri dolarsa ya da bozuk cevap verirse sıradaki dener.
-  const preferLite = opts?.zor ? false : typeof opts?.preferLite === "boolean" ? opts.preferLite : !parts.some(p => p.inlineData);
+  // Düğmesiz akıllı yönlendirme: kısa günlük komutlar hızlı/kotası bol modele, uzun analiz/plan/karşılaştırma ve fotoğraf güçlü modele gider; kota azalınca otomatik Flash'a düşer.
+  const toplamMetin = parts.filter(p => p.text).map(p => p.text).join(" ");
+  const karmasikMi = toplamMetin.length > 260 || /\b(analiz|karşılaştır|kıyasla|planla|strateji|neden|özetle|program|bütçe|hesapla|kapsamlı|detaylı|matris|senaryo)\b/i.test(toplamMetin);
+  const preferLite = opts?.zor ? false : typeof opts?.preferLite === "boolean" ? opts.preferLite : (!parts.some(p => p.inlineData) && !karmasikMi);
   const fastMode = Boolean(opts && opts.fast);
   const maxOut = Number(opts && opts.maxOutputTokens) || 0;
   const tempOpt = (opts && typeof opts.temperature === 'number') ? opts.temperature : null;

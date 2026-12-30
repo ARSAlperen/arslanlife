@@ -909,3 +909,42 @@ html[data-tema="kontrast"] body {
 .az-vurgu-item { padding: 8px 10px; border-radius: 10px; background: rgba(250,204,21,0.1); border: 1px solid rgba(250,204,21,0.3); font-size: 13px; }
 .az-vurgu-item mark { background: rgba(250,204,21,0.28); color: #fef08a; padding: 1px 4px; border-radius: 4px; }
 .az-bag-satir { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; margin-bottom: 10px; border-radius: 10px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.28); font-size: 12.5px; }
+/* Dalga 5 (v9.59.0) — JARVIS & Karar Gömülü Katman */
+.jz-makro-bar { display: flex; flex-direction: column; gap: 4px; margin: 0 0 6px; padding: 6px; border-radius: 12px; background: var(--card); border: 1px solid var(--card-border); }
+.jz-makro-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; padding: 7px 10px; border-radius: 9px; border: 0; background: rgba(255,255,255,0.04); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.jz-makro-btn span { color: var(--muted); font-size: 11.5px; }
+.jz-arama-satir { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.jz-arama-satir input { margin: 0; flex: 1; font-size: 13px; padding: 7px 10px; }
+.jz-sabit-serit { margin-bottom: 8px; padding: 7px 10px; border-radius: 11px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.25); font-size: 12px; }
+.jz-sabit-serit summary { cursor: pointer; font-weight: 600; list-style: none; }
+.jz-sabit-serit summary::-webkit-details-marker { display: none; }
+.jz-sabit-liste { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+.jz-sabit-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 5px; border-top: 1px solid var(--card-border); font-size: 12px; }
+.jz-msj-alt { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 5px; }
+.jz-mini-btn { border: 0; background: transparent; color: var(--muted); font-size: 11px; padding: 2px 6px; border-radius: 7px; cursor: pointer; }
+.jz-mini-btn.aktif { color: #38bdf8; background: rgba(56,189,248,0.14); }
+.jz-ics-btn { color: #bae6fd; background: rgba(14,165,233,0.18); border: 1px solid rgba(56,189,248,0.35); font-weight: 600; }
+.jz-ust-uyari { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; margin-bottom: 7px; border-radius: 11px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); font-size: 12px; }
+.jz-ust-uyari > div { display: flex; gap: 5px; flex-shrink: 0; }
+.jz-belge-det summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; font-weight: 700; font-size: 13px; list-style: none; }
+.jz-belge-det summary::-webkit-details-marker { display: none; }
+.jz-belge-ici { margin-top: 8px; display: flex; flex-direction: column; gap: 7px; }
+.jz-belge-satir { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.jz-belge-satir label { display: flex; flex-direction: column; font-size: 12.5px; }
+.jz-belge-satir input[type="date"] { margin: 0; width: 150px; font-size: 13px; padding: 6px 8px; }
+.jz-belge-kritik { color: #fb7185; font-weight: 700; }
+.jz-belge-yakin { color: #fbbf24; font-weight: 700; }
+.jz-belge-bilgi { color: #38bdf8; }
+.jz-matris { display: flex; flex-direction: column; gap: 10px; }
+.jz-matris-kazanan { padding: 10px 12px; border-radius: 13px; background: linear-gradient(135deg, rgba(16,185,129,0.18), rgba(56,189,248,0.14)); border: 1px solid rgba(16,185,129,0.4); }
+.jz-matris-kazanan small { display: block; font-size: 11px; color: #6ee7b7; font-weight: 700; }
+.jz-matris-kazanan b { display: block; font-size: 15px; margin-top: 2px; }
+.jz-matris-kazanan em { font-style: normal; color: #34d399; }
+.jz-matris-sira { margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+.jz-matris-bolum { padding: 10px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); }
+.jz-matris-satir { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 0; font-size: 12.5px; }
+.jz-matris-ad { flex: 1; font-weight: 600; }
+.jz-puan-row { display: flex; gap: 3px; }
+.jz-puan-btn { width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--card-border); background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.jz-puan-btn.sec { background: rgba(56,189,248,0.22); border-color: rgba(56,189,248,0.6); color: #e0f2fe; }
+.jz-secenek-kart { padding: 8px; border-radius: 10px; background: rgba(255,255,255,0.025); border: 1px solid var(--card-border); margin-bottom: 7px; }

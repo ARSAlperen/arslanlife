@@ -1,11 +1,11 @@
 // Oyunları kaydırarak tanıma destesi, "Bu akşam ne oynasak" ve karakter kartı.
 // Deste: sağa = sevdim (4), aşağı = sevmedim (2), sola = oynamadım, yukarı = isterim. Yıldıza dokunmak tam puandır.
-import { showToast } from "./ui.js?v=9.58.3";
-import { surukle } from "./film-deste.js?v=9.58.3";
-import { ps, kaydet, V, hepsi, oyunAl, kayitYaz, zevk, uyum, puanBenim, oynadiMi, ilgisiz, uygun, paketli, kapak, indirimde, tl, tarih, kalanGun, psBag, sureSoz, oyunKod } from "./ps-veri.js?v=9.58.3";
-import { psAc, psTamCiz, psTamAd, psBas, tik, psIs, escapeHtml } from "./ps-tam.js?v=9.58.3";
-import { durumYaz, oyunAc } from "./ps-oyun.js?v=9.58.3";
-import { birlikte } from "./ps-plus.js?v=9.58.3";
+import { showToast } from "./ui.js?v=9.59.0";
+import { surukle } from "./film-deste.js?v=9.59.0";
+import { ps, kaydet, V, hepsi, oyunAl, kayitYaz, zevk, uyum, puanBenim, oynadiMi, ilgisiz, uygun, paketli, kapak, indirimde, tl, tarih, kalanGun, psBag, sureSoz, oyunKod } from "./ps-veri.js?v=9.59.0";
+import { psAc, psTamCiz, psTamAd, psBas, tik, psIs, escapeHtml } from "./ps-tam.js?v=9.59.0";
+import { durumYaz, oyunAc } from "./ps-oyun.js?v=9.59.0";
+import { birlikte } from "./ps-plus.js?v=9.59.0";
 
 // ---------- deste ----------
 let suz = "benim", deste = [], geri = [], oturum = 0;

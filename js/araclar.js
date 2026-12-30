@@ -1,12 +1,13 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=9.58.3";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=9.59.0";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=9.58.3";
-import { pushSharedToCloud } from "./firebase.js?v=9.58.3";
-import { tarayiciKur, tarayiciHtml, fotografKucult } from "./tarayici.js?v=9.58.3";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=9.58.3";
-import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=9.58.3";
-import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=9.58.3";
+} from "./state.js?v=9.59.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.59.0";
+import { tarayiciKur, tarayiciHtml, fotografKucult } from "./tarayici.js?v=9.59.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=9.59.0";
+import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=9.59.0";
+import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=9.59.0";
+import { jzMatrisHtml, jzKancaKur } from "./jarvis-zeka.js?v=9.59.0";
 
 // ================= STATE =================
 let currentToolsTab = "bilgi"; // "bilgi" | "park" | "tarayici" | "cark"
@@ -147,7 +148,7 @@ let billTipPct = 0;
 let billSplitCount = 2;
 
 export function setCarkSubTab(sub) {
-  carkSubTab = ["cark", "turnuva", "hesap"].includes(sub) ? sub : "cark";
+  carkSubTab = ["cark", "turnuva", "hesap", "matris"].includes(sub) ? sub : "cark";
   renderToolsModal();
 }
 
@@ -397,6 +398,9 @@ function renderToolsModal() {
           <button class="btn btn-xs btn-green" style="width:100%;" onclick="shareBillSplitWhatsApp()">📤 WhatsApp'ta Paylaş</button>
         </div>
 `;
+    } else if (carkSubTab === "matris") {
+      jzKancaKur({ araclarCiz: renderToolsModal });
+      box.innerHTML = subBar + jzMatrisHtml();
     } else {
       kararKancasi(() => { if (currentToolsTab === "cark" && carkSubTab === "cark") renderToolsModal(); });
       box.innerHTML = kararHtml();
