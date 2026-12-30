@@ -1,12 +1,12 @@
 // Gezi rehberinin ekranı: kapağın altında fotoğraflı altı bölüm ya da gezideyken bugün; dokununca bölüm, gün, yer sayfası.
-import { state, todayISO, formatShortDate, escapeHtml as e } from "./state.js?v=9.60.0";
-import { panelEkle } from "./panel.js?v=9.60.0";
-import { showToast } from "./ui.js?v=9.60.0";
-import { konumAl, metre } from "./yer.js?v=9.60.0";
-import { dunyamaIsle } from "./dunyam.js?v=9.60.0";
-import { googleBul, googleYer, googleFoto, googleHazir, googleYol, googleDurum, mapsKey, haritaYer, haritaYol, gomuluHarita, gunBatimi } from "./gezi-kaynak.js?v=9.60.0";
-import { dk, saat, ilerlet, atlanacak, haftaGun, yurume, yolDk } from "./gezi-plan.js?v=9.60.0";
-import { rehberOku, rehberDegis, rehberHazirla, rehberIsi, rehberSurdur, fotoTamamla, fotoIsi, konumTamamla, mekanTamamla, mekanBul, mekanAraniyor, tabakYerleri, secili, yerSec, tabakSec, gelisSec, planKur, rehberTazele, rehberEski, fotolariTasi, rehberKancasi, yerBul, durakDegis, durakSil, durakSaat, durakBitti, planaEkle, pidYaz, gunYeniden, gunSehirDegis, biletAlindi, sehriAnlat } from "./gezi-rehber.js?v=9.60.0";
+import { state, todayISO, formatShortDate, escapeHtml as e } from "./state.js?v=9.60.1";
+import { panelEkle } from "./panel.js?v=9.60.1";
+import { showToast } from "./ui.js?v=9.60.1";
+import { konumAl, metre } from "./yer.js?v=9.60.1";
+import { dunyamaIsle } from "./dunyam.js?v=9.60.1";
+import { googleBul, googleYer, googleFoto, googleHazir, googleYol, googleDurum, mapsKey, haritaYer, haritaYol, gomuluHarita, gunBatimi } from "./gezi-kaynak.js?v=9.60.1";
+import { dk, saat, ilerlet, atlanacak, haftaGun, yurume, yolDk } from "./gezi-plan.js?v=9.60.1";
+import { rehberOku, rehberDegis, rehberHazirla, rehberIsi, rehberSurdur, fotoTamamla, fotoIsi, konumTamamla, mekanTamamla, mekanBul, mekanAraniyor, tabakYerleri, secili, yerSec, tabakSec, gelisSec, planKur, rehberTazele, rehberEski, fotolariTasi, rehberKancasi, yerBul, durakDegis, durakSil, durakSaat, durakBitti, planaEkle, pidYaz, gunYeniden, gunSehirDegis, biletAlindi, sehriAnlat } from "./gezi-rehber.js?v=9.60.1";
 
 const BOLUM = { gor: ["Gör", "🏛️"], ye: ["Ye", "🍽️"], ic: ["İç", "🍷"], yol: ["Dolaş", "🚇"], tuzak: ["Dikkat", "🧭"], altin: ["Altın saat", "🌅"] };
 const OGUN = { kahvalti: "kahvaltı", ogle: "öğle", aksam: "akşam", atistir: "ayaküstü" }, HAFTA = ["", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
@@ -244,7 +244,8 @@ function gunSayfasi(g, i) {
   let top = 0;
   nokta.forEach((y, j) => { const d = j ? yurume(nokta[j - 1], y) : 0; if (d && d <= 30) top += d; });
   const satir = [...l.map((d, j) => ({ t: d.t, h: durakHtml(g, i, d, j, x.l.indexOf(d), nokta) })), ...ben1.map(k => ({ t: k.time || "99", h: `<div class="gr-durak kendi${k.done ? " bitti" : ""}"><button class="kk-kut" onclick="toggleItineraryItem(${k.id});kkCiz()" aria-label="Bitti">${k.done ? "✓" : ""}</button><span><b>${e(k.time || "")} ${e(k.text)}</b><small>Kendi planın</small></span></div>` }))].sort((p, q) => p.t.localeCompare(q.t));
-  return [`${i + 1}. gün, ${s.ad}`, `<div class="cz-cip">${g.gun.map((_, j) => `<button class="${j === i ? "dolu" : ""}" onclick="grGun(${j})">${j + 1}. gün</button>`).join("")}</div>
+  const kisaltBtn = nokta.filter(y => y?.lat).length >= 3 ? `<div style="margin:6px 0;"><button class="btn btn-xs btn-cyan" onclick="geziRotaKisalt(${g.id},${i})">🧭 Yürüyüşü kısalt</button></div>` : "";
+  return [`${i + 1}. gün, ${s.ad}`, `<div class="cz-cip">${g.gun.map((_, j) => `<button class="${j === i ? "dolu" : ""}" onclick="grGun(${j})">${j + 1}. gün</button>`).join("")}</div>${kisaltBtn}
     <p class="mz-ozet">${e(formatShortDate(x.tarih))} ${HAFTA[haftaGun(x.tarih)]}. ${h ? `${h.min}° / ${h.max}°, yağmur ihtimali yüzde ${h.yagis}. ` : ""}Güneş ${batim(g, i) || "batmıyor"}. ${top ? `Duraklar arası yaklaşık ${top} dakika yürüyüş.` : ""}</p>
     ${nokta.length ? `${mapsKey() && navigator.onLine !== false ? `<iframe class="gr-harita" title="Günün haritası" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen src="${e(gomuluHarita(nokta))}"></iframe>` : `<div class="gr-harita" id="grHarita"></div>`}
     ${nokta.length > 1 ? dis(haritaYol(nokta[0], nokta.at(-1), "walking", ornek(nokta.slice(1, -1), 9)), "🗺️ Günün rotasını Google Haritalar'da aç", "kk-d dolu tam") : ""}` : `<p class="mr-not">Bu gün boş.</p>`}

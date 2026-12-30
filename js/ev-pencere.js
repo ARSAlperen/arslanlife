@@ -1,20 +1,20 @@
 // Ana ekrandaki ev penceresi: Scriptable uygulamasındaki küçük kod (js/ev-pencere-kod.js) buradan yazılanı gösterir.
 // Uygulama üç günün planını ve eşin son notunu bildirim sunucusuna koyar. Kedi resimleri (kedi/pencere-*.png) siteden iner.
 // Pencerenin anahtarı yalnız bunları okur. Kişiye özel işler, hatırlatmalar ve günü gelmemiş notlar yazılmaz.
-import { kimin, kayitIkon } from "./tekrar.js?v=9.60.0";
-import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.60.0";
-import { konuMu } from "./suzgec.js?v=9.60.0";
-import { gunEkle } from "./brifing.js?v=9.60.0";
-import { akisKur, duzenOku } from "./gun-akisi.js?v=9.60.0";
-import { gunesSaati } from "./hava.js?v=9.60.0";
-import { kalanlar } from "./simge.js?v=9.60.0";
-import { sunucu, sunucuVar } from "./bildirim.js?v=9.60.0";
-import { pencereKodu } from "./ev-pencere-kod.js?v=9.60.0";
-import { gorulenGelen } from "./gelen.js?v=9.60.0";
-import { biletler } from "./gise-veri.js?v=9.60.0";
-import { kapiDk, koltukKisa } from "./gise-gece.js?v=9.60.0";
-import { panelEkle } from "./panel.js?v=9.60.0";
-import { showToast } from "./ui.js?v=9.60.0";
+import { kimin, kayitIkon } from "./tekrar.js?v=9.60.1";
+import { state, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.60.1";
+import { konuMu } from "./suzgec.js?v=9.60.1";
+import { gunEkle } from "./brifing.js?v=9.60.1";
+import { akisKur, duzenOku } from "./gun-akisi.js?v=9.60.1";
+import { gunesSaati } from "./hava.js?v=9.60.1";
+import { kalanlar } from "./simge.js?v=9.60.1";
+import { sunucu, sunucuVar } from "./bildirim.js?v=9.60.1";
+import { pencereKodu } from "./ev-pencere-kod.js?v=9.60.1";
+import { gorulenGelen } from "./gelen.js?v=9.60.1";
+import { biletler } from "./gise-veri.js?v=9.60.1";
+import { kapiDk, koltukKisa } from "./gise-gece.js?v=9.60.1";
+import { panelEkle } from "./panel.js?v=9.60.1";
+import { showToast } from "./ui.js?v=9.60.1";
 
 const DEPO = "arslanlife_evpencere";
 const oku = () => { try { return JSON.parse(localStorage.getItem(DEPO)) || {}; } catch { return {}; } };
@@ -41,9 +41,19 @@ function gunIsleri(iso) {
   const l = kalanlar(iso), ilk = l.map(t => t.saat ? "" : String(t.text || t.title || "").trim()).find(s => s && !konuMu(s));
   return { is: l.length, ...(ilk ? { ilkIs: ilk.slice(0, 60) } : {}) };
 }
+// 35/#26: Bugünkü canlı spor / dinlenme durumu (kilit ekranı widget satırı)
+export function gunSporDurumu(bugun = todayISO()) {
+  if (state.spor?.activeSession) return `Spor sürüyor (${state.spor.activeSession.type || "Gym"})`;
+  const bugunku = (state.spor?.history || []).filter(w => String(w?.date || "").startsWith(bugun));
+  if (bugunku.length) {
+    const dkTop = bugunku.reduce((t, w) => t + (Number(w.duration) || 45), 0);
+    return `Spor tamam: ${bugunku[0].type || "Gym"} ${dkTop} dk`;
+  }
+  return "Dinlenme günü";
+}
 export function pencereVerisi() {
   const d = duzenOku(), b = todayISO();
-  return { gunler: [0, 1, 2].map(n => gunEkle(b, n)).map(t => ({ t, l: gunPlani(t), ...gunIsleri(t) })), gunes: gunesSaati(), duzen: [dk(d.uyan) ?? 450, Math.max(1200, dk(d.yat) || 1410)], dokun: oku().dokunma === "kestirme" ? "kestirme" : "", gorulen: gorulenGelen() };
+  return { gunler: [0, 1, 2].map(n => gunEkle(b, n)).map(t => ({ t, l: gunPlani(t), ...gunIsleri(t) })), gunes: gunesSaati(), duzen: [dk(d.uyan) ?? 450, Math.max(1200, dk(d.yat) || 1410)], dokun: oku().dokunma === "kestirme" ? "kestirme" : "", gorulen: gorulenGelen(), spor: gunSporDurumu(b) };
 }
 // Eşin son notu. İki kişininki de yazılır: not gönderen uygulamadan çıkınca eşinin penceresi onun uygulaması açılmadan yenilenir.
 export function pencereNotu(kime, simdi = Date.now()) {

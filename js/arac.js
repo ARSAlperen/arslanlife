@@ -1,9 +1,9 @@
 // Araç: her arabanın kendi kilometresi, park yeri ve işleri vardır.
 // shared.araclar [{ id, ad, plaka, renk, km: { km, tarih, onceki }, park, updatedAt }]; shared.vehicle kaydındaki `arac` hangi araba olduğunu söyler.
-import { state, saveLocal, todayISO, escapeHtml, formatShortDate, daysUntil, profileDisplayName } from "./state.js?v=9.60.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.60.0";
-import { showToast } from "./ui.js?v=9.60.0";
-import { ayEkle } from "./randevu.js?v=9.60.0";
+import { state, saveLocal, todayISO, escapeHtml, formatShortDate, daysUntil, profileDisplayName } from "./state.js?v=9.60.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.60.1";
+import { showToast } from "./ui.js?v=9.60.1";
+import { ayEkle } from "./randevu.js?v=9.60.1";
 
 let ciz = () => {};
 export function aracKancasi(cb) { ciz = cb; }
@@ -35,6 +35,7 @@ const ISLER = {
   "Kasko": ["Kasko", "🚘", 12, "Yenilemeden önce birkaç teklif al."],
   "Periyodik Bakım": ["Bakım", "🛢️", 12, ""],
   "MTV Ödemesi": ["MTV", "📄", 6, "Ocak ve temmuz sonunda ödenir."],
+  "HGS / OGS Bakiye": ["HGS", "🛣️", 3, "Otoyol geçişinden önce bakiye kontrolü."],
   "Lastik Değişimi": ["Lastik", "🛞", 6, ""]
 };
 const kisa = (v) => ISLER[v.type]?.[0] || v.type;
@@ -246,12 +247,27 @@ export function aracHtml() {
       <div class="ar-renk">${RENKLER.map(r => `<button aria-label="Renk" class="${r === a.renk ? "sec" : ""}" style="background:${r}" onclick="aracRenk('${r}')"></button>`).join("")}</div>
       <div class="row" style="gap:8px;"><button class="btn btn-cyan" style="flex:1;" onclick="aracKaydet()">Kaydet</button><button class="btn btn-ghost" onclick="aracEkle()">+ Araba</button>${l.length > 1 ? `<button class="btn btn-ghost" onclick="aracSil()">Sil</button>` : ""}</div></div>` : ""}
     ${is.length ? `<div class="card ar-halka">${is.map(x => halka(x, x === on)).join("")}</div>` : ""}
+    ${aracZamanCizelgesiHtml(is)}
     ${duzen !== null ? isFormu(a, is) : `${on ? isKarti(on) : `<div class="card ar-is"><b>${escapeHtml(a.ad)} için kayıt yok</b><p>Kasko, sigorta, muayene ve bakım tarihlerini yaz, yaklaşınca haber vereyim.</p></div>`}
     <div class="card ik-liste">
       <div class="ik-satir" onclick="editVehicleItem(0)"><span>➕</span><div><b>Yeni iş ekle</b><small>Kasko, muayene, bakım, lastik</small></div><i>›</i></div>
       <div class="ik-satir" onclick="parkAc('${a.id}')"><span>🅿️</span><div><b>Park yeri</b><small>${p ? escapeHtml(p.note || "Konum kayıtlı") : "Konum, kat ve fotoğraf"}</small></div><i>›</i></div>
     </div>`}`;
 }
+// 100/#65: MTV, HGS, Trafik Sigortası, Kasko ve Muayene tek kronolojik zaman çizelgesinde.
+const YASAL_TURLER = ["MTV Ödemesi", "Trafik Sigortası", "Kasko", "TÜVTÜRK Muayene", "HGS / OGS Bakiye"];
+function aracZamanCizelgesiHtml(is) {
+  const yasal = is.filter(x => YASAL_TURLER.includes(x.v.type));
+  const eksik = YASAL_TURLER.filter(t => !yasal.some(x => x.v.type === t));
+  if (!yasal.length && !eksik.length) return "";
+  return `<details class="card ar-zaman"${yasal.some(x => x.d.dar || x.d.gec) ? " open" : ""}>
+    <summary><span>🗓️ Yıllık Yasal Takvim (MTV · Sigorta · Kasko · HGS)</span><small>${yasal.length}/${YASAL_TURLER.length}</small></summary>
+    <div class="ar-zaman-liste">
+      ${yasal.map(({ v, d }) => `<div class="ar-zm-satir${d.gec ? " gec" : d.dar ? " dar" : ""}" onclick="aracIsSec(${v.id})"><span>${ISLER[v.type]?.[1] || "📄"} <b>${escapeHtml(kisa(v))}</b></span><small>${formatShortDate(v.dueDate)} ${v.dueDate.slice(0, 4)}</small><em>${d.say} ${d.birim}</em></div>`).join("")}
+      ${eksik.length ? `<div class="muted" style="font-size:11.5px;margin-top:6px;">Eksik kayıtlar: ${eksik.map(t => ISLER[t][0]).join(", ")} (aşağıdan "Yeni iş ekle")</div>` : ""}
+    </div></details>`;
+}
+
 // Yeniden çizimde seçili araba görünür kalır.
 export function aracYerlestir() {
   const el = document.getElementById("arKaydir"), i = araclar().findIndex(x => x.id === simdiki()?.id);

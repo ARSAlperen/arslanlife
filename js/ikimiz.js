@@ -1,14 +1,15 @@
 // İkimiz ekranı: iki kişinin o anki hâli yan yana, ortada ikisine uyan plan.
 // shared.hal [{ id: "alperen"|"zeynep", hal, soz, updatedAt }]; herkes yalnız kendi kaydını yazar.
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName, escapeHtml, formatShortDate, daysUntil } from "./state.js?v=9.60.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.60.0";
-import { showToast } from "./ui.js?v=9.60.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.60.0";
-import { getCoupleFilmMatches } from "./film.js?v=9.60.0";
-import { getForecastForDate } from "./hava.js?v=9.60.0";
-import { ikimizAltHtml, ozelGunSirasi } from "./etkinlik.js?v=9.60.0";
-import { aksamBosMu } from "./randevu.js?v=9.60.0";
-import { aksamSeti, aksamEslesen } from "./aksam.js?v=9.60.0";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName, escapeHtml, formatShortDate, daysUntil } from "./state.js?v=9.60.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.60.1";
+import { showToast } from "./ui.js?v=9.60.1";
+import { eseBildir } from "./jarvis-beyin.js?v=9.60.1";
+import { getCoupleFilmMatches } from "./film.js?v=9.60.1";
+import { getForecastForDate } from "./hava.js?v=9.60.1";
+import { ikimizAltHtml, ozelGunSirasi } from "./etkinlik.js?v=9.60.1";
+import { aksamBosMu } from "./randevu.js?v=9.60.1";
+import { aksamSeti, aksamEslesen } from "./aksam.js?v=9.60.1";
+import { aniKapsulHtml, bosRandevuHtml, yilOzetiGirisHtml } from "./yil-ozeti.js?v=9.60.1";
 
 const HAL = { yorgun: ["😴", "Yorgun", 1], sakin: ["😌", "Sakin", 2], keyifli: ["😄", "Keyifli", 3], sana: ["🫂", "Sana lazım", 0] };
 const OMUR = 18 * 3600000; // bir gün önceki hâl bugünün hâli sayılmaz
@@ -76,14 +77,16 @@ export function renderIkimiz() {
   if (box.contains(document.activeElement) && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
   const plan = canli(state.shared.events).filter(e => e.ikimiz && e.date >= todayISO()).sort((a, b) => a.date.localeCompare(b.date))[0], l = planOnerileri(), p = l.length ? l[sira % l.length] : null, benimki = halOku(ben());
   const filmler = getCoupleFilmMatches(), set = aksamSeti(), aksam = aksamEslesen(set), yerler = canli(state.places).filter(x => x.status === "wishlist").length, ozel = ozelGunSirasi()[0], git = (i, ad, alt, f) => `<div class="ik-satir" onclick="${f}"><span>${i}</span><div><b>${ad}</b><small>${alt}</small></div><i>›</i></div>`;
-  box.innerHTML = `<div class="ik-ust">${yarim("alperen")}${yarim("zeynep")}</div>
+  box.innerHTML = `${aniKapsulHtml()}<div class="ik-ust">${yarim("alperen")}${yarim("zeynep")}</div>
     <div class="ik-plan">${plan ? `<small>Planınız, ${daysUntil(plan.date) === 0 ? "bugün" : daysUntil(plan.date) === 1 ? "yarın" : formatShortDate(plan.date)} ${escapeHtml(plan.time || "")}</small><b>${escapeHtml(plan.title)}</b><div><button onclick="openApp('takvim')">Ajandada aç</button></div>`
       : p ? `<small>${p.ne}, ikinize uyan plan</small><b>${escapeHtml(p.ad)}</b><p>${escapeHtml(p.not || "")}</p><div><button class="dolu" onclick="planOlur()">Olur</button><button onclick="planBaska()">Başka öner</button></div>`
       : `<small>İkinize uyan plan</small><b>Önce nasıl olduğunuzu söyleyin</b><p>Hâlinize göre akşamı birlikte kuralım.</p>`}</div>
     <div class="ik-bilgi">Nasılsın? Tek dokunuş yeter</div>
     <div class="ik-haller">${Object.entries(HAL).map(([k, [i, ad]]) => `<button class="${benimki?.hal === k ? "sec" : ""}" onclick="ikHal('${k}')"><span>${i}</span>${ad}</button>`).join("")}</div>
     ${benimki ? `<input class="ik-soz" maxlength="90" placeholder="İstersen bir cümle ekle" value="${escapeHtml(benimki.soz || "")}" onchange="ikSoz(this.value)" />` : ""}
+    ${bosRandevuHtml()}
     <div class="card ik-liste">
+      ${yilOzetiGirisHtml()}
       ${git("🌙", "Bu akşam ne yapalım?", aksam.length ? `Eşleştiniz: ${escapeHtml(aksam[0].ad)}` : set ? "Seçimler sürüyor" : "Beş öneri, ikiniz de kaydırın", "jarvisMaceraAc()")}
       ${filmler.length ? git("🎬", `${filmler.length} film eşleşmesi`, escapeHtml(filmler.slice(0, 2).map(f => f.title).join(", ")), "openApp('film')") : ""}
       ${yerler ? git("🍽️", `${yerler} yer sizi bekliyor`, escapeHtml(canli(state.places).filter(x => x.status === "wishlist").slice(0, 2).map(x => `${x.name}${x.cat ? ` (${x.cat})` : ""}`).join(", ")), "openApp('mekan')") : ""}

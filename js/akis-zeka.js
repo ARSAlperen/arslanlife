@@ -6,9 +6,9 @@
 // - 100/#23: Kaynak/Konu Çeşitliliği — Yankı Odası ipucu (yalnızca >%65 tek konuysa 1 satır)
 // - 100/#27: Uzun Kart 5 dk Sesli Özet (mevcut kart detayında tek buton)
 // - 100/#29: Kitap ↔ Film Uyarlama Bağı (mevcut Kitap ve Film detay pencerelerinde 1 satır)
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.60.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.60.0";
-import { showToast, haptic } from "./ui.js?v=9.60.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.60.1";
+import { pushPersonalToCloud } from "./firebase.js?v=9.60.1";
+import { showToast, haptic } from "./ui.js?v=9.60.1";
 
 const UCUS_KEY = "arslanlife_ucus_paket_v1";
 const ESKIME_GUN = 3; // 3 günü aşan eski vurucu kartlar otomatik elenir

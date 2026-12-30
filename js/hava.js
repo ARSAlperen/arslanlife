@@ -1,7 +1,7 @@
-import { pencereHtml } from "./pencere.js?v=9.60.0";
-import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=9.60.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.60.0";
-import { showToast, fetchWithTimeout } from "./ui.js?v=9.60.0";
+import { pencereHtml } from "./pencere.js?v=9.60.1";
+import { todayISO, state, saveLocal, escapeHtml, haversineKm } from "./state.js?v=9.60.1";
+import { pushPersonalToCloud } from "./firebase.js?v=9.60.1";
+import { showToast, fetchWithTimeout } from "./ui.js?v=9.60.1";
 
 const WEATHER_CACHE_KEY = "arslanlife_weather_cache_v1";
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -153,7 +153,7 @@ async function fetchWeatherForCoords(lat, lng, label, force = false) {
   // Hava kalitesi ayrı serviste; gelmezse hava durumu yine gösterilir.
   const [mainRes, hava] = await Promise.all([
     fetchWithTimeout(mainUrl, {}, 12000),
-    fetchWithTimeout(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&timezone=auto&current=european_aqi&hourly=european_aqi&forecast_days=1`, {}, 8000).then(r => (r.ok ? r.json() : null), () => null)
+    fetchWithTimeout(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&timezone=auto&current=european_aqi,grass_pollen,birch_pollen,ragweed_pollen,alder_pollen,olive_pollen,mugwort_pollen&hourly=european_aqi&forecast_days=1`, {}, 8000).then(r => (r.ok ? r.json() : null), () => null)
   ]);
 
   if (!mainRes.ok) throw new Error(`Hava servisi yanıt vermedi (HTTP ${mainRes.status})`);
@@ -440,6 +440,44 @@ function havaKaliteSozu(veri) {
   return [kalite, y ? `Yürüyüş için en iyi saat ${y.saat}, ${y.derece} derece.` : ""].filter(Boolean).join(" ");
 }
 
+// 100/#77: 48 saatlik yağış ve hissedilen sıcaklıktan giyinme, şemsiye ve araba yıkama tavsiyesi
+export function pratikHavaTavsiyesi(veri) {
+  const cur = veri?.main?.current, daily = veri?.main?.daily;
+  if (!cur) return null;
+  const feels = Math.round(cur.apparent_temperature ?? cur.temperature_2m ?? 15);
+  const yagis0 = daily?.precipitation_probability_max?.[0] ?? 0;
+  const yagis1 = daily?.precipitation_probability_max?.[1] ?? 0;
+  const giyim = feels <= 4 ? "🧥 Kalın mont & atkı" : feels <= 12 ? "🧥 Mont / katmanlı giyin" : feels <= 19 ? "🧥 İnce ceket / hırka" : feels <= 26 ? "👕 Tişört, hafif giyim" : "🩳 Çok sıcak, ince giyin";
+  const semsiye = yagis0 >= 45 ? "☂️ Şemsiye al" : "☀️ Şemsiye gerekmez";
+  const yikama = (yagis0 >= 35 || yagis1 >= 35) ? "🚗 48 saatte yağış var, araba yıkamayı ertele" : "🚗 48 saat yağış yok, araba yıkanabilir";
+  return { giyim, semsiye, yikama };
+}
+
+// 100/#78: AQI, Polen ve UV indeksi uyarı şeridi
+export function aqiPolenUvHtml(veri) {
+  const c = veri?.hava?.current, uv = veri?.main?.daily?.uv_index_max?.[0];
+  const aqi = c?.european_aqi;
+  const polenAd = { grass_pollen: "Çimen", birch_pollen: "Huş", ragweed_pollen: "Kanarya otu", alder_pollen: "Kızılağaç", olive_pollen: "Zeytin", mugwort_pollen: "Pelin" };
+  let maksPolen = 0, maksAd = "";
+  if (c) Object.entries(polenAd).forEach(([k, ad]) => { const v = Number(c[k]) || 0; if (v > maksPolen) { maksPolen = v; maksAd = ad; } });
+  const parcalar = [];
+  if (aqi != null) {
+    const cls = aqi > 60 ? "uyari" : aqi > 40 ? "orta" : "iyi";
+    parcalar.push(`<span class="hv-pill ${cls}">🌫️ AQI ${Math.round(aqi)} (${HAVA_KALITE.find(x => aqi <= x[0])[1]})</span>`);
+  }
+  if (maksPolen >= 10) {
+    const cls = maksPolen >= 50 ? "uyari" : "orta";
+    parcalar.push(`<span class="hv-pill ${cls}">🌼 Polen: ${maksAd} (${Math.round(maksPolen)})</span>`);
+  } else if (c) {
+    parcalar.push(`<span class="hv-pill iyi">🌼 Polen düşük</span>`);
+  }
+  if (uv != null) {
+    const u = Math.round(uv), cls = u >= 6 ? "uyari" : u >= 3 ? "orta" : "iyi";
+    parcalar.push(`<span class="hv-pill ${cls}">☀️ UV ${u}${u >= 6 ? " · Korun" : ""}</span>`);
+  }
+  return parcalar.length ? `<div class="hv-serit">${parcalar.join("")}</div>` : "";
+}
+
 export function getForecastForDate(isoDate) {
   if (!isoDate) return null;
   let daily = currentWeatherData?.main?.daily;
@@ -704,7 +742,9 @@ export function renderHava() {
         </div>
       </div>
 
-      ${kaliteSozu ? `<div style="font-size:12.5px;margin-top:10px;">${escapeHtml(kaliteSozu)}</div>` : ""}
+      ${aqiPolenUvHtml(currentWeatherData)}
+      ${(() => { const p = pratikHavaTavsiyesi(currentWeatherData); return p ? `<div class="hv-pratik">${escapeHtml(p.giyim)} · ${escapeHtml(p.semsiye)} · ${escapeHtml(p.yikama)}</div>` : ""; })()}
+      ${kaliteSozu ? `<div style="font-size:12.5px;margin-top:8px;">${escapeHtml(kaliteSozu)}</div>` : ""}
       ${!pencere && advice ? `<div class="rec-why" style="margin-top:10px;">💡 ${escapeHtml(advice)}</div>` : ""}
     </div>
 

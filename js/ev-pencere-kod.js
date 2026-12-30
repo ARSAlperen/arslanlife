@@ -155,10 +155,11 @@ async function yeniBildirim() {
   } catch (e) { return null; }
 }
 const simgesiz = (s) => String(s || "").replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]/gu, "").replace(/\s+/g, " ").trim();
+const sporNot = veri.spor ? simgesiz(veri.spor) : "";
 const planBileti = (x, ust) => ({ ust: x.gun ? x.gun.trim() : ust, buyuk: saatYaz(x.b), alt: kucuk(x) });
 const isBileti = () => ({ ust: "Bugün", buyuk: kalan + " iş", alt: gunVeri.ilkIs || "kaldı" });
 async function biletSec(ikinciMi) {
-  if (!ikinciMi) return ilk ? planBileti(ilk, "Sıradaki") : kalan ? isBileti() : { ust: "Bugün", buyuk: guncel ? "Boş" : "?", alt: guncel ? "önümüz bomboş" : "uygulamayı bir kez aç" };
+  if (!ikinciMi) return ilk ? planBileti(ilk, "Sıradaki") : kalan ? isBileti() : { ust: "Bugün", buyuk: guncel ? (sporNot && sporNot.startsWith("Spor") ? "Spor" : "Boş") : "?", alt: guncel ? (sporNot || "önümüz bomboş") : "uygulamayı bir kez aç" };
   if (notVar) return { ust: not.kimden + " yazdı", metin: simgesiz(not.metin) || "Seni düşünüyor", poz: "luna-mektup" };
   const b = await yeniBildirim();
   if (b) return { ust: "Bildirim " + saatYaz(new Date(b.ts).getHours() * 60 + new Date(b.ts).getMinutes()), metin: simgesiz(b.baslik) || simgesiz(b.metin) };
@@ -222,7 +223,7 @@ async function kilitCiz() {
   w.setPadding(0, 0, 0, 0);
   w.addAccessoryWidgetBackground = boy === "accessoryCircular";
   if (boy === "accessoryRectangular") return biletCiz(String(args.widgetParameter || "").trim() === "2");
-  if (boy === "accessoryInline") { w.addText(ilk ? ilk.gun + saatYaz(ilk.b) + " " + kucuk(ilk) : isler || "Plan yok"); return; }
+  if (boy === "accessoryInline") { w.addText(ilk ? ilk.gun + saatYaz(ilk.b) + " " + kucuk(ilk) : sporNot || isler || "Plan yok"); return; }
   for (const [s, p] of kalan ? [[String(kalan), 26], ["iş", 12]] : ilk ? [[saatYaz(ilk.b), 19], [ilk.gun ? ilk.gun.trim().slice(0, 3) : "bugün", 11]] : [["Boş", 18]]) { const t = w.addText(s); t.font = Font.boldSystemFont(p); t.centerAlignText(); t.lineLimit = 1; t.minimumScaleFactor = 0.6; }
 }
 if (kilit) await kilitCiz();
@@ -241,7 +242,7 @@ else if (boy === "small") {
   resimKoy(s, UC.yan(), 11, 16);
   s.addSpacer(W * 0.215);
   w.addSpacer();
-  const alt = [notVar ? ikinciSoz : "", isler.replace(" kaldı", notVar && ikinci ? "" : " kaldı")].filter(Boolean).join(" · ");
+  const alt = [notVar ? ikinciSoz : "", sporNot, isler.replace(" kaldı", notVar && ikinci ? "" : " kaldı")].filter(Boolean).join(" · ");
   if (alt) { const a = sat(w); a.addSpacer(W * 0.24); a.addSpacer(); yazi(a, alt, 11.5, GRI, 1, 0); a.addSpacer(); a.addSpacer(W * 0.24); }
 } else {
   w.setPadding(16, 16, 0, 16);

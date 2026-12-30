@@ -1,13 +1,13 @@
-import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=9.60.0";
+import { renderIlacDolabiHtml, registerIlacHooks } from "./ilac.js?v=9.60.1";
 import {
   state, saveLocal, todayISO, formatShortDate, profileDisplayName, escapeHtml
-} from "./state.js?v=9.60.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.60.0";
-import { tarayiciKur, tarayiciHtml, fotografKucult } from "./tarayici.js?v=9.60.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=9.60.0";
-import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=9.60.0";
-import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=9.60.0";
-import { jzMatrisHtml, jzKancaKur } from "./jarvis-zeka.js?v=9.60.0";
+} from "./state.js?v=9.60.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.60.1";
+import { tarayiciKur, tarayiciHtml, fotografKucult } from "./tarayici.js?v=9.60.1";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=9.60.1";
+import { araclar, aracBul, parkOku, parkYaz, parkFoto, parkFotoYaz } from "./arac.js?v=9.60.1";
+import { kararHtml, kararBagla, kararKancasi } from "./karar.js?v=9.60.1";
+import { jzMatrisHtml, jzKancaKur } from "./jarvis-zeka.js?v=9.60.1";
 
 // ================= STATE =================
 let currentToolsTab = "bilgi"; // "bilgi" | "park" | "tarayici" | "cark"

@@ -1,7 +1,7 @@
-import { state, todayISO, escapeHtml } from "./state.js?v=9.60.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.60.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.0";
-import { showToast, sadeYazi } from "./ui.js?v=9.60.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=9.60.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.60.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.1";
+import { showToast, sadeYazi } from "./ui.js?v=9.60.1";
 
 let plantAddOpen = false;
 let plantBusyId = null; // "new" or plant.id
@@ -338,9 +338,18 @@ export function getPlantAlerts() {
   return alerts;
 }
 
+// 100/#66: Mevsimsel gübreleme, saksı değişimi ve ışık takvimi
+export function mevsimselBitkiNotu(ay = new Date().getMonth() + 1) {
+  if (ay >= 3 && ay <= 5) return { bas: "🌱 İlkbahar Büyüme Dönemi", not: "Saksı/toprak değişimi için en uygun mevsim. 15–21 günde bir sıvı gübre verilebilir; artan ışığa alıştır." };
+  if (ay >= 6 && ay <= 8) return { bas: "☀️ Yaz Yoğun Bakım", not: "Aktif büyüme sürer; 15–30 günde bir gübrele. Öğle direkt güneşinden tül perdeyle koru." };
+  if (ay >= 9 && ay <= 10) return { bas: "🍂 Sonbahar Geçişi", not: "Gübrelemeyi seyrekleştir (ayda bir). Balkon bitkilerini gece soğumadan içeri al." };
+  return { bas: "❄️ Kış Dinlenme Dönemi", not: "Bitkiler uyku modunda: gübrelemeyi durdur ya da 60 güne çıkar, saksı değişimini ilkbahara bırak ve pencereye yaklaştır." };
+}
+
 export function renderBitkiPanelHtml() {
   const plants = activePlants();
   const wf = getWeatherWaterFactor();
+  const mevsim = mevsimselBitkiNotu();
 
   return `
     <div class="card" style="padding:12px;">
@@ -373,6 +382,7 @@ export function renderBitkiPanelHtml() {
         </div>
       ` : ""}
 
+      <div class="bt-mevsim"><b>${mevsim.bas}</b><small>${mevsim.not}</small></div>
       ${window.bitkiUst?.() || ""}
 
       ${plants.length > 1 ? `<button class="btn btn-sm btn-cyan" style="width:100%;margin-bottom:10px;" onclick="waterAllPlants()">💧 Hepsini suladım</button>` : ""}

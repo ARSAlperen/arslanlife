@@ -1,16 +1,16 @@
 // Harcama havası: ekstre yüklenir, JARVIS kişiyi harcamasından tanır, sorar, uygulamayı ona göre ayarlar, küçük hedef önerir.
 // Hesap telefonda yapılır. Kayıtlar shared.expenses içindedir; cevaplar ve hedef jarvis.cuzdan içinde kişiye özeldir.
-import { state, saveLocal, todayISO, currentMonthKey, escapeHtml, formatShortDate, profileDisplayName, ayAdi } from "./state.js?v=9.60.0";
-import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.60.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.60.0";
-import { showToast, sadeYazi } from "./ui.js?v=9.60.0";
-import { gunEkle } from "./brifing.js?v=9.60.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.60.0";
-import { logOlay } from "./olaylar.js?v=9.60.0";
-import { EXPENSE_CATS, isyeriAnahtari, ogrenilenKategori, guessExpenseCategory, activeExpenses, activeBills, expenseFingerprint, ayniAlisveris } from "./ev.js?v=9.60.0";
-import { ekstreOku } from "./ekstre-oku.js?v=9.60.0";
-import { konuMu } from "./suzgec.js?v=9.60.0";
+import { state, saveLocal, todayISO, currentMonthKey, escapeHtml, formatShortDate, profileDisplayName, ayAdi } from "./state.js?v=9.60.1";
+import { pushSharedToCloud, pushPersonalToCloud } from "./firebase.js?v=9.60.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.1";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.60.1";
+import { showToast, sadeYazi } from "./ui.js?v=9.60.1";
+import { gunEkle } from "./brifing.js?v=9.60.1";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.60.1";
+import { logOlay } from "./olaylar.js?v=9.60.1";
+import { EXPENSE_CATS, isyeriAnahtari, ogrenilenKategori, guessExpenseCategory, activeExpenses, activeBills, expenseFingerprint, ayniAlisveris } from "./ev.js?v=9.60.1";
+import { ekstreOku } from "./ekstre-oku.js?v=9.60.1";
+import { konuMu } from "./suzgec.js?v=9.60.1";
 
 const tl = (n) => `${Math.round(n).toLocaleString("tr-TR")} ₺`;
 const yuvarla = (n) => { const b = n >= 5000 ? 500 : n >= 1000 ? 100 : 50; return Math.round(n / b) * b; };
@@ -299,7 +299,78 @@ const GOK = {
 };
 function bulut(x, y, r) { return `<g class="cz-bulut" fill="${r}"><ellipse cx="${x + 30}" cy="${y}" rx="38" ry="15"/><circle cx="${x + 20}" cy="${y - 11}" r="15"/><circle cx="${x + 42}" cy="${y - 13}" r="19"/></g>`; }
 function damla(n) { return `<g stroke="#bfdbfe" stroke-width="3" stroke-linecap="round">${Array.from({ length: n }, (_, i) => `<path class="cz-damla" style="animation-delay:${(i * 0.37) % 1.1}s" d="M${204 + i * 11} 64l-3 9"/>`).join("")}</g>`; }
+// ---- 35/#21 Abonelik gizli zam dedektörü ----
+export function abonelikZamlari() {
+  const l = hepsi().filter(e => !e.tek), yer = grupla(l, e => isyeriAnahtari(e.merchant)), zamlilar = [];
+  Object.values(yer).forEach(x => {
+    const aylar = grupla(x, e => e.date.slice(0, 7)), sir = Object.keys(aylar).sort();
+    if (sir.length < 2) return;
+    const sonAy = sir.at(-1), onceAy = sir.at(-2);
+    if (aylar[sonAy].length !== 1 || aylar[onceAy].length !== 1) return;
+    const sonT = Number(aylar[sonAy][0].amount) || 0, onceT = Number(aylar[onceAy][0].amount) || 0;
+    if (onceT <= 0 || sonT <= onceT) return;
+    const fark = sonT - onceT, yuzde = Math.round((fark / onceT) * 100);
+    if (yuzde >= 5 && fark >= 10) zamlilar.push({ ad: aylar[sonAy][0].merchant, onceT, sonT, fark, yuzde, ay: sonAy });
+  });
+  return zamlilar.sort((a, b) => b.fark - a.fark).slice(0, 5);
+}
+
+// ---- 35/#22 Ay ortası hızından ay sonu bütçe tahmini ----
+export function aySonuTahmini() {
+  const ay = currentMonthKey(), [y, m] = ay.split("-").map(Number), ayGun = new Date(y, m, 0).getDate();
+  const l = hepsi().filter(e => !e.tek && e.date.startsWith(ay) && e.date <= todayISO());
+  const gun = Math.max(1, Number(todayISO().slice(8)));
+  if (gun < 5 || l.length < 3) return null;
+  const toplam = topla(l), gunluk = toplam / gun, tahmin = Math.round(gunluk * ayGun);
+  const butceTop = Object.values(state.shared.budgets || {}).reduce((t, v) => t + (Number(v) || 0), 0);
+  const eskiler = [1, 2, 3].map(n => ayEkle(ay, -n)).map(a => topla(hepsi().filter(e => !e.tek && e.date.startsWith(a)))).filter(x => x > 0);
+  const referans = butceTop > 0 ? butceTop : (eskiler.length ? Math.round(eskiler.reduce((a, b) => a + b, 0) / eskiler.length) : 0);
+  const asim = referans ? tahmin - referans : 0;
+  return { gun, ayGun, toplam: Math.round(toplam), tahmin, referans, kaynak: butceTop > 0 ? "bütçe" : "ortalama", asim };
+}
+
+// ---- 100/#52 Aylık nakit akışı ve gün gün fatura çıkış takvimi ----
+export function faturaTakvimi() {
+  const ay = currentMonthKey(), faturalar = activeBills().filter(b => Number(b.dueDay) >= 1);
+  if (!faturalar.length) return null;
+  const tutar = (b) => Number(b.tutarlar?.[ay] ?? b.amount) || 0;
+  const haftalar = [
+    { ad: "1–7", bas: 1, bit: 7, top: 0, l: [] },
+    { ad: "8–14", bas: 8, bit: 14, top: 0, l: [] },
+    { ad: "15–21", bas: 15, bit: 21, top: 0, l: [] },
+    { ad: "22–31", bas: 22, bit: 31, top: 0, l: [] }
+  ];
+  const sirali = [...faturalar].sort((a, b) => (Number(a.dueDay) || 1) - (Number(b.dueDay) || 1));
+  sirali.forEach(b => {
+    const g = Number(b.dueDay) || 1, t = tutar(b), odendi = (b.paidMonths || []).includes(ay);
+    const h = haftalar.find(w => g >= w.bas && g <= w.bit) || haftalar[3];
+    h.top += t;
+    h.l.push({ ad: b.name, gun: g, tutar: t, odendi });
+  });
+  const enYogun = [...haftalar].sort((a, b) => b.top - a.top)[0];
+  return { haftalar, enYogun, toplam: haftalar.reduce((t, h) => t + h.top, 0) };
+}
+
 const havaHtml = (h) => `<div class="cz-hava h-${h.tur}"><svg viewBox="0 0 310 110" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">${GOK[h.tur]}</svg><small>${ayAdi(currentMonthKey())}</small><b>${h.ad}</b>${h.toplam ? `<strong>${tl(h.toplam)}</strong>` : ""}<p>${escapeHtml(h.soz)}${h.kiyas ? ` Ayın ${h.gun}. gününe kadar ortalaman ${tl(h.kiyas)}.` : ""}</p></div>`;
+const tahminHtml = () => {
+  const t = aySonuTahmini();
+  if (!t) return "";
+  const uyari = t.referans && t.asim > 0;
+  return `<div class="cz-serit-ek${uyari ? " uyari" : ""}"><b>📈 Ay sonu tahmini: ${tl(t.tahmin)}</b><small>${t.gun}/${t.ayGun}. gün hızıyla${t.referans ? (t.asim > 0 ? ` · ${t.kaynak} hedefini ${tl(t.asim)} aşabilir` : ` · ${t.kaynak} içinde (${tl(-t.asim)} pay)`) : ""}</small></div>`;
+};
+const zamHtml = () => {
+  const l = abonelikZamlari();
+  if (!l.length) return "";
+  return `<div class="cz-kart cz-zam"><b>🔴 Gizli abonelik zammı (${l.length})</b>${l.map(z => `<div class="cz-zam-satir"><span>${escapeHtml(z.ad)}</span><em>${tl(z.onceT)} → <b>${tl(z.sonT)}</b> (+%${z.yuzde})</em></div>`).join("")}</div>`;
+};
+const nakitTakvimHtml = () => {
+  const f = faturaTakvimi();
+  if (!f) return "";
+  const maks = Math.max(1, ...f.haftalar.map(h => h.top));
+  return `<details class="cz-kart cz-nakit"><summary><b>📅 Fatura çıkış takvimi</b><small>${f.enYogun?.top ? `En yoğun: ${f.enYogun.ad}. günler (${tl(f.enYogun.top)})` : `${tl(f.toplam)}`}</small></summary>
+    <div class="cz-nakit-bar">${f.haftalar.map(h => `<div class="cz-nk-col"><em>${h.top ? tl(h.top) : "—"}</em><div class="cz-nk-iz"><i style="height:${Math.max(8, Math.round(h.top / maks * 100))}%;background:${h === f.enYogun && h.top ? "#f43f5e" : "#38bdf8"};"></i></div><b>${h.ad}</b></div>`).join("")}</div>
+    <div class="cz-nk-liste">${f.haftalar.flatMap(h => h.l).map(x => `<div class="cz-nk-satir${x.odendi ? " bitti" : ""}"><span>${x.gun}. gün · ${escapeHtml(x.ad)}</span><b>${x.tutar ? tl(x.tutar) : "Tutar yok"}${x.odendi ? " ✓" : ""}</b></div>`).join("")}</div></details>`;
+};
 const sizintiHtml = (s) => `<div class="cz-kart cz-siz"><svg viewBox="0 0 64 80" aria-hidden="true"><path d="M8 14h26a14 14 0 0 1 14 14v8H36v-6a4 4 0 0 0-4-4H8z" fill="#94a3b8"/><rect x="17" y="4" width="16" height="5" rx="2.5" fill="#64748b"/><path d="M23 8h4v7h-4z" fill="#64748b"/><path class="cz-tip" d="M42 42c5 7 6 9 6 11a6 6 0 0 1-12 0c0-2 1-4 6-11z" fill="#60a5fa"/><path d="M22 70h40l-4 9H26z" fill="#475569"/></svg>
   <div><b>Sessiz sızıntı</b><p>${escapeHtml(s.ad.replace(/^./, c => c.toLocaleUpperCase("tr-TR")))}: 30 günde ${s.n} kez, her biri ${tl(s.biri)} civarında. Toplamı <strong>${tl(s.toplam)}</strong>.</p><small>Böyle giderse yılda ${tl(s.yil)}. Yarısını kessen ayda ${tl(s.toplam / 2)} cebinde kalır.</small></div></div>`;
 function soruHtml(l) {
@@ -333,6 +404,9 @@ panelEkle("cuzdan", () => {
   if (taslak || mesgul || sifreCoz) return { ad: "Ekstre", ic: yukleHtml() };
   const h = harcamaHavasi(), s = sizinti(), t = harcamaTanisi(), q = sorular(), iyi = iyiHaber(), tk = cz().taksit;
   return { ad: "Harcama havası", ic: `${havaHtml(h)}
+    ${tahminHtml()}
+    ${zamHtml()}
+    ${nakitTakvimHtml()}
     ${iyi ? `<p class="cz-iyi">👏 ${escapeHtml(iyi.kat)} geçen ayın aynı gününe göre ${tl(iyi.az)} daha az.</p>` : ""}
     ${q.length ? soruHtml(q) : ""}
     ${t.length ? `<h4 class="cz-h">Seni böyle tanıyorum</h4><div class="cz-tani">${t.map(x => `<div><i>${x.i}</i><b>${escapeHtml(x.ad)}</b><p>${escapeHtml(x.soz)}</p></div>`).join("")}</div>

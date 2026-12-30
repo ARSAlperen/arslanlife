@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.60.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.60.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.60.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.60.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.60.0 (30 Ara 15:28 — Dalga 6: PS5 Oturum, 6 Aylık Fiyat & Dip, Müzik Isı Haritası, Konser Setlist, Minimal FB Maç Notu)";
+export const APP_VERSION = "9.60.1 (30 Ara 16:30 — Dalga 7 + 8 Final Paketi: Gezi Bütçe & Rota, Check-in & Hazırlık & Karne, Gizli Zam & Bütçe Tahmini & Fatura Takvimi, Araç Yasal Takvim, Bitki Mevsimsel Bakım, Hava Pratik & AQI/Polen/UV, Ankara Mikro Kaçış, Kilit Ekranı Spor Satırı, 1 Yıl Önce Bugün, Boş Randevu Bulucu, Yıl Sonu Özeti)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

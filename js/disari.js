@@ -1,17 +1,17 @@
 // Dışarısı: bu akşam için tek etkinlik (yirmi dakikada karar), haftanın Ankara sırrı, özlenen şehrin Ankara'daki köşesi, kapalı zarf ve hediyesiz kutlama.
 // Ortak kayıtlar: shared.sehirSirri [{ id: pazartesi, ad, semt, sir, bak, kaynak, gittik }], shared.zarf [{ id, by, gun, saat, giy, not, ic, acildi }].
 // Zarfın içi (ic) düz yazı durmaz; aramada ya da JARVIS'in okuduğu kayıtlarda eşe görünmesin diye kodlanır ve yalnız vakti gelince gösterilir.
-import { state, saveLocal, escapeHtml as e, todayISO, profileDisplayName, partnerProfileId } from "./state.js?v=9.60.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.60.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.0";
-import { internetteAra } from "./internet.js?v=9.60.0";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.60.0";
-import { sadeYazi, showToast } from "./ui.js?v=9.60.0";
-import { ozelGunSirasi } from "./etkinlik.js?v=9.60.0";
-import { V, giseYukle, gunun, alinir, uyum, neden, ikiKisi, satici, tl, AJANDA_TUR } from "./gise-veri.js?v=9.60.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.60.0";
-import { geziSehirleri } from "./gezi-kapak.js?v=9.60.0";
-import { konuMu, metinSuz } from "./suzgec.js?v=9.60.0";
+import { state, saveLocal, escapeHtml as e, todayISO, profileDisplayName, partnerProfileId } from "./state.js?v=9.60.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.60.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.1";
+import { internetteAra } from "./internet.js?v=9.60.1";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.60.1";
+import { sadeYazi, showToast } from "./ui.js?v=9.60.1";
+import { ozelGunSirasi } from "./etkinlik.js?v=9.60.1";
+import { V, giseYukle, gunun, alinir, uyum, neden, ikiKisi, satici, tl, AJANDA_TUR } from "./gise-veri.js?v=9.60.1";
+import { eseBildir } from "./jarvis-beyin.js?v=9.60.1";
+import { geziSehirleri } from "./gezi-kapak.js?v=9.60.1";
+import { konuMu, metinSuz } from "./suzgec.js?v=9.60.1";
 
 const KARAR_DK = 20;
 const ben = () => profileDisplayName(), es = () => profileDisplayName(partnerProfileId());
@@ -192,8 +192,26 @@ function kutlamaHtml() {
     ${mesgul === "kutlama" ? `<p class="mr-not">Dolapları karıştırıyorum…</p>` : ""}${(kutlama?.l || []).map(x => `<div class="ds-sir"><small>${x.dk} dakika</small><b>${e(x.ikon)} ${e(x.ad)}</b><p>${e(x.malzeme)}</p><ol>${x.adim.map(a => `<li>${e(a)}</li>`).join("")}</ol></div>`).join("")}`;
 }
 
+// ---- 100/#90: Ankara çevresi 1-2 saatlik hafta sonu mikro kaçış rehberi ----
+const ANKARA_KACIS = [
+  { ad: "Eymir Gölü", ilce: "Gölbaşı", sure: "25 dk", tur: "Göl", not: "Bisiklet turu, göl kenarı yürüyüş ve sakin sabah kahvesi." },
+  { ad: "Mogan Gölü & Sevgi Çiçeği Parkı", ilce: "Gölbaşı", sure: "30 dk", tur: "Göl", not: "Ahşap iskelede gün batımı ve göl kıyısı yürüyüş parkuru." },
+  { ad: "Soğuksu Milli Parkı", ilce: "Kızılcahamam", sure: "1 sa 10 dk", tur: "Doğa", not: "Çam ormanı yürüyüşü, temiz dağ havası ve termal mola." },
+  { ad: "Karagöl Tabiat Parkı", ilce: "Çubuk", sure: "1 sa 15 dk", tur: "Göl", not: "Krater gölü etrafında sakin yürüyüş ve orman pikniği." },
+  { ad: "Beypazarı Alaaddin Sokak & İnözü Vadisi", ilce: "Beypazarı", sure: "1 sa 25 dk", tur: "Tarih", not: "Tarihi konaklar, yöresel kahvaltı ve vadi manzarası." },
+  { ad: "Nallıhan Kuş Cenneti & Kız Tepesi", ilce: "Nallıhan", sure: "1 sa 55 dk", tur: "Doğa", not: "Renkli jeolojik tepeler, kuş gözlemi ve fotoğraf rotası." }
+];
+let kacisTur = "Hepsi";
+export function kacisFiltre(tur) { kacisTur = tur || "Hepsi"; ciz(); }
+function kacisHtml() {
+  const l = kacisTur === "Hepsi" ? ANKARA_KACIS : ANKARA_KACIS.filter(x => x.tur === kacisTur);
+  return `<p class="mr-not">Ankara merkezden 1–2 saatlik hafta sonu kaçış rotaları.</p>
+    <div class="cz-cip">${["Hepsi", "Göl", "Doğa", "Tarih"].map(t => `<button class="${kacisTur === t ? "dolu" : ""}" onclick="kacisFiltre('${t}')">${t}</button>`).join("")}</div>
+    ${l.map(x => `<div class="ds-sir"><small>${e(x.ilce)} · ${e(x.sure)} · ${e(x.tur)}</small><b>${e(x.ad)}</b><p>${e(x.not)}</p><div class="kk-dugmeler"><a class="kk-d dolu" href="${e(harita(x.ad, x.ilce))}" target="_blank" rel="noopener">Haritada aç</a></div></div>`).join("")}`;
+}
+
 // ---- pencere ----
-const BOLUM = { cesaret: ["🎭", "Son dakika cesareti", cesaretHtml], zarf: ["✉️", "Kapalı zarf", zarfHtml], sir: ["🗝️", "Ankara'nın sırrı", sirHtml], roma: ["🏛️", "Özlediğin şehir, Ankara'da", romaHtml], kutlama: ["🎈", "Hediyesiz kutlama", kutlamaHtml] };
+const BOLUM = { cesaret: ["🎭", "Son dakika cesareti", cesaretHtml], kacis: ["🌲", "Ankara mikro kaçış (1–2 saat)", kacisHtml], zarf: ["✉️", "Kapalı zarf", zarfHtml], sir: ["🗝️", "Ankara'nın sırrı", sirHtml], roma: ["🏛️", "Özlediğin şehir, Ankara'da", romaHtml], kutlama: ["🎈", "Hediyesiz kutlama", kutlamaHtml] };
 export function disariAc(ne = "") { acik = acik === ne ? "" : ne; hata = ""; if (document.getElementById("kkPanel")) ciz(); else window.kkPanel("disari"); }
 export function disariGoster(ne, sehir = "") { acik = BOLUM[ne] ? ne : ""; hata = ""; window.kkPanel("disari"); if (ne === "roma" && sehir) romaBul(sehir); }
 const altSoz = () => {

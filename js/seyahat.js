@@ -1,17 +1,18 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=9.60.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.60.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=9.60.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.0";
-import { fileToBase64Resized } from "./ev.js?v=9.60.0";
-import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=9.60.0";
-import { avHtml, avKancasi } from "./av.js?v=9.60.0";
-import { paraHtml, paraKancasi, liraya, bizimOlcu, kurYasi } from "./para.js?v=9.60.0";
-import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=9.60.0";
-import { rehberHazirla, rehberOku, rehberUydur } from "./gezi-rehber.js?v=9.60.0";
-import { geziKutusu } from "./gise-uzak.js?v=9.60.0";
-import { rehberHtml, gorKancasi } from "./gezi-gor.js?v=9.60.0";
+} from "./state.js?v=9.60.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.60.1";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=9.60.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.1";
+import { fileToBase64Resized } from "./ev.js?v=9.60.1";
+import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=9.60.1";
+import { avHtml, avKancasi } from "./av.js?v=9.60.1";
+import { paraHtml, paraKancasi, liraya, bizimOlcu, kurYasi } from "./para.js?v=9.60.1";
+import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=9.60.1";
+import { rehberHazirla, rehberOku, rehberUydur } from "./gezi-rehber.js?v=9.60.1";
+import { geziKutusu } from "./gise-uzak.js?v=9.60.1";
+import { rehberHtml, gorKancasi } from "./gezi-gor.js?v=9.60.1";
+import { geziButceKancasi, geziButceOzet, geziButceHtml, checkinBannerHtml, hazirlikHtml, geziKarneHtml } from "./gezi-butce.js?v=9.60.1";
 
 let currentSeyahatTab = "plan"; // "plan" (kapak) | "ucus" | "otel" | "valiz" | "rota" | "dunyam" | "doviz"
 let rezTaslak = null, rezMesgul = false; // biletten okunan, henüz kaydedilmemiş
@@ -612,14 +613,16 @@ export function renderSeyahat() {
   const kutu = (ad, ikon, baslik, alt) => `<button class="gk-kutu ${bolum === ad ? "sec" : ""}" onclick="setSeyahatTab('${bolum === ad ? "plan" : ad}')"><span>${ikon}</span><b>${escapeHtml(baslik)}</b><small>${escapeHtml(alt)}</small></button>`;
   const rehber = rehberOku(trip.id);
   const onde = bolum === "plan" && rehber; // hazır rehberde fotoğraflar en üstte, biletler altında
-  html += kapakHtml(trip) + (onde ? `<div class="gr-onde">${rehberHtml(trip)}</div>` : "") + `<div class="gk-izgara${onde ? " altta" : ""}">
+  const butceOz = geziButceOzet(trip);
+  html += kapakHtml(trip) + checkinBannerHtml(trip) + geziKarneHtml(trip) + (onde ? `<div class="gr-onde">${rehberHtml(trip)}</div>` : "") + `<div class="gk-izgara${onde ? " altta" : ""}">
     ${kutu("ucus", "✈️", siradaki ? siradaki.dateInfo || siradaki.title : "Bilet yok", siradaki ? (siradaki.dateInfo ? siradaki.title : siradaki.kind) : "Fotoğrafından ekle")}
     ${kutu("otel", "🏨", oteller.length ? `${oteller.length} otel` : "Otel yok", oteller[0]?.title || "Dokun, ekle")}
     ${kutu("valiz", "🧳", pack.length ? `${pack.length - eksik.length} / ${pack.length} hazır` : "Valiz boş", eksik.length ? `${eksik[0].text} eksik` : pack.length ? "Hepsi tamam" : "Listeyi başlat")}
     ${rehber?.gun.length ? `<button class="gk-kutu ${bolum === "rota" ? "sec" : ""}" onclick="grAc(${trip.id},'gun',${Math.max(0, Math.min(rehber.gun.length, gunNo) - 1)})"><span>🗓️</span><b>${rehber.gun.length} günlük plan</b><small>${gunNo}. gün ${rehber.gun[Math.min(rehber.gun.length, gunNo) - 1].l.length} durak</small></button>` : kutu("rota", "🗓️", itin.length ? `${new Set(itin.map(x => x.day || 1)).size} günlük plan` : "Plan yok", oGun.length ? `${gunNo}. gün ${oGun.length} durak` : itin.length ? "Dokun, bak" : "Gün gün yaz")}
+    ${kutu("butce", "💳", butceOz.toplamTl ? `${butceOz.toplamTl.toLocaleString("tr-TR")} ₺` : "Gezi bütçesi", butceOz.hedef ? `%${butceOz.oran} kullanıldı` : "Canlı kur defteri")}
     ${geziKutusu(trip)}
     <button class="gk-kutu gk-genis" onclick="muzeAc()"><span>🖼️</span><b>Müze rehberi</b><small>Ne görmeli, neden, neye dikkat etmeli</small></button>
-  </div>`;
+  </div>` + hazirlikHtml(trip);
   if (bolum === "plan" && !onde) html += rehberHtml(trip);
 
   if (bolum === "ucus" || bolum === "otel") {
@@ -652,6 +655,8 @@ export function renderSeyahat() {
             </div>
           </div>`).join("") || `<div class="muted">Henüz kayıt yok. Bilet ya da rezervasyonun ekran görüntüsünü okutabilirsin.</div>`}
       </div>`;
+  } else if (bolum === "butce") {
+    html += geziButceHtml(trip);
   } else if (bolum === "rota") {
     const daysMap = {};
     itin.forEach(it => (daysMap[it.day || 1] ||= []).push(it));
@@ -747,7 +752,8 @@ kapakKancasi(() => {
   const g = document.getElementById("view-seyahat");
   if (g && !g.classList.contains("hidden") && !["av", "doviz"].includes(currentSeyahatTab) && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) renderSeyahat();
 });
-paraKancasi(() => { if (currentSeyahatTab === "doviz") renderSeyahat(); });
+paraKancasi(() => { if (currentSeyahatTab === "doviz" || currentSeyahatTab === "butce") renderSeyahat(); });
+geziButceKancasi(() => { if (document.body.dataset.ekran === "seyahat") renderSeyahat(); });
 
 // Uygulama yeniden açılınca aynı sekmeye dönmek için (js/son-yer.js).
 export const seyahatYeri = () => [...(selectedTripId ? [["selectTrip", selectedTripId]] : []), ["setSeyahatTab", currentSeyahatTab]];
