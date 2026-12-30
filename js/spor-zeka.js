@@ -2,13 +2,13 @@
 // - 8 kas toparlanma & kota: varsayılan KAPALI, tek satır akıllı özet + açılır ok
 // - 3 dk dinamik ısınma: soru sormadan antrenman başlarken ilk blok olarak otomatik eklenir
 // - Eklem ağrısı ikamesi: mevcut "Değiştir" (altModal) penceresinin en üstünde
-// - Koç Ses Testi & Tempo 3-1-1: Ayarlar menüsünde (1. sette otomatik konuşur)
+// - Koç Ses Testi & Tempo 3-1-1: Ayarlar menüsünde (1. sette yazıyla gösterir)
 // - Watch nabız & HRV: mevcut Vücut ekranında
 // - Canlı çift salon satırı: yalnızca ikiniz de aktifken üstte ince tek satır
-import { state, saveLocal, todayISO, escapeHtml, partnerProfileId } from "./state.js?v=9.76.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.76.0";
-import { showToast, haptic } from "./ui.js?v=9.76.0";
-import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.76.0";
+import { state, saveLocal, todayISO, escapeHtml, partnerProfileId } from "./state.js?v=9.76.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.76.1";
+import { showToast, haptic } from "./ui.js?v=9.76.1";
+import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.76.1";
 
 const KAS_HARITA = [
   { ad: "Göğüs", rx: /bench|chest|press|fly|pec|dip|push\s*up|incline|decline/i, saat: 48, itis: true },
@@ -191,26 +191,21 @@ export function szYorgunIndir(bIdx, iIdx) {
   document.dispatchEvent(new Event("arslan:spor-yenile"));
 }
 
-// Tempo 3-1-1 (Yalnızca 1. sette konuşur; ayarı Ayarlar menüsünde)
+// Tempo 3-1-1 (Yalnızca 1. sette yazıyla gösterir; ayarı Ayarlar menüsünde)
 export function szTempoAcik() { return _tempoAcik; }
 
 export function szTempoToggle() {
   _tempoAcik = !_tempoAcik;
   try { localStorage.setItem(TEMPO_KEY, _tempoAcik ? "1" : "0"); } catch {}
   haptic("light");
-  showToast(_tempoAcik ? "⏱️ Tempo 3-1-1 açık (yalnızca 1. sette anlatır)." : "⏱️ Tempo 3-1-1 kapatıldı.");
+  showToast(_tempoAcik ? "⏱️ Tempo 3-1-1 açık (yalnızca 1. sette yazıyla gösterir)." : "⏱️ Tempo 3-1-1 kapatıldı.");
   szKocAyarCiz();
 }
 
+// Yazıyla gösterilir: telefonun sesiyle okunursa koçun sesiyle üst üste biniyordu.
 export function szIlkSetTempoAnlat(exName, sIdx) {
   if (!_tempoAcik || Number(sIdx) !== 0) return;
-  if (!("speechSynthesis" in window)) return;
-  try {
-    const u = new SpeechSynthesisUtterance(`${exName}, ilk set. Üç saniyede indir, bir saniye bekle, bir saniyede güçlü kaldır. Gerisi sende.`);
-    u.lang = "tr-TR";
-    u.rate = 0.98;
-    window.speechSynthesis.speak(u);
-  } catch {}
+  showToast(`⏱️ ${exName}: 3 sn indir, 1 sn bekle, 1 sn güçlü kaldır.`, { duration: 5000 });
 }
 
 // Canlı Çift Salon Eşlikçisi (yalnızca ikiniz de aktifken görünür)

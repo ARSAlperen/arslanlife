@@ -1,7 +1,7 @@
 // Satın alma kurulumu: paylaş menüsü kestirmesi ve sipariş e-postalarını getiren Gmail betiği. iPhone İngilizce olduğu için eylem adları İngilizce yazılır.
-import { showToast } from "./ui.js?v=9.76.0";
-import { kapiAcik, kapiAdres } from "./jarvis-kapi.js?v=9.76.0";
-import { saAc, bas, tik, saIs } from "./satin-tam.js?v=9.76.0";
+import { showToast } from "./ui.js?v=9.76.1";
+import { kapiAcik, kapiAdres } from "./jarvis-kapi.js?v=9.76.1";
+import { saAc, bas, tik, saIs } from "./satin-tam.js?v=9.76.1";
 
 // Betik yalnız mağaza ve kargo göndericilerine bakar; sunucu "tamam" demeden e-postayı okunmuş saymaz.
 export const gmailBetigi = (adres) => `// ArslanLife sipariş takibi. Saatte bir çalışır, yalnız aşağıdaki göndericilere bakar.

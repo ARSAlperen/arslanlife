@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.76.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.76.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.76.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.76.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.76.0 (30 Ara 17:49 — Spor: hareketlerin yanında Nasıl? anlatımı)";
+export const APP_VERSION = "9.76.1 (30 Ara 18:23 — Sporda yalnız erkek koç sesi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
