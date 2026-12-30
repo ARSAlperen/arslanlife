@@ -2,7 +2,9 @@ name: ArslanLife Akış & Haber Derleyici
 
 on:
   schedule:
-    - cron: "17 3,8,12,15,18 * * *" # 06:17, 11:17, 15:17, 18:17 ve 21:17 TR (GitHub saatlerce geciktirebiliyor)
+    # GitHub zamanlanmış çalıştırmaların çoğunu atlıyor ya da geciktiriyor. 06:17-23:17 TR arası her saat denenir,
+    # son haber 3 saatten yeniyse hiçbir şey yapılmaz (yapay zekâ kotası boşa gitmez).
+    - cron: "17 3-20 * * *"
   workflow_dispatch:
     inputs:
       deneme:
@@ -18,7 +20,28 @@ permissions:
   contents: write
 
 jobs:
+  gerek:
+    runs-on: ubuntu-latest
+    outputs:
+      tara: ${{ steps.bak.outputs.tara }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: bak
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "tara=evet" >> "$GITHUB_OUTPUT"; exit 0; fi
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import datetime, json
+          try:
+              an = datetime.datetime.fromisoformat(json.load(open("data/feed.json", encoding="utf-8"))["updatedAt"].replace("Z", "+00:00"))
+              eski = (datetime.datetime.now(datetime.timezone.utc) - an).total_seconds() > 170 * 60
+          except Exception:
+              eski = True
+          print("tara=" + ("evet" if eski else "hayir"))
+          PY
+
   fetch-feed:
+    needs: gerek
+    if: needs.gerek.outputs.tara == 'evet'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo

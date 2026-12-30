@@ -1,16 +1,17 @@
 // ArslanLife v8.2.3 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
 // veya 8 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v9.60.1";
+const CACHE_NAME = "arslanlife-netfirst-v9.65.1";
 const GEZI = "arslanlife-gezi"; // gezi rehberinin fotoğrafları; sürüm değişince silinmez
+const UCUS = "arslanlife-ucus"; // uçuş paketinin fotoğrafları
 const HARITA = "arslanlife-harita"; // oyun haritasının karoları ve noktaları; sürüm değişince silinmez
 const NETWORK_TIMEOUT_MS = 8000;
 const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=9.60.1",
-  "./css/gemini.css?v=9.60.1"
+  "./css/style.css?v=9.65.1",
+  "./css/gemini.css?v=9.65.1"
 ];
 
 // Yeni sürüm devreye girmeden uygulamanın bütün dosyaları iner: index.html'den başlayıp import ve url() izlenir.
@@ -75,7 +76,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then(async (keys) => {
-        const eskiler = keys.filter((k) => k !== CACHE_NAME && k !== GEZI && k !== HARITA);
+        const eskiler = keys.filter((k) => k !== CACHE_NAME && k !== GEZI && k !== HARITA && k !== UCUS);
         await eskidenTasi(eskiler).catch(() => {});
         await Promise.all(eskiler.map((k) => caches.delete(k)));
       })
@@ -152,7 +153,7 @@ self.addEventListener("fetch", (event) => {
   }
   // Rehber için indirilmiş fotoğraf telefondan verilir, gerisi her zamanki yoldan gider.
   if (request.method === "GET" && request.destination === "image" && !request.url.startsWith(self.location.origin)) {
-    event.respondWith(caches.open(GEZI).then((d) => d.match(request.url)).then((x) => x || fetch(request)));
+    event.respondWith(caches.open(GEZI).then((d) => d.match(request.url)).then((x) => x || caches.open(UCUS).then((u) => u.match(request.url))).then((x) => x || fetch(request)));
     return;
   }
   if (!isCacheableAppAsset(request)) return;

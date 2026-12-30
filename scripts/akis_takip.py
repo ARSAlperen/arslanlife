@@ -22,6 +22,17 @@ from suzgec import kart_mi
 KISILER = ("alperen", "zeynep")
 GUNLUK_SINIR = 3
 YENI_ARA = 3 * 3600000  # "yeni haber" bildirimleri arasında en az bu kadar süre
+BUYUK_KAYNAK = 3  # yalnız bu kadar kaynağın yazdığı olay bildirilir
+
+
+def gece_mi(simdi):
+    """Türkiye saatiyle 23.00-08.00 arasında yeni haber bildirimi gönderilmez, sabaha kalır."""
+    saat = time.gmtime(simdi / 1000 + 3 * 3600).tm_hour
+    return saat >= 23 or saat < 8
+
+
+def buyuk_mu(c):
+    return (c.get("sourceCount") or 1) >= BUYUK_KAYNAK
 
 
 def yeni_haberler(kartlar, gorulen):
@@ -39,12 +50,12 @@ def yeni_metni(l):
 def yeni_bildir(kayit, kartlar, alicilar, simdi):
     """alicilar: {kişi: ntfy kanalı}. kayit'taki "gorulen" ve kişi başına bekleyen/son gönderim güncellenir; gönderilen sayısı döner."""
     gorulen = kayit.get("gorulen") or []
-    yeni = yeni_haberler(kartlar, gorulen) if gorulen else []  # ilk çalışmada her şey "yeni" görünür, bildirilmez
+    yeni = [c for c in yeni_haberler(kartlar, gorulen) if buyuk_mu(c)] if gorulen else []  # ilk çalışmada her şey "yeni" görünür, bildirilmez
     n = 0
     for kim in KISILER:
         bekleyen = list(dict.fromkeys((kayit.get(f"{kim}_bekleyen") or []) + [c["id"] for c in yeni]))
         l = yeni_haberler([c for c in kartlar if c["id"] in set(bekleyen)], [])
-        if kim in alicilar and l and simdi - (kayit.get(f"{kim}_yeniTs") or 0) >= YENI_ARA:
+        if kim in alicilar and l and not gece_mi(simdi) and simdi - (kayit.get(f"{kim}_yeniTs") or 0) >= YENI_ARA:
             try:
                 # Aynı kimlik: sessiz saatte sırada bekleyen eski bildirimin yerine geçer, birikmez.
                 if bildirim.yolla(kim, "📰 Akışta yeni haberler", yeni_metni(l), kanal=alicilar[kim], adres="?open=akis", kimlik=f"akis-yeni-{kim}"):

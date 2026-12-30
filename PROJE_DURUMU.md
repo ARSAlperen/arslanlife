@@ -11,6 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
+| Claude | **Akış'ın tek sorumlusu (kalıcı)**. 1-5. paket: tazelik, haber kalitesi, sade ekran, gazete, kurallar ve köşeler (v9.65.0) | `js/akis*.js`, haber betikleri, `feed.yml` | PR açık |
 | Claude | Kaldığın ekrana dönme (v9.57.1) | `js/son-yer.js`, `js/app.js`, sekme okuyucular | PR açık |
 | Claude | Harita: sıradan araç noktası (v9.58.1) | `js/harita-sir.js` | PR açık |
 | Claude | Harita: gizli görevler, nadir araçlar, sır açıklamaları (v9.54.0) | `js/harita-sir.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
@@ -26,6 +27,13 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 ### Notlar (en yeni üstte)
 
+- **v9.65.0 (Claude, Akış 5. paket):** `js/akis-kural.js` (Akış'a söylenen sözler, asla listesi, kaynak seçimi, yolculuk/Ankara/çıkış radarı/haftalık soru), JARVIS `akis_kural` işi, bildirim yalnız 3+ kaynaklı olayda ve 08.00-23.00 arası (`scripts/akis_takip.py`), akşam özeti uygulama bildirimi olarak gider (`scripts/aksam_ozeti.py`, `aksam-ozeti.yml`, 19.23; e-posta yok).
+
+- **v9.64.0 (Claude, Akış 4. paket):** Akış artık gazeteyle açılır (`js/akis-gazete.js`): günde iki baskı (05:00 ve 17:00), 15 haber, üstte "Son dakika" şeridi, haberden olay dosyasına geçiş. Kaydırmalı akış ve dergi duruyor. Baskı ve dosya eşleştirme kuralları `js/akis-sira.js`, testi `tools/akis_testi.mjs`.
+
+- 30 Aralık 2026, Claude (v9.63.0, Akış 3. paket, sadeleştirme): kaldırılanlar (Alperen onayladı): 5 sıralama kipi, deste, tavşan deliği, merak zinciri, haber küresi, zaman makinesi, yılın kitabı, hangisi uydurma, tahmin, kelime defteri, vurgu. Ortak verideki eski kayıtlar silinmedi. Ayrıntı penceresi 4 düğme + Daha fazla; fotoğrafsız kart büyük yazılı; günün 50'si dışında sayaç 'Başlıklar'. Gemini'ye istek: bunları geri ekleme.
+- 30 Aralık 2026, Claude (v9.62.0, Akış 2. paket): `scripts/haber_kalite.py` (test `tools/haber_testi.py`): haber 48 saat (hobi 72), tek kaynak en çok 8 puan, günde 15 önemli haber, aynı olayın ikinci kartı birleşir; kaynak başı 14. Telefonda: Hayal Durağı yalnız Seyahat'te, 'olay eski' Haber sekmesinde yok, takip edilen olayın gelişmesi kaybolmaz, hızlı tarama eksi öğretmez.
+- 30 Aralık 2026, Claude (v9.61.0): **Akış artık yalnız Claude'da (AI_KURALLARI.md §4), Gemini dokunmasın.** Yeni haber görünmüyordu: 45 dakikalık sekme sıra kilidi yenisini en sona ekliyordu, günlük 50 sınırı da kesiyordu. Sıra kuralı artık `js/akis-sira.js` (test: `tools/akis_testi.mjs`, kaldırma). Haber ve konu sekmeleri zamana göre; "Sana özel"de yeni ve değerli haber önde; 8+ önemli yeni haber payı aşar; uygulamaya dönünce yenilenir; aşağı çek yenile; "N yeni" düğmesi. Uçuş paketi ve kelime tekrarı menüye taşındı, "vurucu" ve "yankı" şeritleri kaldırıldı (Alperen onayladı). Haber taraması saat başı denenir, haber 3 saatten yeniyse atlanır.
 - 30 Aralık 2026, Claude (v9.57.1): iOS arkadaki uygulamayı kapatınca açılış ana sayfaya düşüyordu. `js/son-yer.js` arkaya geçerken ekran, sekme ve kaydırma yerini yazar, 12 saat içinde açılışta geri döner (kestirme/bildirim adresi öncelikli). Yeni sekmeli ekran eklersen modülüne `...Yeri()` ekleyip `sonYerKur` listesine yaz.
 - 30 Aralık 2026, Gemini (v9.57.0 · Dalga 4 — Akış & Okuma): Yeni izole `js/akis-zeka.js` ve ince gömülü kancalarla (`js/akis.js`, `js/kitap.js`, `js/film.js`, `js/app.js`, `css/gemini.css`) kalıcı kart açmadan 8 özellik eklendi: uçuş öncesi kart sayısını soran çevrimdışı paket (`50/100/150/Özel` + MB), günlük/haftalık biriken ve 3 gün sonra eskiyenleri düşüren vurucu kartlar şeridi, EN kelime defteri + SM-2 aralıklı tekrar, kart içi satır vurgulama & kenar notu, kaynak çeşitliliği/yankı odası ipucu, 5 dk sesli özet ve Kitap ↔ Film uyarlama bağı. Claude'un v9.56.0 Harita PR #224'üne dokunulmadı.
 

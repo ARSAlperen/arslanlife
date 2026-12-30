@@ -1,9 +1,9 @@
 // Akış'ın veri tarafı: günün sayısı, çeviri, takip edilen olaylar, tahmin, sofra konusu, balon. Ekran çizmez.
 // Sayı kişiye özeldir ve telefonda durur (SAYI). İkisini ilgilendirenler ortak listededir: state.shared.akisOrtak, firebase.js akisOrtakBirlestir ile birleşir.
-import { dil } from "./akis-dil.js?v=9.60.1";
-import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.60.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.1";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.60.1";
+import { dil } from "./akis-dil.js?v=9.65.1";
+import { state, saveLocal, todayISO, partnerProfileId, profileDisplayName } from "./state.js?v=9.65.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.65.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.65.1";
 
 const SAYI = "arslanlife_akis_sayi", CEVIRI = "arslanlife_akis_ceviri";
 const GUN = 86400000;
@@ -170,7 +170,6 @@ export function sayiCevap(r, l) {
   const ek = [], gun = s.id.slice(0, 10), h = r.tahmin, hk = l[h?.i];
   if (kisa(r.sofra, 200) && !ortakBul(`sofra-${gun}`)) ek.push({ id: `sofra-${gun}`, tur: "sofra", soru: kisa(r.sofra, 200) });
   const sec2 = (Array.isArray(h?.secenekler) ? h.secenekler : []).map(x => kisa(x, 40)).filter(Boolean).slice(0, 3);
-  if (hk && kisa(h.soru, 160) && sec2.length >= 2 && !agirMi(hk) && acikTahminler().length < 2 && !ortakBul(`tahmin-${gun}`)) ek.push({ id: `tahmin-${gun}`, tur: "tahmin", soru: kisa(h.soru, 160), sec: sec2, haber: kisa(hk.title, 120), oy: {} });
   (Array.isArray(r.sonuclar) ? r.sonuclar : []).forEach(x => { const o = acikTahminler().find(t => t.id === x?.id), k = l[x?.i]; if (o && k && Number.isInteger(x.s) && o.sec[x.s]) ek.push({ ...o, sonuc: { s: x.s, haber: kisa(k.title, 120), url: k.url || "", ts: Date.now() } }); });
   if (ek.length) ortakYaz(ek);
   return true;

@@ -1,9 +1,10 @@
 // Akış'ın günlük payı ve kişiyi öğrenmesi: "Sana özel" günde 50 kartta biter; Gemini her kartı bu kişiye göre bir kez puanlar.
 // state.akis.elli = { gun, sinir, gorulen: [kart kimliği], ogren: { konu: günün toplamı } }. Puanlar bu telefonda durur: { kart kimliği: { s, b, ts } }.
-import { state } from "./state.js?v=9.60.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.1";
-import { akisAlan } from "./akis-sayi.js?v=9.60.1";
-import { pano, konulari, arsivListesi } from "./akis-ilgi.js?v=9.60.1";
+import { state } from "./state.js?v=9.65.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.65.1";
+import { akisAlan } from "./akis-sayi.js?v=9.65.1";
+import { payKes } from "./akis-sira.js?v=9.65.1";
+import { pano, konulari, arsivListesi } from "./akis-ilgi.js?v=9.65.1";
 
 export const PAY = 50;
 const DEPO = "arslanlife_akis_zevk", KUME = 50, OMUR = 5 * 86400000;
@@ -22,13 +23,7 @@ export function elliGordum(id) { const e = elli(); if (!e.gorulen.includes(id)) 
 export function elliGeri(id) { const e = elli(); e.gorulen = e.gorulen.filter(x => x !== id); }
 export function elliArtir() { elli().sinir = Math.max(elli().sinir, elli().gorulen.length) + PAY; }
 // Listeyi bugünün payına indirir. once: bugün görülüp artık listede olmayan kart sayısı; kalan: payın dışında bekleyen.
-export function elliKes(liste) {
-  const e = elli(), var1 = new Set(liste.map(c => c.id)), gordu = new Set(e.gorulen), once = e.gorulen.filter(id => !var1.has(id)).length;
-  let yer = e.sinir - once - liste.filter(c => gordu.has(c.id)).length;
-  // Görülen kart geri kaydırınca durur, eşin gönderdiği kart pay dolsa da gelir.
-  const cards = liste.filter(c => gordu.has(c.id) || yer-- > 0 || c._sharedMeta || c.paylas);
-  return { cards, once, kalan: liste.length - cards.length, doldu: liste.length > cards.length, sinir: e.sinir };
-}
+export const elliKes = (liste, gecer) => payKes(liste, elli(), gecer);
 
 // ---- öğrenme ----
 const basaEkle = (l, t) => [t, ...(Array.isArray(l) ? l : []).filter(x => x !== t)].slice(0, 25);
@@ -68,6 +63,7 @@ export async function zevkHazirla(kartlar) {
   const p = tum(), t = Date.now(), gordu = new Set(akisAlan().seenIds || []);
   const l = kartlar.filter(c => c.title && !c.video && !c.hatirla && !gordu.has(c.id) && !(p[c.id] && t - p[c.id].ts < OMUR)).sort((x, y) => (y.publishedAt || 0) - (x.publishedAt || 0)).slice(0, KUME * 3), kisi = JSON.stringify(profil());
   let n = 0;
+  if (l.length < 8) return false; // üç beş yeni kart için ayrı istek gitmez, biriktirilir
   for (let i = 0; i < l.length; i += KUME) {
     const kume = l.slice(i, i + KUME), r = extractJsonObject(await callGemini([{ text: `Bir okurun günlük akışı için kartları puanla. Okur günde yalnız 50 kart okuyor; boşa giden kart istemiyor. Okurun verisi: ${kisi}
 Her kart için iki tam sayı ver. s (0-10): bu okur bunu ne kadar sever? Sevdiği konu, film, dizi ve oyunlara yakınsa yüksek; hızla geçtiklerine benziyorsa düşük; hiç bilinmiyorsa 5. b (0-10): sevmese de bilmesi ne kadar gerekli? 8-10 ülkeyi, dünyayı, cebini ya da güvenliğini etkileyen büyük haber; 0-3 kaçırsa da olur.
