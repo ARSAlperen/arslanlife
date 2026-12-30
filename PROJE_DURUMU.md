@@ -12,6 +12,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
 | Claude | Spor: hareket ve ısınmalara "Nasıl?" anlatımı (v9.76.0) | `js/anlatim.js`, `js/odak.js`, `js/spor.js`, `js/app.js`, `sw.js`, `css/style.css` sonu | PR açık |
+| Claude | Spor: sporda telefonun kadın sesi kapalı (v9.76.1) | `js/koc-2.js`, `js/spor-zeka.js` | PR açık |
 | Claude | **Akış'ın tek sorumlusu (kalıcı)**. 1-5. paket: tazelik, haber kalitesi, sade ekran, gazete, kurallar ve köşeler; alt çubuk, altı kullanım kolaylığı, tek kart ekranı (v9.68.0) | `js/akis*.js`, haber betikleri, `feed.yml` | PR açık |
 | Claude | Kaldığın ekrana dönme (v9.57.1) | `js/son-yer.js`, `js/app.js`, sekme okuyucular | PR açık |
 | Claude | Harita: sıradan araç noktası (v9.58.1) | `js/harita-sir.js` | PR açık |
@@ -27,6 +28,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 30 Aralık 2026, Claude (v9.76.1): Alperen salonda robotik kadın sesinin koçun sesiyle üst üste bindiğini bildirdi ve istemiyor. `js/koc-2.js` artık yedek olarak yalnız erkek Türkçe sesi kullanır, yoksa kısa zil çalar; Tempo 3-1-1 sesle değil yazıyla gösterilir. Gemini'ye istek: sporda `speechSynthesis` ile doğrudan konuşma ekleme, "herhangi bir Türkçe ses" yedeğine dönme.
 - 30 Aralık 2026, Claude (v9.76.0): her hareketin ve ısınmanın yanında "▶ Nasıl?" düğmesi (`js/anlatim.js`): iki kare fotoğraf sırayla döner, altında püf noktaları. Fotoğraflar free-exercise-db'den sabit sürümle okunur, depoya kopyalanmaz (görsellerin hakkı belirsiz). Yeni hareket adı eklersen bu tabloya da ekle. Isınma kartı artık kilo ve tekrar sormaz; otomatik ısınma bloğundaki "undefined" yazıları da düzeldi (`js/spor-zeka.js`, `js/odak.js`). Isınma adları değişirse tablo da değişmeli.
 - **v9.69.0 (Claude, Akış):** Video özeti konuyu değil cevabı yazar (tutar, tarih, ad). 20 dakikadan uzun videolar 15'er dakikalık parçalarla yeniden izlenir (kanal taraması ve paylaşılan video). Uzun video iki katı video süresi harcar. Gerçek Gemini ile henüz denenmedi. v9.70.0: kart sayacı konu sekmelerinde de var. v9.71.0: Haber sekmesi en gerekli 50 haber (5i sürpriz), sonunda "50 haber daha". v9.72.0: kart ekranı üstü tek sıra ("güncellendi" saati), film haberinde "Film" etiketi, "listede 30 var". v9.73.0: süren olayda "Olay eski" yok, bilgi satırı "Günün 2. haberi · …", özet tam cümlede biter, derin sayfa arka planı koyu, "Olay dosyası" küçük bağlantı, alt çubukta renkli simgeler (icons/akis/gazete|kaydir|benim.svg). v9.74.0: sayaç kaydırma durunca ekrandaki karttan güncellenir; "Karta atla" listesi yalnız kendi içinde kayar, altı boş kalmaz. v9.75.0: "Karta atla" listesinde okunanlar katlı; satırda sola kaydır sakla, sağa okundu, basılı tut menü.
 - **v9.68.0 (Claude, Akış):** Tek kart ekranı kaldı: gazetede habere dokununca Kaydır o haberden açılır (ayrı baskı listesi ve "Devam et" düğmesi kalktı), dönünce gazetede aynı yer. Alt çubuk kart ekranında koyu, okuma sayfalarında krem.
