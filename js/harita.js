@@ -1,10 +1,10 @@
 // Etkileşimli harita ekranı: bütün harita, ilçe alt haritaları, tür süzgeci, işaretli liste ve sıralı toplama.
-import { showToast, sadeYazi } from "./ui.js?v=9.74.0";
-import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.74.0";
-import { kupaAl } from "./ps-kupa-veri.js?v=9.74.0";
-import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, tasi, sirala, IGNE, igneKur, igneEkle, igneYaz, igneSil } from "./harita-veri.js?v=9.74.0";
-import { YUZ, kupaEtiketi, yuzDurum, yuzYaz } from "./harita-yuz.js?v=9.74.0";
-import { motorKur } from "./harita-motor.js?v=9.74.0";
+import { showToast, sadeYazi } from "./ui.js?v=9.75.0";
+import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.75.0";
+import { kupaAl } from "./ps-kupa-veri.js?v=9.75.0";
+import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, tasi, sirala, IGNE, igneKur, igneEkle, igneYaz, igneSil } from "./harita-veri.js?v=9.75.0";
+import { YUZ, kupaEtiketi, yuzDurum, yuzYaz } from "./harita-yuz.js?v=9.75.0";
+import { motorKur } from "./harita-motor.js?v=9.75.0";
 
 const AYAR = "arslanlife-harita-ayar";
 let h = null, motor = null; // h: ekranın durumu

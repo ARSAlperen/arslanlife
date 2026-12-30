@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.74.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.74.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.75.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.75.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.74.0 (30 Ara 17:38 — Akış: sayaç ekrandaki karttan, atlama listesi alta kadar)";
+export const APP_VERSION = "9.75.0 (30 Ara 17:43 — Akış: atlama listesinde kaydırma, basılı tutma, katlı okunanlar)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
