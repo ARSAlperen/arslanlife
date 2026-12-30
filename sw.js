@@ -1,17 +1,19 @@
 // ArslanLife v8.2.3 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
 // veya 8 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v9.75.0";
+const CACHE_NAME = "arslanlife-netfirst-v9.76.0";
 const GEZI = "arslanlife-gezi"; // gezi rehberinin fotoğrafları; sürüm değişince silinmez
 const UCUS = "arslanlife-ucus"; // uçuş paketinin fotoğrafları
+const HAREKET = "arslanlife-hareket"; // spor hareketlerinin anlatım fotoğrafları; sürüm değişince silinmez
+const HAREKET_KOK = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/";
 const HARITA = "arslanlife-harita"; // oyun haritasının karoları ve noktaları; sürüm değişince silinmez
 const NETWORK_TIMEOUT_MS = 8000;
 const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=9.75.0",
-  "./css/gemini.css?v=9.75.0"
+  "./css/style.css?v=9.76.0",
+  "./css/gemini.css?v=9.76.0"
 ];
 
 // Yeni sürüm devreye girmeden uygulamanın bütün dosyaları iner: index.html'den başlayıp import ve url() izlenir.
@@ -76,7 +78,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then(async (keys) => {
-        const eskiler = keys.filter((k) => k !== CACHE_NAME && k !== GEZI && k !== HARITA && k !== UCUS);
+        const eskiler = keys.filter((k) => k !== CACHE_NAME && k !== GEZI && k !== HARITA && k !== UCUS && k !== HAREKET);
         await eskidenTasi(eskiler).catch(() => {});
         await Promise.all(eskiler.map((k) => caches.delete(k)));
       })
@@ -143,6 +145,17 @@ self.addEventListener("fetch", (event) => {
   // Harita karosu bir kez iner, sonra telefondan gelir (adres sabit bir sürüme ait, değişmez).
   if (request.method === "GET" && request.url.startsWith("https://raw.githubusercontent.com/rolux/gtadb.org/")) {
     event.respondWith(caches.open(HARITA).then(async (d) => {
+      const x = await d.match(request.url);
+      if (x) return x;
+      const r = await fetch(request);
+      if (r.ok) d.put(request.url, r.clone()).catch(() => {});
+      return r;
+    }));
+    return;
+  }
+  // Hareket anlatımı fotoğrafı bir kez iner; salonda internet olmasa da açılır.
+  if (request.method === "GET" && request.url.startsWith(HAREKET_KOK)) {
+    event.respondWith(caches.open(HAREKET).then(async (d) => {
       const x = await d.match(request.url);
       if (x) return x;
       const r = await fetch(request);

@@ -5,10 +5,10 @@
 // - Koç Ses Testi & Tempo 3-1-1: Ayarlar menüsünde (1. sette otomatik konuşur)
 // - Watch nabız & HRV: mevcut Vücut ekranında
 // - Canlı çift salon satırı: yalnızca ikiniz de aktifken üstte ince tek satır
-import { state, saveLocal, todayISO, escapeHtml, partnerProfileId } from "./state.js?v=9.75.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.75.0";
-import { showToast, haptic } from "./ui.js?v=9.75.0";
-import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.75.0";
+import { state, saveLocal, todayISO, escapeHtml, partnerProfileId } from "./state.js?v=9.76.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.76.0";
+import { showToast, haptic } from "./ui.js?v=9.76.0";
+import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.76.0";
 
 const KAS_HARITA = [
   { ad: "Göğüs", rx: /bench|chest|press|fly|pec|dip|push\s*up|incline|decline/i, saat: 48, itis: true },
@@ -117,9 +117,13 @@ export function szOtomatikIsinmaBloku(title = "", blocks = []) {
     id: `isinma-${Date.now()}`,
     title: "🔥 3 dk Dinamik Isınma (Otomatik)",
     isinma: true,
+    label: "3 dk Isınma",
+    rest: 0,
     items: liste.map((x, idx) => ({
       id: `warm-${idx}-${Date.now()}`,
       name: x.name,
+      code: String(idx + 1),
+      repsTarget: x.reps,
       bw: true,
       alts: [x.name],
       sets: [{ kg: 0, reps: 1, done: false }]

@@ -4,9 +4,9 @@
 // - 100/#21: Satır Vurgulama & Kenar Notu (mevcut Akış kart detayında)
 // - 100/#27: Uzun Kart 5 dk Sesli Özet (mevcut kart detayında tek buton)
 // - 100/#29: Kitap ↔ Film Uyarlama Bağı (mevcut Kitap ve Film detay pencerelerinde 1 satır)
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.75.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.75.0";
-import { showToast, haptic } from "./ui.js?v=9.75.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.76.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.76.0";
+import { showToast, haptic } from "./ui.js?v=9.76.0";
 
 const UCUS_KEY = "arslanlife_ucus_paket_v1";
 

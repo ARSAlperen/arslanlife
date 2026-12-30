@@ -1,15 +1,15 @@
 // Haberde geçen film, dizi ve oyunlar: kartın kendi sayfasında afişiyle durur; dokununca film ya da PlayStation bölümündeki sayfası Akış'ın üstünde açılır.
 // Kapatınca aynı habere dönülür. Adları derleyici yazar (feed.json `yapimlar`, `oyunlar`); bilgi TMDB'den ve oyun listesinden sayfa açılınca gelir.
-import { listedeki } from "./akis-sira.js?v=9.75.0";
-import { escapeHtml as e } from "./state.js?v=9.75.0";
-import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es, tmdb, listeKaydi, filmTazele, ortPuan } from "./film-veri.js?v=9.75.0";
-import { tmdbAdaylar } from "./film-oneri.js?v=9.75.0";
-import { filmListeyeAl } from "./film.js?v=9.75.0";
-import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.75.0";
-import { fiyatSoz } from "./ps-tam.js?v=9.75.0";
-import { sureYaz, videoBozuk } from "./akis-cubuk.js?v=9.75.0";
-import { yerVar } from "./akis-yer.js?v=9.75.0";
-import "./ps-oyun.js?v=9.75.0"; // psOyun işini kaydeder
+import { listedeki } from "./akis-sira.js?v=9.76.0";
+import { escapeHtml as e } from "./state.js?v=9.76.0";
+import { tmdbAcik, detayGetir, detayIsle, filmBul, esBul, anahtar, filmTur, kucukAfis, platformSimgeler, normTitle, uygun, tik, filmIs, puanSayi, adi, es, tmdb, listeKaydi, filmTazele, ortPuan } from "./film-veri.js?v=9.76.0";
+import { tmdbAdaylar } from "./film-oneri.js?v=9.76.0";
+import { filmListeyeAl } from "./film.js?v=9.76.0";
+import { isPs5EnabledForProfile, psYukle, oyunBul, oyunYa, oynadiMi, paketli, kapak, V } from "./ps-veri.js?v=9.76.0";
+import { fiyatSoz } from "./ps-tam.js?v=9.76.0";
+import { sureYaz, videoBozuk } from "./akis-cubuk.js?v=9.76.0";
+import { yerVar } from "./akis-yer.js?v=9.76.0";
+import "./ps-oyun.js?v=9.76.0"; // psOyun işini kaydeder
 
 const bulunan = new Map(); // kart kimliği -> { f: [film ya da null], durum: "bekle" | "tamam" | "hata" }
 const duz = (s) => normTitle(s).replace(/^the/, "");

@@ -1,45 +1,46 @@
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.75.0";
-import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.75.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.76.0";
+import { anlatimDugme } from "./anlatim.js?v=9.76.0";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.76.0";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=9.75.0";
-import { renderOdakHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.75.0";
+} from "./hareket.js?v=9.76.0";
+import { renderOdakHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.76.0";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName, tirnakKod
-} from "./state.js?v=9.75.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.75.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.75.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=9.75.0";
-import { szUstSeritHtml, szAktifHareketEkHtml, szIlkSetTempoAnlat, szCanliEsGuncelle, szOtomatikIsinmaBloku, szAgriModalHtml, szWatchVucutHtml } from "./spor-zeka.js?v=9.75.0";
-import { logOlay } from "./olaylar.js?v=9.75.0";
+} from "./state.js?v=9.76.0";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.76.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.76.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=9.76.0";
+import { szUstSeritHtml, szAktifHareketEkHtml, szIlkSetTempoAnlat, szCanliEsGuncelle, szOtomatikIsinmaBloku, szAgriModalHtml, szWatchVucutHtml } from "./spor-zeka.js?v=9.76.0";
+import { logOlay } from "./olaylar.js?v=9.76.0";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, agriAlanlari, donemTip, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=9.75.0";
+} from "./antrenor.js?v=9.76.0";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari, soyle, kocDinlenmeOnHazirla
-} from "./koc.js?v=9.75.0";
+} from "./koc.js?v=9.76.0";
 import {
   ogrenilenDinlenme, kocRaporHtml, sogumaKartHtml, kocSogumaDurdur, kocArkaPlanBaslat, kocArkaPlanDurdur, kocSesAyarHtml
-} from "./koc-2.js?v=9.75.0";
+} from "./koc-2.js?v=9.76.0";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=9.75.0";
+} from "./program.js?v=9.76.0";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=9.75.0";
-import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.75.0";
-import { teraziHtml } from "./terazi.js?v=9.75.0";
-import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.75.0";
-import { tartiSupheli, ayniOlcum } from "./tarti-denetim.js?v=9.75.0";
-import { vucutUstHtml } from "./vucut.js?v=9.75.0";
-import { isTum, ustAcik, riskNotu, korumaSozu, GUN_SIRA } from "./tum-vucut.js?v=9.75.0";
-import { kurulumHtml, ayarHtml, adimHtml, kazanimHtml, adimDurumu, registerTumHook } from "./tum-program.js?v=9.75.0";
-import { registerSporSohbetHooks, isSporCoachBusy, renderSporCoachTabHtml, askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage } from "./spor-koc-sohbet.js?v=9.75.0";
-import { registerSporArsivHooks, sporArsivle, sporArsivAc, sporArsivHtml } from "./spor-arsiv.js?v=9.75.0";
+} from "./beslenme.js?v=9.76.0";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.76.0";
+import { teraziHtml } from "./terazi.js?v=9.76.0";
+import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.76.0";
+import { tartiSupheli, ayniOlcum } from "./tarti-denetim.js?v=9.76.0";
+import { vucutUstHtml } from "./vucut.js?v=9.76.0";
+import { isTum, ustAcik, riskNotu, korumaSozu, GUN_SIRA } from "./tum-vucut.js?v=9.76.0";
+import { kurulumHtml, ayarHtml, adimHtml, kazanimHtml, adimDurumu, registerTumHook } from "./tum-program.js?v=9.76.0";
+import { registerSporSohbetHooks, isSporCoachBusy, renderSporCoachTabHtml, askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage } from "./spor-koc-sohbet.js?v=9.76.0";
+import { registerSporArsivHooks, sporArsivle, sporArsivAc, sporArsivHtml } from "./spor-arsiv.js?v=9.76.0";
 export { askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage, sporArsivle, sporArsivAc };
 
 export { getDayNutrition, setNutritionDateToday };
@@ -2979,6 +2980,7 @@ function renderActiveExercise(ex, bIdx, iIdx, restSec, prevRecords) {
         <div class="al-flex-1">
           <div style="font-weight:600;font-size:14px;">
             ${ex.code ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}
+            ${anlatimDugme(ex.name)}
             ${isPR ? `<span class="pr-tag">🏆 YENİ PR!</span>` : ""}
           </div>
           <div style="margin-top:3px;font-size:12.5px;font-weight:600;">🎯 Bugün: ${escapeHtml(target)}</div>
@@ -3159,7 +3161,7 @@ function renderSporInner(box) {
         <div class="chip-wrap" style="margin-bottom:4px;">${[30, 45, 60, 75].map(m => `<div class="chip ${(state.spor.coach?.sure || 60) === m ? "active" : ""}" onclick="setProgramSure(${m})">${m} dk</div>`).join("")}</div>
         <details>
           <summary class="muted" style="cursor:pointer;font-size:12px;">${plan.blocks.reduce((t, b) => t + b.items.length, 0)} hareketi gör</summary>
-          ${plan.blocks.map(b => `<div class="al-fs-13 list-item"><span>${b.type === "superset" ? "⚡ " : ""}${b.items.map(it => escapeHtml(it.name)).join(" + ")}</span><span class="muted" style="white-space:nowrap;">${b.items[0].sets.length} × ${escapeHtml(b.items[0].repsTarget)}</span></div>`).join("")}
+          ${plan.blocks.map(b => `<div class="al-fs-13 list-item"><span>${b.type === "superset" ? "⚡ " : ""}${b.items.map(it => escapeHtml(it.name) + anlatimDugme(it.name)).join(" + ")}</span><span class="muted" style="white-space:nowrap;">${b.items[0].sets.length} × ${escapeHtml(b.items[0].repsTarget)}</span></div>`).join("")}
         </details>
         <button class="btn ${plan.rest ? "btn-ghost" : "btn-green"}" style="padding:14px;font-size:15px;margin-top:10px;" onclick="startWorkoutSession('G')">▶ ${plan.rest ? "Yine de başla" : "Antrenmana Başla"}</button>
         ${plan.blocks.length ? `<button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px;" onclick="startWorkoutSession('G', true)">Bugün keyfim yok, 15 dakikalık üç hareket</button>` : ""}

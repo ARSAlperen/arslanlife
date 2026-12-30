@@ -1,10 +1,11 @@
 // ================= TEK HAREKETLİK ANTRENMAN EKRANI =================
 // Ekranda yalnız sıradaki set durur. Hangi setin sırada olduğuna koc.js (getHedef) karar verir,
 // böylece koç şeridi ile bu ekran hep aynı şeyi söyler.
-import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.75.0";
-import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.75.0";
-import { kirmaNotu } from "./gelisim.js?v=9.75.0";
-import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.75.0";
+import { state, saveLocal, escapeHtml, formatShortDate } from "./state.js?v=9.76.0";
+import { getHedef, setKg, rirText, getIsinma } from "./koc.js?v=9.76.0";
+import { anlatimDugme, anlatimOnYukle } from "./anlatim.js?v=9.76.0";
+import { kirmaNotu } from "./gelisim.js?v=9.76.0";
+import { getExerciseLogs, isBodyweight, isAssisted, kgStep, parseRepRange, exerciseKey, ensureCoach } from "./antrenor.js?v=9.76.0";
 
 const num = (v) => parseFloat(v) || 0;
 const HIS = { kolay: "😌", tam: "💪", zor: "🥵" };
@@ -61,6 +62,8 @@ function satir(iIdx, label, field, value, bos) {
 
 function hareketHtml(sess, h, ikili) {
   const { ex } = h;
+  // Isınmada kilo ve tekrar sorulmaz: ad, süre ve anlatım yeter.
+  if (h.block.isinma) return `<div style="font-weight:800;font-size:16px;line-height:1.35;">${escapeHtml(ex.name)}${anlatimDugme(ex.name)}</div>`;
   const t = getTaslak(sess, h);
   const last = getExerciseLogs(ex.name)[0];
   const gecen = last ? escapeHtml(last.sets.map(s => `${s.kg || "-"}×${s.reps || "-"}`).join(", ")) : "";
@@ -76,7 +79,7 @@ function hareketHtml(sess, h, ikili) {
   return `
         <div class="row" style="align-items:flex-start;">
           <div style="flex:1;min-width:0;">
-            <div style="font-weight:800;font-size:${ikili ? 16 : 19}px;line-height:1.25;">${ikili ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}</div>
+            <div style="font-weight:800;font-size:${ikili ? 16 : 19}px;line-height:1.25;">${ikili ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}${anlatimDugme(ex.name)}</div>
             <div ${ikili ? `class="tek-satir"` : ""} style="font-size:13px;margin-top:4px;">🎯 ${escapeHtml(ex.repsTarget)} tekrar <span class="muted">${ikili ? (gecen ? `• Geçen ${gecen}` : "") : `• ${rirText()}`}</span></div>
             ${gecen && !ikili ? `<div class="muted" style="font-size:12px;margin-top:2px;">Geçen (${formatShortDate(last.date)}): ${gecen}</div>` : ""}
             ${ex.setsNote ? `<div class="muted ${ikili ? "tek-satir" : ""}" style="font-size:12px;margin-top:2px;">${escapeHtml(ex.setsNote)}</div>` : ""}
@@ -96,9 +99,9 @@ function acikHtml(sess) {
   const ex = tur[0].ex;
   return `
       <div class="card gun-acik" id="odak">
-        ${superset ? `<div class="badge superset" style="margin-bottom:8px;">⚡ ${escapeHtml(block.label || "Süperset")}</div>` : ""}
+        ${superset ? `<div class="badge superset" style="margin-bottom:8px;">${block.isinma ? "🔥" : "⚡"} ${escapeHtml(block.label || "Süperset")}</div>` : ""}
         ${tur.map(h => hareketHtml(sess, h, superset)).join(`<div style="border-top:1px solid var(--card-border);margin:9px 0;"></div>`)}
-        <button type="button" class="btn btn-green odak-bitti" onclick="odakBitti()">✓ ${superset && tur.length > 1 ? `Tur ${sIdx + 1} bitti (ikisi de)` : `Set ${sIdx + 1} bitti`}</button>
+        ${block.isinma ? `<button type="button" class="btn btn-green odak-bitti" style="margin-top:12px;" onclick="odakBitti()">✓ Isınma bitti</button>` : `<button type="button" class="btn btn-green odak-bitti" onclick="odakBitti()">✓ ${superset && tur.length > 1 ? `Tur ${sIdx + 1} bitti (ikisi de)` : `Set ${sIdx + 1} bitti`}</button>
         <div style="display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap;">
           ${superset ? "" : `<button class="btn btn-xs btn-ghost" onclick="addSetToExercise(${bIdx},0)">+ Set</button>
           ${ex.sets.length > 1 && !ex.sets[ex.sets.length - 1].done ? `<button class="btn btn-xs btn-ghost" onclick="removeSetFromExercise(${bIdx},0)">− Set</button>` : ""}`}
@@ -107,7 +110,7 @@ function acikHtml(sess) {
           ${tur.filter(h => !(isBodyweight(h.ex.name) && !getTaslak(sess, h).kg)).map(h => `<button class="btn btn-xs btn-ghost" onclick="odakAdimAc(${h.iIdx})">⚙️ ${superset ? escapeHtml(h.ex.code) + " " : ""}±${kgStep(getTaslak(sess, h).kg, h.ex.name)} kg</button>`).join("")}
           ${superset ? `<span class="muted" style="font-size:12px;">Arka arkaya yap, sonra ${block.rest} sn dinlen</span>` : ""}
         </div>
-        ${adimHtml(sess, tur)}
+        ${adimHtml(sess, tur)}`}
       </div>`;
 }
 
@@ -118,19 +121,20 @@ function kapaliHtml(sess, b, bIdx) {
     const sIdx = ex.sets.findIndex(s => !s.done);
     const kg = sIdx < 0 ? num(ex.sets[ex.sets.length - 1]?.kg) : setKg(sess, { bIdx, iIdx, sIdx, ex, block: b });
     return `
-        <div class="gun-ad">${superset ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}</div>
-        <div class="row muted gun-alt"><span>${ex.sets.length} set × ${escapeHtml(ex.repsTarget)}${kg ? ` • ${kg} kg` : ""}</span><span>${ex.sets.filter(s => s.done).length}/${ex.sets.length}</span></div>
+        <div class="gun-ad">${superset ? `<span class="badge superset">${escapeHtml(ex.code)}</span> ` : ""}${escapeHtml(ex.name)}${anlatimDugme(ex.name)}</div>
+        <div class="row muted gun-alt"><span>${b.isinma ? "60 sn" : `${ex.sets.length} set × ${escapeHtml(ex.repsTarget)}`}${kg ? ` • ${kg} kg` : ""}</span><span>${ex.sets.filter(s => s.done).length}/${ex.sets.length}</span></div>
         ${acik ? `<div class="chip-wrap" style="margin:6px 0 2px;">${ex.sets.map((s, i) => `<span role="button" class="chip active-green" onclick="event.stopPropagation();odakDuzelt(${bIdx},${iIdx},${i})">${i + 1}: ${s.kg || "vücut"}×${s.reps || "?"} ${HIS[s.his] || ""}</span>`).join("")}</div>` : ""}`;
   }).join("");
   return `
       <div class="card gun-satir ${bitti ? "bitti" : ""}" role="button" onclick="odakSec(${bIdx})">
-        ${superset ? `<div class="gun-ust">⚡ Süperset${bitti ? " ✓" : ""}</div>` : ""}${!superset && bitti ? `<div class="gun-ust">✓ Bitti</div>` : ""}${satirlar}
+        ${superset ? `<div class="gun-ust">${b.isinma ? "🔥 Isınma" : "⚡ Süperset"}${bitti ? " ✓" : ""}</div>` : ""}${!superset && bitti ? `<div class="gun-ust">✓ Bitti</div>` : ""}${satirlar}
         ${acik ? `<div class="muted" style="font-size:12px;">Düzeltmek için sete dokun.</div>` : ""}
       </div>`;
 }
 
 // Günün tamamı alt alta durur; yalnız sıradaki hareket (süpersette ikisi birden) açıktır.
 export function renderOdakHtml(sess) {
+  anlatimOnYukle(sess);
   const simdi = getTur(sess).length ? getHedef(sess).bIdx : -1;
   const bitti = simdi < 0 ? `
       <div class="card" id="odak" style="text-align:center;padding:22px 16px;">
