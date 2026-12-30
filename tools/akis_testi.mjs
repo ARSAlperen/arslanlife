@@ -106,6 +106,15 @@ assert.deepEqual(dg.map(g => g.no), [[0, 1], [3]]);
 assert.ok(dg.every(g => g.son - g.bas <= 600));
 assert.equal(derinEkle(dp, dg[0], { liste: [{ no: 0, not: "Brüt 2 milyon dolar." }, { no: 3, not: "Başka grup" }, { no: 1, not: "Tarihi açıklıyor." }] }).liste.map(x => x.not).join("|"), "Brüt 2 milyon dolar.|Tarihi duyuruyor.|Satış 5 bin.|Mekanikleri tartışıyorlar.");
 
+// Haber sekmesi sınırı: en yüksek puanlılar ve az görünen türden sürprizler, sıra korunur
+const { enGerekli } = await import("../js/akis-sira.js");
+const hl = [...Array(80)].map((_, i) => ({ id: i, category: i < 70 ? "dunya" : "bilim", p: i < 70 ? 100 - i : 1 }));
+const eg = enGerekli(hl, c => c.p);
+assert.equal(eg.length, 50);
+assert.equal(eg.filter(c => c.category === "bilim").length, 5);
+assert.deepEqual(eg.map(c => c.id), [...eg.map(c => c.id)].sort((x, y) => x - y));
+assert.equal(enGerekli(hl.slice(0, 3), c => c.p).length, 3);
+
 // Gazete satırı hareketi: sola sakla, sağa okundu; dikey kaydırma sayılmaz
 const { yatayHareket } = await import("../js/akis-hareket.js");
 assert.deepEqual([yatayHareket(-100, 5), yatayHareket(100, -10), yatayHareket(60, 0), yatayHareket(100, 90)], ["sakla", "okundu", "", ""]);

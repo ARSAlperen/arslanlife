@@ -26,7 +26,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
-- **v9.69.0 (Claude, Akış):** Video özeti konuyu değil cevabı yazar (tutar, tarih, ad). 20 dakikadan uzun videolar 15'er dakikalık parçalarla yeniden izlenir (kanal taraması ve paylaşılan video). Uzun video iki katı video süresi harcar. Gerçek Gemini ile henüz denenmedi. v9.70.0: kart sayacı konu sekmelerinde de var.
+- **v9.69.0 (Claude, Akış):** Video özeti konuyu değil cevabı yazar (tutar, tarih, ad). 20 dakikadan uzun videolar 15'er dakikalık parçalarla yeniden izlenir (kanal taraması ve paylaşılan video). Uzun video iki katı video süresi harcar. Gerçek Gemini ile henüz denenmedi. v9.70.0: kart sayacı konu sekmelerinde de var. v9.71.0: Haber sekmesi en gerekli 50 haber (5i sürpriz), sonunda "50 haber daha".
 - **v9.68.0 (Claude, Akış):** Tek kart ekranı kaldı: gazetede habere dokununca Kaydır o haberden açılır (ayrı baskı listesi ve "Devam et" düğmesi kalktı), dönünce gazetede aynı yer. Alt çubuk kart ekranında koyu, okuma sayfalarında krem.
 - **v9.67.0 (Claude, Akış):** Kaydır ekranında konu düğmeleri altta. Gazetede bölüm düğmeleri, son bakıştan beri gelenler için kırmızı "yeni" çizgisi, satıra basılı tutunca hızlı menü, sola kaydır sakla / sağa kaydır okundu (`js/akis-hareket.js`), "A A" ile üç yazı boyu. Akış yalnız Claude'undur.
 

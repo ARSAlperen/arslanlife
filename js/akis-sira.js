@@ -90,3 +90,16 @@ export function ilgiliBul(kart, kartlar, tavan = 12) {
   return k.filter(([c, s]) => c.id !== kart.id && ((kart.olay && c.olay === kart.olay) || uyar(s)))
     .map(([c]) => c).sort((x, y) => (y.publishedAt || 0) - (x.publishedAt || 0)).slice(0, tavan);
 }
+
+// Haber sekmesi: en gerekli haberler, birkaçı sürpriz (az görünen türün en iyisi). Sıra listeden gelir.
+export function enGerekli(liste, puan, sinir = 50, surpriz = 5) {
+  if (liste.length <= sinir) return liste;
+  const sirali = [...liste].sort((x, y) => puan(y) - puan(x)), secilen = new Set(sirali.slice(0, sinir - surpriz)), say = {};
+  for (const c of secilen) say[c.category] = (say[c.category] || 0) + 1;
+  while (secilen.size < sinir) {
+    let en = null;
+    for (const c of sirali) if (!secilen.has(c) && (!en || (say[c.category] || 0) < (say[en.category] || 0))) en = c;
+    secilen.add(en); say[en.category] = (say[en.category] || 0) + 1;
+  }
+  return liste.filter(c => secilen.has(c));
+}
