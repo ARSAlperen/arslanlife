@@ -1,5 +1,5 @@
 // Akış'ta hızlı atlama: sayacı yana sürükleyince kartlar arasında gezilir, sayaca dokununca başlık listesi açılır.
-import { escapeHtml } from "./state.js?v=9.73.0";
+import { escapeHtml } from "./state.js?v=9.74.0";
 
 let acik = null; // açık olan liste ya da sürükleme çubuğu
 
@@ -39,7 +39,9 @@ export function atlaBagla(sayac, ayar) {
       if (d) { atlaKapat(); ayar.git(Number(d.dataset.i)); }
       else if (e.target === el || e.target.closest("[data-kapat]")) atlaKapat();
     };
-    el.querySelector(".simdi")?.scrollIntoView({ block: "center" });
+    // Yalnız liste kayar: scrollIntoView iPhone'da arkadaki ekranı da oynatabiliyor.
+    const kutu = el.querySelector(".at-liste"), satir = el.querySelector(".simdi");
+    if (satir) kutu.scrollTop = satir.offsetTop - kutu.offsetTop - (kutu.clientHeight - satir.offsetHeight) / 2;
   };
 
   const ciz = (x) => {

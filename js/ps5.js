@@ -1,16 +1,16 @@
 // PlayStation bölümünün tek sayfası: üstte acele iş, "şu an oynuyorum", kapılar ve kapaklı raflar. Veri js/ps-veri.js, sayfalar js/ps-*.js.
-import { todayISO } from "./state.js?v=9.73.0";
-import { odakKoruyarak, sadeYazi } from "./ui.js?v=9.73.0";
-import { V, psCizHook, psYukle, psBulutGeldi, isPs5EnabledForProfile, hepsi, oyunAl, oyunKod, aylikDurum, indirimde, paketli, tl, tarih, kalanGun, gunSoz, sureSoz, kapak, uygun, yetisir, sonGunu } from "./ps-veri.js?v=9.73.0";
-import { raf, satir, tik, girdi, cagir, psIs, psTamCiz, escapeHtml, fiyatSoz } from "./ps-tam.js?v=9.73.0";
-import { aylikKart, yeniGelen, sanaGore, ayrilan, birlikte, psPlusHook } from "./ps-plus.js?v=9.73.0";
-import { durumYaz } from "./ps-oyun.js?v=9.73.0";
-import { ogrendim } from "./ps-deste.js?v=9.73.0";
-import { kupaYukle } from "./ps-kupa-veri.js?v=9.73.0";
-import { kupaKapiSoz } from "./ps-kupa.js?v=9.73.0";
-import { platinBak } from "./ps-platin.js?v=9.73.0";
-import { besIndirim, beklenen, kitaplik, acilmamis, bekledigim, cikanlar, cikisTamamla } from "./ps-liste.js?v=9.73.0";
-import { pdPsHook, psOturumHtml, psFiyatKaydet, psDipBilgi } from "./ps-deger.js?v=9.73.0";
+import { todayISO } from "./state.js?v=9.74.0";
+import { odakKoruyarak, sadeYazi } from "./ui.js?v=9.74.0";
+import { V, psCizHook, psYukle, psBulutGeldi, isPs5EnabledForProfile, hepsi, oyunAl, oyunKod, aylikDurum, indirimde, paketli, tl, tarih, kalanGun, gunSoz, sureSoz, kapak, uygun, yetisir, sonGunu } from "./ps-veri.js?v=9.74.0";
+import { raf, satir, tik, girdi, cagir, psIs, psTamCiz, escapeHtml, fiyatSoz } from "./ps-tam.js?v=9.74.0";
+import { aylikKart, yeniGelen, sanaGore, ayrilan, birlikte, psPlusHook } from "./ps-plus.js?v=9.74.0";
+import { durumYaz } from "./ps-oyun.js?v=9.74.0";
+import { ogrendim } from "./ps-deste.js?v=9.74.0";
+import { kupaYukle } from "./ps-kupa-veri.js?v=9.74.0";
+import { kupaKapiSoz } from "./ps-kupa.js?v=9.74.0";
+import { platinBak } from "./ps-platin.js?v=9.74.0";
+import { besIndirim, beklenen, kitaplik, acilmamis, bekledigim, cikanlar, cikisTamamla } from "./ps-liste.js?v=9.74.0";
+import { pdPsHook, psOturumHtml, psFiyatKaydet, psDipBilgi } from "./ps-deger.js?v=9.74.0";
 
 let evCiz = () => {}, arama = "", dahaAcik = false;
 export const registerPs5Hook = (f) => { evCiz = f; };
