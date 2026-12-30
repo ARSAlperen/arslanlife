@@ -1,14 +1,14 @@
 // ================= YAŞAYAN PROGRAM, HAZIRLIK, HEDEF, HAFTA RAPORU =================
 // Günün antrenmanını sabit A/B/C yerine kas açığı, yorgunluk, süre ve hazırlığa göre kurar.
 // Kg ve set kuralları antrenor.js içindedir. Ekran çizmez.
-import { state, todayISO, getStartOfWeekISO } from "./state.js?v=9.76.1";
+import { state, todayISO, getStartOfWeekISO } from "./state.js?v=9.77.0";
 import {
   WORKOUT_TEMPLATES, WEEKLY_SETS, haftalikSet, donemTip, addDaysISO, daysSinceISO, muscleOf, getRecentMuscleSets, getPreferredName, getPlannedSets, repsForPhase,
   emptySets, estimateMinutes, exerciseKey, getExerciseLogs, getPhase, getPlateau, getDeloadReason, ensureCoach, isAssisted, isStrengthEntry,
   calcEpley1RM, parseRepRange, kgStep
-} from "./antrenor.js?v=9.76.1";
-import { isTum } from "./tum-vucut.js?v=9.76.1";
-import { tumProgram, sonrakiGunSozu } from "./tum-program.js?v=9.76.1";
+} from "./antrenor.js?v=9.77.0";
+import { isTum } from "./tum-vucut.js?v=9.77.0";
+import { tumProgram, sonrakiGunSozu } from "./tum-program.js?v=9.77.0";
 
 const num = (v) => parseFloat(v) || 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -87,7 +87,9 @@ function kur(secilen, phase, dusuk) {
   // Küçük hareketler ikişerli süperset, eşi yoksa tek başına.
   let harf = 0;
   const izoleEkle = () => {
-    let i = izole.findIndex(x => x.muscle !== prev);
+    // İtişten hemen sonra mümkünse itiş olmayan küçük hareketle başlanır.
+    let i = side(prev) ? izole.findIndex(x => !side(x.muscle)) : -1;
+    if (i < 0) i = izole.findIndex(x => x.muscle !== prev);
     const [a] = izole.splice(Math.max(0, i), 1);
     i = izole.findIndex(x => x.muscle !== a.muscle && side(x.muscle) !== side(a.muscle));
     if (i < 0) i = izole.findIndex(x => x.muscle !== a.muscle);
@@ -108,10 +110,11 @@ function kur(secilen, phase, dusuk) {
   // eşitlikte itiş ve çekiş dönüşür. Başka bölge kalmadıysa araya küçük hareket girer.
   while (ana.length) {
     const kalan = (m) => ana.filter(x => x.muscle === m).length;
-    const x = ana.find(y => y.hedef) || ana.filter(y => y.muscle !== prev)
-      .sort((p, q) => kalan(q.muscle) - kalan(p.muscle) || (prev ? (side(p.muscle) === side(prev)) - (side(q.muscle) === side(prev)) : 0))[0];
-    if (!x && izole.some(y => y.muscle !== prev)) { izoleEkle(); continue; }
-    const y = x || ana[0];
+    // İki itiş (pres) arka arkaya gelmez: arka kol yorulur. Önce çekiş ana hareketi, yoksa çekiş küçük hareketi araya girer.
+    const sira = (l) => l.sort((p, q) => kalan(q.muscle) - kalan(p.muscle) || (prev ? (side(p.muscle) === side(prev)) - (side(q.muscle) === side(prev)) : 0));
+    const x = ana.find(y => y.hedef) || sira(ana.filter(y => y.muscle !== prev && !(side(prev) && side(y.muscle))))[0];
+    if (!x && izole.some(y => y.muscle !== prev && !(side(prev) && side(y.muscle)))) { izoleEkle(); continue; }
+    const y = x || sira(ana.filter(y => y.muscle !== prev))[0] || ana[0];
     ana.splice(ana.indexOf(y), 1);
     blocks.push({ id: "g_" + y.id, type: "single", label: "", rest: y.rest, items: [item(y, "single", blocks.length)] });
     prev = y.muscle;

@@ -1,15 +1,16 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.76.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.76.1";
-import { callGemini } from "./gemini.js?v=9.76.1";
-import { kotaSay } from "./kota.js?v=9.76.1";
-import { showToast } from "./ui.js?v=9.76.1";
-import { hazirSesBul } from "./koc-ses.js?v=9.76.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.77.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.77.0";
+import { callGemini } from "./gemini.js?v=9.77.0";
+import { kotaSay } from "./kota.js?v=9.77.0";
+import { showToast } from "./ui.js?v=9.77.0";
+import { hazirSesBul, hazirSesKismi } from "./koc-ses.js?v=9.77.0";
+import { recordAppError } from "./diagnostics.js?v=9.77.0";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.76.1";
-import { getDayNutrition } from "./beslenme.js?v=9.76.1";
+} from "./antrenor.js?v=9.77.0";
+import { getDayNutrition } from "./beslenme.js?v=9.77.0";
 
 const TTS_VARSAYILAN = [
   "gemini-3.8-flash-lite-tts",
@@ -21,8 +22,7 @@ const TTS_VARSAYILAN = [
 const TTS_MODEL_CACHE_KEY = "arslanlife_koc_tts_modeller";
 const TTS_VOICE = "Charon"; // Tok, sıcak, insansı erkek koç sesi
 const TTS_KOTA_KEY = "koc-tts";
-const CANLI_BEKLEME_MS = 2500; // yapay zekâ sesi bu sürede gelmezse telefonun erkek sesi hemen söyler
-const YEDEKSIZ_BEKLEME_MS = 6000; // erkek ses yoksa yapay zekâ sesi biraz daha beklenir
+const CANLI_BEKLEME_MS = 6000; // yapay zekâ sesi en fazla bu kadar beklenir
 const sesOnbellek = new Map(); // { b64, mime, rate } — kısa kalıplar bellekten sıfır gecikmeyle çalar
 const bekleyenIstek = new Map(); // aynı cümle için eşzamanlı tek ağ isteği
 const modelBekleme = new Map(); // model -> bekleme bitiş ms (tek model 429 verince diğerleri kilitlenmez)
@@ -33,16 +33,8 @@ let aktifTtsModel = "";
 let ttsModelListesi = null;
 let sonTtsHata = "";
 let yedekUyariGosterildi = false;
-let sesModu = "gemini"; // "gemini" | "cihaz"
+let sesModu = "gemini"; // "gemini" | "zil"
 let sonRaporSess = null;
-
-// iOS Safari speechSynthesis ses listesini erken uyandır
-try {
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.getVoices();
-    window.speechSynthesis.addEventListener?.("voiceschanged", () => { window.speechSynthesis.getVoices(); });
-  }
-} catch {}
 
 // ---- 0. Ses yüksekliği (Spor ekranındaki ayar) ----
 const sesYuzde = () => Math.max(20, Math.min(150, Number(state.spor?.coach?.sesGucu) || 100));
@@ -69,7 +61,6 @@ export function kocSesGucu(v, kaydet = false) {
   pushPersonalToCloud();
 }
 export function kocSesDene() {
-  cihazSesiniAc();
   kocSesCal("Süre doldu, hadi bakalım.");
 }
 
@@ -105,23 +96,10 @@ async function motorUyandi() {
   return ttsCtx?.state === "running";
 }
 
-// iOS telefon sesini de yalnız bir dokunuşta açılan ilk cümleden sonra konuşturur.
-let cihazSesiAcik = false;
-function cihazSesiniAc() {
-  if (cihazSesiAcik || !("speechSynthesis" in window) || window.speechSynthesis.speaking) return;
-  try {
-    const u = new SpeechSynthesisUtterance(" ");
-    u.volume = 0;
-    window.speechSynthesis.speak(u);
-    cihazSesiAcik = true;
-  } catch {}
-}
-
 // Antrenman sürerken her dokunuş ses motorunu uyandırır (ekran kilidi, arama ya da yeniden açılış sonrası).
 function dokunusUyandir() {
   if (!state.spor?.coach?.ses || !state.spor?.activeSession) return;
   kocSesHazirla();
-  cihazSesiniAc();
   const ctx = ttsCtx;
   if (!ctx) return;
   const soyleBekleyen = () => {
@@ -146,6 +124,7 @@ async function sesVerisiCal(kayit) {
   kocSesHazirla();
   if (!ttsCtx || !(kayit?.b64 || kayit?.parcalar)) return false;
   if (!(await motorUyandi())) {
+    sesGunlugu(`ses motoru kapalı (${ttsCtx?.state || "yok"}), dokunuş bekliyor`, "");
     bekleyenSes = { kayit, ts: Date.now() };
     showToast("🔊 Koçu duymak için ekrana bir kez dokun.", { duration: 5000 });
     return true;
@@ -189,7 +168,6 @@ async function parcalariBirlestir(parcalar) {
 
 function bufferCal(buf) {
   if (!buf) return false;
-  try { window.speechSynthesis?.cancel(); } catch {}
   try { if (aktifKaynak) { aktifKaynak.stop(); aktifKaynak.disconnect(); } } catch {}
   const src = ttsCtx.createBufferSource();
   const gain = ttsCtx.createGain();
@@ -214,28 +192,36 @@ function bufferCal(buf) {
   return true;
 }
 
-function kisaZilCal() {
+// Koç bir cümleyi söyleyemediğinde Ayarlar'daki hata günlüğüne yazılır. Mesaj sabit kalır ki yineleyen tek satırda sayılsın.
+function sesGunlugu(neden, metin) {
+  try { recordAppError("koc-ses", `Koç konuşamadı: ${neden}`, false, { yer: metin }); } catch {}
+}
+
+// Zil koçun kendi ses motorundan çalar; müziğin altında kaybolmasın diye yüksektir ve müziği durdurmaz.
+export async function kisaZilCal(notalar = [523.25, 659.25, 783.99]) {
   try {
     kocSesHazirla();
     if (!ttsCtx) return;
+    if (!(await motorUyandi())) { sesGunlugu("zil çalamadı, ses motoru kapalı", ""); return; }
     const now = ttsCtx.currentTime;
-    [523.25, 659.25].forEach((freq, idx) => {
+    notalar.forEach((freq, idx) => {
       const osc = ttsCtx.createOscillator();
       const gain = ttsCtx.createGain();
+      const t = now + idx * 0.16;
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-      gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.18 * sesYuzde() / 100, now + idx * 0.14 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.13);
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.exponentialRampToValueAtTime(Math.min(1, 0.8 * sesYuzde() / 100), t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
       osc.connect(gain);
       gain.connect(ttsCtx.destination);
-      osc.start(now + idx * 0.14);
-      osc.stop(now + idx * 0.14 + 0.14);
+      osc.start(t);
+      osc.stop(t + 0.32);
     });
   } catch {}
 }
 
-// ---- 2. Hibrit Erkek Koç Sesi (A: Gemini 3.8 TTS Charon -> B: Yalnız Cihaz Erkek Türkçe Cem -> C: kısa zil) ----
+// ---- 2. Hibrit Erkek Koç Sesi (A: kayıtlı ses -> B: Gemini TTS Charon -> C: kayıtlı cümleler ya da zil) ----
 const temizle = (t) => String(t || "").replace(/[^\p{L}\p{N}\s.,!?:'%–-]/gu, "").replace(/\s+/g, " ").trim();
 
 function ttsModelPuan(ad) {
@@ -288,43 +274,12 @@ async function ttsModelleriAl(key) {
   return aktifTtsModel ? [aktifTtsModel, ...liste.filter(m => m !== aktifTtsModel)] : liste;
 }
 
-function erkekSesSec() {
-  const list = window.speechSynthesis?.getVoices?.() || [];
-  const tr = list.filter(v => /^tr\b/i.test(v.lang || ""));
-  const erkekler = tr.filter(v => /\b(cem|emre|ahmet|mehmet|kerem|tolga|murat|male|erkek)\b/i.test(v.name || ""));
-  // Telefonun kadın sesi (Yelda) sporda istenmiyor: erkek ses yoksa konuşulmaz, kısa zil çalar.
-  return erkekler.find(v => /enhanced|premium|siri|geliştirilmiş/i.test(v.name || "")) || erkekler[0] || null;
-}
-
-function cihazlaSoyle(metin) {
-  const v = "speechSynthesis" in window ? erkekSesSec() : null;
-  if (sonTtsHata && !yedekUyariGosterildi) {
-    yedekUyariGosterildi = true;
-    showToast(v ? `🔊 Koç telefonun sesiyle konuşuyor (${sonTtsHata}).` : `🔔 Koçun sesi şu an gelmedi (${sonTtsHata}), zil çalıyorum.`, { duration: 4000 });
-  }
-  if (!v) { kisaZilCal(); return; }
-  // İki ses üst üste binmesin: çalan kayıt susar.
-  try { if (aktifKaynak) aktifKaynak.stop(); } catch {}
-  try {
-    sesOturumAyarla();
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(metin);
-    u.lang = "tr-TR";
-    u.voice = v;
-    u.rate = 0.98;
-    u.pitch = 0.96;
-    u.volume = Math.min(1, sesYuzde() / 100);
-    window.speechSynthesis.speak(u);
-  } catch {}
-}
-
 export function kocSesModu() { return sesModu; }
 
 export function kocSesDur() {
   aktifSesId++;
   bekleyenSes = null;
   try { if (aktifKaynak) { aktifKaynak.stop(); aktifKaynak.disconnect(); aktifKaynak = null; } } catch {}
-  try { window.speechSynthesis?.cancel(); } catch {}
 }
 
 async function geminiTtsAl(metin) {
@@ -428,7 +383,7 @@ export async function kocSesCal(text) {
   if (!kayit) {
     // Geç gelen yapay zekâ sesi belleğe yazılır, aynı cümle sonra onunla söylenir.
     let sure = null;
-    kayit = await Promise.race([geminiTtsAl(metin), new Promise((r) => { sure = setTimeout(() => r(null), erkekSesSec() ? CANLI_BEKLEME_MS : YEDEKSIZ_BEKLEME_MS); })]);
+    kayit = await Promise.race([geminiTtsAl(metin), new Promise((r) => { sure = setTimeout(() => r(null), CANLI_BEKLEME_MS); })]);
     clearTimeout(sure);
     if (id !== aktifSesId) return;
   }
@@ -441,8 +396,20 @@ export async function kocSesCal(text) {
     }
   }
   if (id !== aktifSesId) return;
-  sesModu = "cihaz";
-  cihazlaSoyle(metin);
+  // Telefonun konuşma sesi kullanılmaz: kadın sesiydi ve müziği kesebiliyor. Kayıtlı cümleler çalınır, hiçbiri yoksa zil.
+  sesModu = "zil";
+  const kismi = await hazirSesKismi(metin);
+  if (id !== aktifSesId) return;
+  sesGunlugu(`${sonTtsHata || "yapay zekâ sesi 6 sn içinde gelmedi"}${kismi ? " (kayıtlı kısmı çalındı)" : " (zil çaldı)"}`, metin);
+  if (!yedekUyariGosterildi) {
+    yedekUyariGosterildi = true;
+    showToast("🔔 Koçun sesi şu an gelmedi, nedeni hata günlüğünde.", { duration: 4000 });
+  }
+  if (kismi) {
+    try { if (await sesVerisiCal(kismi)) return; } catch {}
+    if (id !== aktifSesId) return;
+  }
+  await kisaZilCal();
 }
 
 // ---- 3. Müzik Dostu Arka Plan (Apple Music'i durdurmaz; kilit ekranı gerçek Web Push ile gelir) ----

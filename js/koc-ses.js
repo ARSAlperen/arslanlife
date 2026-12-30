@@ -30,7 +30,17 @@ export function sesKapla(metin, kayitlar) {
 }
 
 export async function hazirSesBul(metin) {
-  const dosyalar = sesKapla(metin, await liste());
+  return indir(sesKapla(metin, await liste()));
+}
+
+// Canlı ses gelmediğinde susmak yerine: kaydı olan tam cümleler çalınır, olmayanlar atlanır.
+export async function hazirSesKismi(metin) {
+  const kayitlar = await liste();
+  const l = String(metin || "").split(/(?<=[.!?])\s+/).flatMap((c) => sesKapla(c, kayitlar) || []);
+  return indir(l.length ? l : null);
+}
+
+async function indir(dosyalar) {
   if (!dosyalar) return null;
   try {
     const veriler = await Promise.all(dosyalar.map(async (d) => {
