@@ -91,6 +91,9 @@ const ev = m.kur([bas, "game:c-1,Deneme Araci,standout-vehicles,Standout,Cars an
 const van = ev.find(p => p.k === "uh:10"), sir = ev.find(p => p.k === "uh:12");
 ok(van && /Kilitli\. Alarmlı\./.test(van.not) && !ev.some(p => p.k === "uh:11"), "ikinci kaynaktan araç gelir, aynı yerdeki tekrar gelmez");
 ok(sir && /^Sürpriz \d+$/.test(sir.ad) && sir.goz.ad === "Gizli Sey" && !/7304/.test(sir.goz.not), "ikinci kaynağın sürprizi adı saklı ve kodsuz gelir");
+// Yalnız il adı yazan nokta komşu ilçenin içinde delik açmaz
+const dl = m.kur([bas, "game:a,A,safes,Safes,Crime,0,0,,\"Capri, Capri\",,", "game:b,B,safes,Safes,Crime,200,0,,Mariana County,,", "game:c,C,safes,Safes,Crime,400,0,,\"Capri, Capri\",,"].join("\n"), m.PAKET.gta6);
+ok(dl.nokta.every(p => dl.ilceler[p.d].ad === "Capri"), "il adlı nokta içinde durduğu ilçeye yazılır");
 // Kendi iğnelerin ve kaçırılabilirler
 ok(sv.nokta.some(p => p.t.id === "unique-weapons" && p.kacar) && sv.nokta.some(p => p.t.id === "clothing-pickups"), "bedava silah ve kıyafetler eklenir, kaçırılabilirler işaretli");
 const once = sv.nokta.length, ig = m.igneEkle(sv, 10, 20);

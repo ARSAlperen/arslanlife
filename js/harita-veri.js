@@ -1,11 +1,11 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { sirEkle } from "./harita-sir.js?v=9.78.3";
-import { EK, ekSatirlar, buyukBankaKonumlari } from "./harita-ek.js?v=9.78.3";
-import { BAG } from "./harita-bag.js?v=9.78.3";
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.78.3";
-import { kaydet } from "./ps-veri.js?v=9.78.3";
+import { sirEkle } from "./harita-sir.js?v=9.78.4";
+import { EK, ekSatirlar, buyukBankaKonumlari } from "./harita-ek.js?v=9.78.4";
+import { BAG } from "./harita-bag.js?v=9.78.4";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.78.4";
+import { kaydet } from "./ps-veri.js?v=9.78.4";
 
 export const PAKET = {
   gta6: {
@@ -70,15 +70,20 @@ function bolgeBul(satirlar) {
   for (const x of satirlar) { const d = ilceOku(x); if (d && d[0] !== d[1]) m.set(d[0], d[1]); }
   return ([ad, bolge]) => [ad, ad === bolge ? m.get(ad) || bolge : bolge];
 }
+// Yalnız il adı yazan nokta ("Mariana County") kendi başına ilçe sayılmaz: komşu ilçenin içinde delik açmasın.
+const ilMi = (d) => / County$/.test(d[0]);
 // Adı yazan her noktadan dışa doğru yayılarak her hücreye en yakın ilçe verilir (en çok 640 m).
+// Önce adlı ilçeler yayılır, il adlı noktalar yalnız boş kalan yeri alır.
 function yay(satirlar, yari, ilceNo) {
   const n = Math.ceil(2 * yari / HUCRE), g = new Int16Array(n * n).fill(-1);
-  let sira = [];
-  for (const x of satirlar) { const d = ilceOku(x); if (!d) continue; const i = Math.floor((yari - x.y) / HUCRE) * n + Math.floor((+x.x + yari) / HUCRE); if (g[i] < 0) { g[i] = ilceNo(d); sira.push(i); } }
-  for (let adim = 0; adim < 10 && sira.length; adim++) {
-    const yeni = [];
-    for (const i of sira) for (const j of [i - 1, i + 1, i - n, i + n]) if (j >= 0 && j < n * n && g[j] < 0) { g[j] = g[i]; yeni.push(j); }
-    sira = yeni;
+  for (const il of [false, true]) {
+    let sira = [];
+    for (const x of satirlar) { const d = ilceOku(x); if (!d || ilMi(d) !== il) continue; const i = Math.floor((yari - x.y) / HUCRE) * n + Math.floor((+x.x + yari) / HUCRE); if (g[i] < 0) { g[i] = ilceNo(d); sira.push(i); } }
+    for (let adim = 0; adim < 10 && sira.length; adim++) {
+      const yeni = [];
+      for (const i of sira) for (const j of [i - 1, i + 1, i - n, i + n]) if (j >= 0 && j < n * n && g[j] < 0) { g[j] = g[i]; yeni.push(j); }
+      sira = yeni;
+    }
   }
   return { n, g, h: HUCRE };
 }
@@ -129,7 +134,7 @@ export function kur(metin, paket, sir, ek) {
     let t = turler.get(x.category);
     if (!t) { const [ad, im] = TURAD[x.category] || [x.categoryName, x.group === "Collectible cards" ? "🃏" : "📍"]; t = { id: x.category, ad, im, sinif: g[0], renk: g[1], kart: x.group === "Collectible cards", en: x.categoryName }; turler.set(x.category, t); }
     const not = x.category === "random-events" ? "Olası yer: olay her gidişte çıkmaz." : x.note === "Approximate position" ? "Konum yaklaşık." : x.note || "";
-    nokta.push({ k: x.key.replace(/^game:/, ""), x: X, y: Y, t, ad: x.name, not, foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.photoUrl || "") ? x.photoUrl : "", d: d ? ilceNo(d) : hucre >= 0 ? hucre : enYakin(X, Y), p: null, kacar: x.kacar || "", sakli: !!x.sakli, goz: x.goz ? { ...x.goz, foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.goz.foto) ? x.goz.foto : "" } : null });
+    nokta.push({ k: x.key.replace(/^game:/, ""), x: X, y: Y, t, ad: x.name, not, foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.photoUrl || "") ? x.photoUrl : "", d: d && !(ilMi(d) && hucre >= 0) ? ilceNo(d) : hucre >= 0 ? hucre : enYakin(X, Y), p: null, kacar: x.kacar || "", sakli: !!x.sakli, goz: x.goz ? { ...x.goz, foto: /^https:\/\/gta6help\.com\/images\/[\w./-]+$/.test(x.goz.foto) ? x.goz.foto : "" } : null });
   }
   return { paket, nokta, ilceler, izgara, turler: [...turler.values()].sort((a, b) => a.sinif.localeCompare(b.sinif) || Number(a.kart) - Number(b.kart) || a.ad.localeCompare(b.ad, "tr")) };
 }
