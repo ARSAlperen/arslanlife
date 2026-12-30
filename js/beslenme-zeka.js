@@ -5,11 +5,11 @@
 // - Mevcut barkod ekranında "Karşılaştır" butonu ile 2 ürün yan yana kıyaslama
 // - Mevcut su barında dinamik hedef + yalnızca gerideysen sessizce uyaran "Hadi su iç" bildirimi
 // - Mevcut günlük özet satırında tek hap: haftalık kalori bankası & aç/kapa 16:8 oruç
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.78.2";
-import { pushPersonalToCloud } from "./firebase.js?v=9.78.2";
-import { showToast, haptic } from "./ui.js?v=9.78.2";
-import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.78.2";
-import { DISARI_OGUNLER } from "./disari-ogun.js?v=9.78.2";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.78.3";
+import { pushPersonalToCloud } from "./firebase.js?v=9.78.3";
+import { showToast, haptic } from "./ui.js?v=9.78.3";
+import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.78.3";
+import { DISARI_OGUNLER } from "./disari-ogun.js?v=9.78.3";
 
 let _kanca = { ogunEkle: () => {}, addWater: () => {}, render: () => {}, gunHedefi: () => ({ kcal: 2100 }) };
 let _disariReddedilen = "";
@@ -86,7 +86,7 @@ export function bzSuBildirimToggle() {
   a.suBildirim = !a.suBildirim;
   saveLocal();
   pushPersonalToCloud();
-  if (!a.suBildirim) gecHaberSil("su", "hatirlat-1");
+  if (!a.suBildirim) gecHaberSil("su", ["hatirlat-1", "hatirlat-2", "hatirlat-3"]);
   haptic("light");
   showToast(a.suBildirim ? "💧 Akıllı su uyarısı açık — sadece geride kalırsan haber verir." : "💧 Su bildirimi kapatıldı.");
   _kanca.render();

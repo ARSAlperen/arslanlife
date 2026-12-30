@@ -1,13 +1,13 @@
 // Uygulama taraması: tek dokunuşla bütün ekranları, sekmeleri ve panelleri çizer, düğmelerin işlevlerini ve bağlı servisleri yoklar.
 // Hiçbir düğmeye basmaz. Tarama boyunca yapay zekâ, arama, bildirim ve cihaz istekleri dışarı çıkmaz; çizimin değiştirdiği kayıt geri alınır.
-import { state, saveLocal, escapeHtml, kopyaAnahtarlari } from "./state.js?v=9.78.2";
-import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=9.78.2";
-import { extractJsonObject } from "./gemini.js?v=9.78.2";
-import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=9.78.2";
-import { EK_KUTU, EK_PANEL } from "./panel.js?v=9.78.2";
-import { evPanelleri } from "./anaekran.js?v=9.78.2";
-import { ISLER } from "./jarvis-is.js?v=9.78.2";
-import { showToast } from "./ui.js?v=9.78.2";
+import { state, saveLocal, escapeHtml, kopyaAnahtarlari } from "./state.js?v=9.78.3";
+import { parseFirebaseConfig, estimateCloudDocSizes, pushPersonalToCloud, pushSharedToCloud, radarOku } from "./firebase.js?v=9.78.3";
+import { extractJsonObject } from "./gemini.js?v=9.78.3";
+import { hataPaneli, recordAppError, renderErrorLogModal, taramaHatasiKapat } from "./diagnostics.js?v=9.78.3";
+import { EK_KUTU, EK_PANEL } from "./panel.js?v=9.78.3";
+import { evPanelleri } from "./anaekran.js?v=9.78.3";
+import { ISLER } from "./jarvis-is.js?v=9.78.3";
+import { showToast } from "./ui.js?v=9.78.3";
 
 const EKRAN = { home: "Ana ekran", jarvis: "JARVIS", spor: "Spor", beslenme: "Beslenme", vucut: "Vücut", akis: "Akış", film: "Film", mekan: "Mekân", liste: "Görevler", muzik: "Müzik", seyahat: "Seyahat", akilliev: "Akıllı ev", ev: "Ev", etkinlik: "Gişe", takvim: "Takvim", ikimiz: "İkimiz", hepsi: "Hepsi", kitap: "Kitap", hava: "Hava", ps5: "PS5" };
 // Yalnız ekran içinde gezdiren sekme düğmeleri; başka hiçbir düğme çalıştırılmaz.
@@ -147,6 +147,7 @@ export async function uygulamaTara() {
     return b ? `Ekranda "${b}" yazıyor` : k.innerHTML.trim().length < 40 ? "Boş geldi" : "";
   };
   try {
+    await araclar.hazirla?.().catch(() => {}); // Akış sonradan inen dosyada; inmeden bakılırsa boş görünür
     const ekranlar = Object.keys(EKRAN).filter(k => document.getElementById(`view-${k}`) && (k !== "ps5" || araclar.ps5()));
     for (const [i, k] of ekranlar.entries()) {
       goster(`${EKRAN[k]} açılıyor`, 2 + Math.round(48 * i / ekranlar.length));

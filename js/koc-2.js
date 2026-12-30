@@ -1,17 +1,17 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.78.2";
-import { pushPersonalToCloud } from "./firebase.js?v=9.78.2";
-import { callGemini } from "./gemini.js?v=9.78.2";
-import { kotaSay } from "./kota.js?v=9.78.2";
-import { showToast } from "./ui.js?v=9.78.2";
-import { hazirSesBul, hazirSesKismi } from "./koc-ses.js?v=9.78.2";
-import { anlatimDugme } from "./anlatim.js?v=9.78.2";
-import { recordAppError } from "./diagnostics.js?v=9.78.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.78.3";
+import { pushPersonalToCloud } from "./firebase.js?v=9.78.3";
+import { callGemini } from "./gemini.js?v=9.78.3";
+import { kotaSay } from "./kota.js?v=9.78.3";
+import { showToast } from "./ui.js?v=9.78.3";
+import { hazirSesBul, hazirSesKismi } from "./koc-ses.js?v=9.78.3";
+import { anlatimDugme } from "./anlatim.js?v=9.78.3";
+import { recordAppError } from "./diagnostics.js?v=9.78.3";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.78.2";
-import { getDayNutrition } from "./beslenme.js?v=9.78.2";
+} from "./antrenor.js?v=9.78.3";
+import { getDayNutrition } from "./beslenme.js?v=9.78.3";
 
 const TTS_VARSAYILAN = [
   "gemini-3.8-flash-lite-tts",
@@ -223,7 +223,7 @@ export async function kisaZilCal(notalar = [523.25, 659.25, 783.99]) {
 }
 
 // ---- 2. Hibrit Erkek Koç Sesi (A: kayıtlı ses -> B: Gemini TTS Charon -> C: kayıtlı cümleler ya da zil) ----
-const temizle = (t) => String(t || "").replace(/[^\p{L}\p{N}\s.,!?:'%–-]/gu, "").replace(/\s+/g, " ").trim();
+const temizle = (t) => String(t || "").replace(/\//g, " ").replace(/[^\p{L}\p{N}\s.,!?:'%–-]/gu, "").replace(/\s+/g, " ").trim();
 
 function ttsModelPuan(ad) {
   const s = String(ad || "").toLowerCase();
