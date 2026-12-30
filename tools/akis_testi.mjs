@@ -115,6 +115,11 @@ assert.equal(eg.filter(c => c.category === "bilim").length, 5);
 assert.deepEqual(eg.map(c => c.id), [...eg.map(c => c.id)].sort((x, y) => x - y));
 assert.equal(enGerekli(hl.slice(0, 3), c => c.p).length, 3);
 
+// Başlıktaki sayı karttaki listeden büyükse düğme söyler
+const { listedeki } = await import("../js/akis-sira.js");
+assert.equal(listedeki({ title: "2027'de İzlenecek 30 Film: Godzilla" }, 12), " (listede 30 var)");
+assert.equal(listedeki({ title: "2027'de 12 film vizyonda" }, 12), "");
+
 // Gazete satırı hareketi: sola sakla, sağa okundu; dikey kaydırma sayılmaz
 const { yatayHareket } = await import("../js/akis-hareket.js");
 assert.deepEqual([yatayHareket(-100, 5), yatayHareket(100, -10), yatayHareket(60, 0), yatayHareket(100, 90)], ["sakla", "okundu", "", ""]);

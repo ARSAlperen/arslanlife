@@ -1,35 +1,35 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.71.0";
-import { azKancaKur, azUcusPaketOku } from "./akis-zeka.js?v=9.71.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.71.0";
-import { formDoldur } from "./etkinlik.js?v=9.71.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.71.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=9.71.0";
-import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.71.0";
-import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.71.0";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.71.0";
-import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, yazimSozu, YAN_IPUCU } from "./akis-ilk.js?v=9.71.0";
-import { atlaBagla, atlaKapat } from "./akis-atla.js?v=9.71.0";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, arsivListesi, KONULAR, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.71.0";
-export { akisDurdur } from "./akis-cubuk.js?v=9.71.0";
-import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.71.0";
-import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.71.0";
-import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.71.0";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.71.0";
-import { videoCiz, videoHook, videoLinki, videoSil, videolarim } from "./akis-video.js?v=9.71.0";
-import { kapiAcik, izlenenVideo, kapiAl } from "./jarvis-kapi.js?v=9.71.0";
-import { sunucu } from "./bildirim.js?v=9.71.0";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.71.0";
-import { ekHook, akisKapakYap, kapakKarti, isOner, isOneriCiz } from "./akis-ek.js?v=9.71.0";
-import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.71.0";
-import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.71.0";
-import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.71.0";
-import { bosDurum, gelisYaz, oturumBak, yeniMi, sirayiSurdur, zamanSirasi, oneAlinacak, baskiKimligi, baskiSec, ilgiliBul, enGerekli } from "./akis-sira.js?v=9.71.0";
-import { gazeteHtml, dosyaHtml } from "./akis-gazete.js?v=9.71.0";
-import { hareketBagla } from "./akis-hareket.js?v=9.71.0";
-import { sozCoz, kuralSozu, gizliMi, kuralPuani, geziHaberleri, yaklasanGezi, ankaraHaberleri, cikisRadari, tarihBul, haftalikSoru } from "./akis-kural.js?v=9.71.0";
-import { onemi } from "./akis-ilgi.js?v=9.71.0";
-import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.71.0";
-import { kartKonuMu } from "./suzgec.js?v=9.71.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.72.0";
+import { azKancaKur, azUcusPaketOku } from "./akis-zeka.js?v=9.72.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.72.0";
+import { formDoldur } from "./etkinlik.js?v=9.72.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.72.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=9.72.0";
+import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.72.0";
+import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.72.0";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.72.0";
+import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, yazimSozu, YAN_IPUCU } from "./akis-ilk.js?v=9.72.0";
+import { atlaBagla, atlaKapat } from "./akis-atla.js?v=9.72.0";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, arsivListesi, KONULAR, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.72.0";
+export { akisDurdur } from "./akis-cubuk.js?v=9.72.0";
+import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.72.0";
+import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.72.0";
+import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.72.0";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.72.0";
+import { videoCiz, videoHook, videoLinki, videoSil, videolarim } from "./akis-video.js?v=9.72.0";
+import { kapiAcik, izlenenVideo, kapiAl } from "./jarvis-kapi.js?v=9.72.0";
+import { sunucu } from "./bildirim.js?v=9.72.0";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.72.0";
+import { ekHook, akisKapakYap, kapakKarti, isOner, isOneriCiz } from "./akis-ek.js?v=9.72.0";
+import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.72.0";
+import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.72.0";
+import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.72.0";
+import { bosDurum, gelisYaz, oturumBak, yeniMi, sirayiSurdur, zamanSirasi, oneAlinacak, baskiKimligi, baskiSec, ilgiliBul, enGerekli } from "./akis-sira.js?v=9.72.0";
+import { gazeteHtml, dosyaHtml } from "./akis-gazete.js?v=9.72.0";
+import { hareketBagla } from "./akis-hareket.js?v=9.72.0";
+import { sozCoz, kuralSozu, gizliMi, kuralPuani, geziHaberleri, yaklasanGezi, ankaraHaberleri, cikisRadari, tarihBul, haftalikSoru } from "./akis-kural.js?v=9.72.0";
+import { onemi } from "./akis-ilgi.js?v=9.72.0";
+import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.72.0";
+import { kartKonuMu } from "./suzgec.js?v=9.72.0";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -2291,7 +2291,7 @@ export function renderAkis() {
   const resumeId = currentVisibleCardId || a.lastCardId || "", merkez = Math.max(0, cards.findIndex(c => c.id === resumeId));
   const cubuklu = inSavedView || ["gazete", "dosya", "ilk", "dergi", "benim"].includes(gorunum); // sayıyı okuma, sohbet ve muhabir tam ekrandır
   root.innerHTML = `<div id="akisShell" class="ak-kabuk${gece ? " gece" : ""}${ilk ? " sekmeli" : ""}" style="--yazi:${yaziBoyu()};--ak-koyu:${(0.5 + getAkisPanelOpacity() / 170).toFixed(2)}">
-    ${cubuklu ? '<div class="ak-alan">' : ""}${inSavedView ? saklananHtml(a) : gorunum === "benim" ? benimHtml(a) : gorunum === "gazete" ? gazeteCiz() : gorunum === "dosya" ? dosyaCiz() : ilk ? ilkCiz({ a, cards, gece, cats: AKIS_CATS, meta: CAT_META, activeFilter, activeCustomTopic, last6hOnly, feedNotu: feedNotu(), ceviriBekleyen: dil() === "en" ? 0 : remoteFeedCards.filter(c => c.isNews !== false && !okunurMu(c)).length, bekle: feedLoading && !remoteFeedCards.length, aiGenBusy, aiVar: Boolean(state.config.geminiKey), sozluk: decorateWithGlossary, gecmisDurum, konuEski, haberKalan: activeFilter === "haberler" && !activeCustomTopic ? haberKalan : 0, geceBekleyen: activeFilter === "ozel" ? geceBekleyen : 0, sure: activeFilter === "ozel" && !activeCustomTopic ? sure : null, merkez, pay: pay && { ...pay, ogrendi: ogrenmeSozu() }, sayac: sayacYaz(merkez, cards.length), yeniler: new Set(cards.filter(yeniHaber).map(c => c.id)), yeniSayi: cards.filter(c => yeniHaber(c) && !a.seenIds.includes(c.id)).length, guncel: [activeCustomTopic || (activeFilter === "ozel" ? "Sana özel" : activeFilter === "haberler" ? "Haber" : (konuSekmesi(activeFilter)?.label || AKIS_CATS.find(f => f.id === activeFilter)?.label || "").replace(/^[^\p{L}]+/u, "")), feedZamani ? yazimSozu(feedZamani).replace(/^bugün /, "") : ""].filter(Boolean).join(" · ") }) : sinema ? sinemaHtml(a, cards, gece) : ciz()}${cubuklu ? `</div>${cubukHtml()}` : ""}
+    ${cubuklu ? '<div class="ak-alan">' : ""}${inSavedView ? saklananHtml(a) : gorunum === "benim" ? benimHtml(a) : gorunum === "gazete" ? gazeteCiz() : gorunum === "dosya" ? dosyaCiz() : ilk ? ilkCiz({ a, cards, gece, cats: AKIS_CATS, meta: CAT_META, activeFilter, activeCustomTopic, last6hOnly, feedNotu: feedNotu(), ceviriBekleyen: dil() === "en" ? 0 : remoteFeedCards.filter(c => c.isNews !== false && !okunurMu(c)).length, bekle: feedLoading && !remoteFeedCards.length, aiGenBusy, aiVar: Boolean(state.config.geminiKey), sozluk: decorateWithGlossary, gecmisDurum, konuEski, haberKalan: activeFilter === "haberler" && !activeCustomTopic ? haberKalan : 0, geceBekleyen: activeFilter === "ozel" ? geceBekleyen : 0, sure: activeFilter === "ozel" && !activeCustomTopic ? sure : null, merkez, pay: pay && { ...pay, ogrendi: ogrenmeSozu() }, sayac: sayacYaz(merkez, cards.length), yeniler: new Set(cards.filter(yeniHaber).map(c => c.id)), yeniSayi: cards.filter(c => yeniHaber(c) && !a.seenIds.includes(c.id)).length, guncel: [activeCustomTopic, feedZamani ? `güncellendi ${yazimSozu(feedZamani).replace(/^bugün /, "")}` : ""].filter(Boolean).join(" · ") }) : sinema ? sinemaHtml(a, cards, gece) : ciz()}${cubuklu ? `</div>${cubukHtml()}` : ""}
     <div id="akisModeOverlay"></div><div id="akisDetailOverlay"></div><div id="akisTopicOverlay"></div><div id="akisAuxOverlay"></div>
   </div>`;
   if (akisAcik() && feedLoadedOnce && (ilk || gorunum === "gazete")) { const d = gelisDurumu(); d.son = d.etkin = Date.now(); gelisSakla(); }

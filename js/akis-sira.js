@@ -103,3 +103,9 @@ export function enGerekli(liste, puan, sinir = 50, surpriz = 5) {
   }
   return liste.filter(c => secilen.has(c));
 }
+
+// Başlık 30 film diyorsa ve kartta 12'si varsa düğme bunu söyler.
+export function listedeki(c, n) {
+  const m = Number(String(c.title || "").match(/(?:^|\s)(\d{2,3})\s+(?:\p{L}+\s+)?(?:film|dizi|oyun|yapım)/iu)?.[1]);
+  return m > n && n > 1 ? ` (listede ${m} var)` : "";
+}

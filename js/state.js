@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.71.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.71.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.72.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.72.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.71.0 (30 Ara 17:30 — Akış: Haber sekmesinde en gerekli 50 haber)";
+export const APP_VERSION = "9.72.0 (30 Ara 17:32 — Akış: tek sıra üst bölüm, Film etiketi, listedeki film sayısı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
