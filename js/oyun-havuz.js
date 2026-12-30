@@ -74,17 +74,14 @@ Kendi filminin yönetmeni|Kendi filminin başrolü`.split("\n").map(s => s.split
 // Sonradan eklenen Telepati soruları (30 Aralık 2026): önce bunlar sorulur.
 export const TELEPATI_YENI = `Sabah duşu|Akşam duşu
 Tatlıyla bitirmek|Çorbayla başlamak
-Lahmacun|Pide
 Sucuklu yumurta|Ballı kaymak
 Ayran|Şalgam
 Türk kahvesi|Filtre kahve
 Limonata|Buzlu çay
 Acılı|Acısız
 Sütlaç|Künefe
-Çiğ köfte|Midye dolma
 Ev yemeği|Dışarıdan sipariş
 Yemeği sen yap|Sofrayı sen kur
-Patates kızartması|Fırında patates
 Karpuz|Kavun
 Sushi|Burger
 Makarna|Pilav
@@ -95,7 +92,6 @@ Kestane|Mısır
 Tuzlu atıştırmalık|Tatlı atıştırmalık
 Pazara gitmek|Markete gitmek
 Kapadokya|Kaş
-Karadeniz yaylası|Ege koyu
 Paris|Prag
 New York|Tokyo
 İzlanda|Maldivler
@@ -120,7 +116,6 @@ Kar topu savaşı|Su savaşı
 Yağmurda yürümek|Camdan yağmur izlemek
 Dizi maratonu|Oyun gecesi
 Tavla|Okey
-Kart oyunu|Kutu oyunu
 Yapboz|Lego
 Karaoke|Dans
 Konser|Tiyatro
@@ -140,8 +135,6 @@ Fotoğraf çekmek|Video çekmek
 Roman|Çizgi roman
 Podcast|Müzik
 Online alışveriş|Mağazada denemek
-Işınlanmak|Zamanı durdurmak
-Akıl okumak|Geleceği görmek
 Hayvanlarla konuşmak|Bitkileri konuşturmak
 Hiç uyumadan dinç olmak|Hiç yemeden tok olmak
 Çok zengin olmak|Çok ünlü olmak
@@ -170,7 +163,6 @@ Teras|Kış bahçesi
 Müstakil ev|Yüksek kattan manzara
 Saksıda çiçek|Mutfakta baharat
 Erken gitmek|Tam vaktinde varmak
-Liste yapmak|Akışına bırakmak
 Hemen konuşmak|Biraz bekleyip konuşmak
 Sürpriz hediye|İstenen hediye
 El yazısı not|Uzun sesli mesaj
