@@ -1,10 +1,10 @@
 // Akış'ın ekranları: dergi kapağı ve sohbet. Kaydırmalı okuma (sinema) akis.js içindedir.
-import { state, escapeHtml as e, profileDisplayName, partnerProfileId } from "./state.js?v=9.65.1";
-import { showToast } from "./ui.js?v=9.65.1";
-import { kedi } from "./ev-cizim.js?v=9.65.1";
-import { ekUst, ekOrta, ekKapilar, EK_EKRAN } from "./akis-ek.js?v=9.65.1";
-import { oructaKart } from "./akis-ilgi.js?v=9.65.1";
-import * as S from "./akis-sayi.js?v=9.65.1";
+import { state, escapeHtml as e, profileDisplayName, partnerProfileId } from "./state.js?v=9.67.0";
+import { showToast } from "./ui.js?v=9.67.0";
+import { kedi } from "./ev-cizim.js?v=9.67.0";
+import { ekUst, ekOrta, ekKapilar, EK_EKRAN } from "./akis-ek.js?v=9.67.0";
+import { oructaKart } from "./akis-ilgi.js?v=9.67.0";
+import * as S from "./akis-sayi.js?v=9.67.0";
 
 // akis.js doldurur: kart(id), liste(), tat(kart, puan), gordum(id), sakla(id), sakliMi(id), paylas(id), detay(id), konu(metin), git(ekran), ciz(), eslesen()
 let api = {};
@@ -44,11 +44,11 @@ export const akisSayiDinle = () => dinle([`${S.sayiAdi(S.sayiOku()?.id)}.`, ...s
 // ---- dergi kapağı ----
 export function dergiCiz() {
   const s = S.sayiOku(), l = sayi(), bekle = S.hazirlaniyorMu();
-  if (!l.length) return `<div class="ak-dergi"><div class="ak-secim"><button onclick="akisGit('gazete')">Gazete</button><button onclick="akisSec('ilk')">Akış</button><button class="acik">Dergi</button></div><header class="ak-bas"><button class="ak-geri" onclick="goBack()" aria-label="Geri">‹</button><h1>${S.sayiAdi()}</h1></header><p class="ak-bos">${navigator.onLine ? "Haberler geliyor." : "İnternet yok. Bağlanınca sayı hazırlanır."}</p><button class="ak-satirdugme" onclick="loadAkisFeed(true)">Yeniden dene</button></div>`;
+  if (!l.length) return `<div class="ak-dergi"><header class="ak-bas"><button class="ak-geri" onclick="goBack()" aria-label="Geri">‹</button><h1>${S.sayiAdi()}</h1></header><p class="ak-bos">${navigator.onLine ? "Haberler geliyor." : "İnternet yok. Bağlanınca sayı hazırlanır."}</p><button class="ak-satirdugme" onclick="loadAkisFeed(true)">Yeniden dene</button></div>`;
   const [k, ...tum] = l, kalan = tum.filter(c => c.id !== s.tuhaf?.kart.id), sf = S.sofra(), b = S.balon(api.liste()), bk = b && S.kartHazirla(b.kart), gelen = api.eslesen(), dv = S.devamlar();
   const n = 1 + kalan.length + (s.tuhaf ? 1 : 0);
   return `<div class="ak-dergi" id="akKaydir">
-    <div class="ak-secim"><button onclick="akisGit('gazete')">Gazete</button><button onclick="akisSec('ilk')">Akış</button><button class="acik">Dergi</button></div><header class="ak-bas"><button class="ak-geri" onclick="goBack()" aria-label="Geri">‹</button><h1>${S.sayiAdi(s.id)}</h1><p>${gunSozu(`${s.id.slice(0, 10)}T12:00:00`)}<br>${n} yazı, ${S.sayiDakika()} dakika</p></header>
+    <header class="ak-bas"><button class="ak-geri" onclick="goBack()" aria-label="Geri">‹</button><h1>${S.sayiAdi(s.id)}</h1><p>${gunSozu(`${s.id.slice(0, 10)}T12:00:00`)}<br>${n} yazı, ${S.sayiDakika()} dakika</p></header>
     ${bekle && !s.ai ? `<p class="ak-durum">JARVIS bu sayıyı düzenliyor, birazdan tazelenecek.</p>` : ""}
     ${gelen.map(c => `<button class="ak-gelen" onclick="akisOku('${c.id}')"><b>${e(c._sharedMeta.fromName)}${c._sharedMeta.note ? `: “${e(c._sharedMeta.note)}”` : " sana bunu gönderdi"}</b><span>${e(c.title)}</span></button>`).join("")}
     ${ekUst()}

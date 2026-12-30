@@ -11,7 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Claude | **Akış'ın tek sorumlusu (kalıcı)**. 1-5. paket: tazelik, haber kalitesi, sade ekran, gazete, kurallar ve köşeler (v9.65.0) | `js/akis*.js`, haber betikleri, `feed.yml` | PR açık |
+| Claude | **Akış'ın tek sorumlusu (kalıcı)**. 1-5. paket: tazelik, haber kalitesi, sade ekran, gazete, kurallar ve köşeler; alt çubuk, altı kullanım kolaylığı (v9.67.0) | `js/akis*.js`, haber betikleri, `feed.yml` | PR açık |
 | Claude | Kaldığın ekrana dönme (v9.57.1) | `js/son-yer.js`, `js/app.js`, sekme okuyucular | PR açık |
 | Claude | Harita: sıradan araç noktası (v9.58.1) | `js/harita-sir.js` | PR açık |
 | Claude | Harita: gizli görevler, nadir araçlar, sır açıklamaları (v9.54.0) | `js/harita-sir.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
@@ -26,6 +26,11 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- **v9.67.0 (Claude, Akış):** Kaydır ekranında konu düğmeleri altta. Gazetede bölüm düğmeleri, son bakıştan beri gelenler için kırmızı "yeni" çizgisi, satıra basılı tutunca hızlı menü, sola kaydır sakla / sağa kaydır okundu (`js/akis-hareket.js`), "A A" ile üç yazı boyu. Akış yalnız Claude'undur.
+
+- **v9.66.0 (Claude, Akış):** altta sabit çubuk (Gazete, Kaydır, Benim). Saklananlar, Video izlet, Dergi, Akış'a söyle, kaynaklar ve dil düğmesi "Benim"de; kaydırma üstünde yalnız konu sekmeleri ve arama kaldı.
+
+- **v9.65.2 (Claude, Akış):** paylaşılan uzun videoda odak noktaları başta kalırsa kalan kısım parça parça sorulur (`bildirim/video.js` `eksikParcalar`, gerçek Gemini ile denenmedi). Kaydırmalı ekranda üstteki fotoğraf artık gazeteye döner.
 
 - **v9.65.0 (Claude, Akış 5. paket):** `js/akis-kural.js` (Akış'a söylenen sözler, asla listesi, kaynak seçimi, yolculuk/Ankara/çıkış radarı/haftalık soru), JARVIS `akis_kural` işi, bildirim yalnız 3+ kaynaklı olayda ve 08.00-23.00 arası (`scripts/akis_takip.py`), akşam özeti uygulama bildirimi olarak gider (`scripts/aksam_ozeti.py`, `aksam-ozeti.yml`, 19.23; e-posta yok).
 

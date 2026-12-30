@@ -7,7 +7,7 @@
 // Kayıtlara dokunmaz: uygulamanın bıraktığı özeti okur, işleri sıraya koyar; uygulama açılınca işler asıl yetki kurallarıyla yapılır.
 // Beklemeyenler buradan gider: hatırlatma bildirimi, eşe not, internet araştırması ve "olunca haber ver" nöbeti.
 import { paylasilan, postaTemiz, postaIstem, postaIsler } from "./urun.js";
-import { videoKimligi, videoAdi, videoIstem, videoKarti, kararSozu } from "./video.js";
+import { videoKimligi, videoAdi, videoIstem, videoKarti, kararSozu, eksikParcalar, parcaIstem, parcaEkle, butunIstem } from "./video.js";
 const GUN_MS = 86400000, EN_COK_SOZ = 250, EN_COK_NOBET = 6, EN_COK_VIDEO = 12, KISA_SOHBET = 20 * 60000;
 const REFERER = "https://arsalperen.github.io/arslanlife/";
 const MODELLER = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"];
@@ -125,7 +125,17 @@ export async function videoEkle(k, kisi, id, uygulamadan = false) {
 const VIDEO_KESIK = 90 * 60; // çok uzun video tek istekte sığmaz: son denemelerde ilk 90 dakikası izlenir
 async function videoBak(k, v, b) {
   const bilgi = oku(b.metin, {}), kesik = b.hata >= 2 ? VIDEO_KESIK : 0;
-  const p = await gemini(k, v, videoIstem(bilgi, yazi(oku(v.ayar, {}).ilgi, 300)), { sure: 170000, video: { fileData: { fileUri: `https://www.youtube.com/watch?v=${b.ara}` }, videoMetadata: { fps: 0.1, ...(kesik ? { endOffset: `${kesik}s` } : {}) } } });
+  let p = await gemini(k, v, videoIstem(bilgi, yazi(oku(v.ayar, {}).ilgi, 300)), { sure: 170000, video: { fileData: { fileUri: `https://www.youtube.com/watch?v=${b.ara}` }, videoMetadata: { fps: 0.1, ...(kesik ? { endOffset: `${kesik}s` } : {}) } } });
+  // Yazılanlar videonun başında kaldıysa kalanı yirmişer dakikalık parçalarla sorulur; başlık ve özet bütününe göre yeniden yazılır.
+  const basla = Date.now(), parcalar = kesik ? [] : eksikParcalar(p);
+  for (const [bas, son] of parcalar) {
+    if (Date.now() - basla > 8 * 60000) break;
+    try {
+      const ek = await gemini(k, v, parcaIstem([bas, son]), { sure: 100000, video: { fileData: { fileUri: `https://www.youtube.com/watch?v=${b.ara}` }, videoMetadata: { fps: 0.1, startOffset: `${bas}s`, endOffset: `${son}s` } } });
+      p = parcaEkle(p, [bas, son], ek);
+    } catch (e) { console.warn("video parçası:", e?.message); }
+  }
+  if (parcalar.length) try { const o = await gemini(k, v, butunIstem(p), { sure: 30000 }); if (o?.title && o?.summary) p = { ...p, title: o.title, summary: o.summary }; } catch (e) { console.warn("video özeti:", e?.message); }
   const kart = videoKarti(b.ara, bilgi, p, { kesik });
   if (!kart) throw new Error("video okunamadı");
   say(k, "videosn", kart.izle.sure || 1800);

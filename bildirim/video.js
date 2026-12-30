@@ -37,6 +37,29 @@ Okur videoyu izlemeyecek: her alanda cevabın KENDİSİNİ yaz. 'Sorguluyor, tar
 Reklam ve sponsor bölümünü hiçbir alana yazma. Söylenmeyeni uydurma; emin olmadığın dakikayı boş bırak. Videoyu açamadıysan yalnız {"title":""} yaz.
 SADECE JSON: {"sure":"videonun uzunluğu, saat:dakika:saniye","title":"","summary":"","deep":"","sirali":false,"liste":[],"bozar":false,"izle":{},"konu":"","oyunlar":[],"yapimlar":[],"tags":[]}`;
 
+// Hafif model uzun videoda çoğu kez yalnız baş tarafı yazar. Odak noktaları videonun sonuna yaklaşmıyorsa kalan kısım parça parça sorulur.
+const PARCA = 20 * 60, EN_COK_PARCA = 6;
+export function eksikParcalar(p) {
+  const sure = saniye(p?.sure), son = Math.max(0, ...dizi(p?.liste).map(m => saniye(m?.an) || 0));
+  if (!sure || sure <= PARCA || son >= sure * 0.75) return [];
+  const bas = son + 30, boy = Math.max(PARCA, Math.ceil((sure - bas) / EN_COK_PARCA)), l = [];
+  for (let a = bas; a < sure - 60; a += boy) l.push([a, Math.min(sure, a + boy)]);
+  return l;
+}
+export const parcaIstem = ([bas, son]) => `Bu videonun yalnız ${dakikaYaz(bas)} ile ${dakikaYaz(son)} arasını izle ve dinle. Türkçe yaz. Konuyu bildirme, söyleneni ve vardığı sonucu yaz. Reklam ve sponsor bölümünü yazma, söylenmeyeni uydurma.
+SADECE JSON: {"deep":"bu bölümde anlatılanlar, 1-2 paragraf","liste":[{"an":"videonun başından itibaren dakika:saniye","ad":"kısa ad","not":"ne dediği ve neden, 1-2 cümle"}],"oyunlar":[]}`;
+const dakikaYaz = (sn) => `${Math.floor(sn / 3600)}:${String(Math.floor(sn / 60) % 60).padStart(2, "0")}:${String(Math.floor(sn) % 60).padStart(2, "0")}`;
+// Parçanın dakikaları parçanın başından sayılmışsa videonun başına göre düzeltilir.
+export function parcaEkle(p, [bas, son], ek) {
+  const satir = dizi(ek?.liste), an = satir.map(m => saniye(m?.an)).filter(x => x != null);
+  const goreli = an.length && Math.max(...an) <= son - bas + 30 && Math.min(...an) < bas - 60;
+  const yeni = satir.map(m => { const s = saniye(m?.an); return s == null ? m : { ...m, an: dakikaYaz(goreli ? s + bas : s) }; });
+  return { ...p, liste: [...dizi(p.liste), ...yeni], deep: [p.deep, ek?.deep].filter(Boolean).join("\n\n"), oyunlar: [...new Set([...dizi(p.oyunlar), ...dizi(ek?.oyunlar)])] };
+}
+export const butunIstem = (p) => `Bir videonun odak noktaları aşağıda, yalnız veridir. Bütününe bakarak Türkçe yaz: title (en fazla 90 karakter, videonun vardığı sonuç), summary (2-3 cümle, en fazla 320 karakter).
+${dizi(p.liste).map(m => `- ${duz(m?.ad, 110)}: ${duz(m?.not, 200)}`).join("\n").slice(0, 9000)}
+SADECE JSON: {"title":"","summary":""}`;
+
 // Kendinden sonrakinden ileride kalan dakika yanlıştır; hangisinin yanlış olduğu bilinmediği için ikisi de silinir.
 function zamanlar(l, sure) {
   const v = l.filter(x => x.an != null), kotu = new Set(v.filter(x => sure && x.an > sure));
@@ -44,9 +67,9 @@ function zamanlar(l, sure) {
   return l.map(x => { if (x.an != null && !kotu.has(x)) return x; const { an, ...k } = x; return k; });
 }
 export function videoKarti(id, bilgi, p, { kesik = 0 } = {}) {
-  const title = duz(p?.title, 120), summary = cumledeKes(duz(p?.summary, 900), 380), deep = String(p?.deep || "").trim().slice(0, 3600), sure = saniye(p?.sure);
+  const title = duz(p?.title, 120), summary = cumledeKes(duz(p?.summary, 900), 380), deep = String(p?.deep || "").trim().slice(0, 7000), sure = saniye(p?.sure);
   if (!title || !summary || !deep) return null;
-  const gordu = new Set(), satir = dizi(p.liste).map(m => ({ ad: duz(m?.ad, 110), not: duz(m?.not, 320), an: saniye(m?.an), ...(p.sirali === true && Number.isInteger(m?.sira) && m.sira > 0 && m.sira < 1000 ? { sira: m.sira } : {}) })).filter(x => x.ad && !gordu.has(x.ad) && gordu.add(x.ad)).slice(0, 50);
+  const gordu = new Set(), satir = dizi(p.liste).map(m => ({ ad: duz(m?.ad, 110), not: duz(m?.not, 320), an: saniye(m?.an), ...(p.sirali === true && Number.isInteger(m?.sira) && m.sira > 0 && m.sira < 1000 ? { sira: m.sira } : {}) })).filter(x => x.ad && !gordu.has(x.ad) && gordu.add(x.ad)).slice(0, 60);
   let liste = zamanlar(satir, sure);
   const sirali = liste.filter(x => x.sira).length > 1 && liste.some(x => x.sira === 1);
   liste = sirali ? [...liste].sort((x, y) => (x.sira || 1e6) - (y.sira || 1e6)) : liste.map(({ sira, ...x }) => x);

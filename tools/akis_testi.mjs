@@ -83,4 +83,20 @@ const gezi = yaklasanGezi([{ destination: "Roma, İtalya", startDate: "2027-01-1
 assert.equal(geziHaberleri([{ title: "Roma'da müze açıldı" }, { title: "Roma'da toplu taşıma grevi", publishedAt: 0 }, { title: "Romanya seçimi" }], gezi)[0].title, "Roma'da toplu taşıma grevi");
 assert.equal(haftalikSoru({ bas: 1, say: { Futbol: 20 } }, 8 * 86400000), "Futbol");
 
+// Uzun video: yazılanlar başta kaldıysa kalanı parça parça istenir
+const { eksikParcalar, parcaEkle } = await import("../bildirim/video.js");
+const bas10 = { sure: "1:30:00", liste: [{ an: "0:00", ad: "a" }, { an: "9:30", ad: "b" }], deep: "ilk" };
+const pl = eksikParcalar(bas10);
+assert.equal(pl[0][0], 600);
+assert.equal(pl.at(-1)[1], 5400);
+assert.ok(pl.length <= 6);
+assert.deepEqual(eksikParcalar({ sure: "1:30:00", liste: [{ an: "1:20:00" }] }), []);
+assert.deepEqual(eksikParcalar({ sure: "12:00", liste: [] }), []);
+assert.equal(parcaEkle(bas10, [600, 1800], { liste: [{ an: "1:00", ad: "c" }] }).liste.at(-1).an, "0:11:00");
+assert.equal(parcaEkle(bas10, [600, 1800], { liste: [{ an: "15:00", ad: "c" }] }).liste.at(-1).an, "0:15:00");
+
+// Gazete satırı hareketi: sola sakla, sağa okundu; dikey kaydırma sayılmaz
+const { yatayHareket } = await import("../js/akis-hareket.js");
+assert.deepEqual([yatayHareket(-100, 5), yatayHareket(100, -10), yatayHareket(60, 0), yatayHareket(100, 90)], ["sakla", "okundu", "", ""]);
+
 console.log("Akış testi geçti.");
