@@ -7,7 +7,7 @@
 // Kayıtlara dokunmaz: uygulamanın bıraktığı özeti okur, işleri sıraya koyar; uygulama açılınca işler asıl yetki kurallarıyla yapılır.
 // Beklemeyenler buradan gider: hatırlatma bildirimi, eşe not, internet araştırması ve "olunca haber ver" nöbeti.
 import { paylasilan, postaTemiz, postaIstem, postaIsler } from "./urun.js";
-import { videoKimligi, videoAdi, videoIstem, videoKarti, kararSozu, eksikParcalar, parcaIstem, parcaEkle, butunIstem } from "./video.js";
+import { videoKimligi, videoAdi, videoIstem, videoKarti, kararSozu, parcaAraliklari, parcaIstem, parcaEkle, butunIstem, derinAraliklar, derinIstem, derinEkle } from "./video.js";
 const GUN_MS = 86400000, EN_COK_SOZ = 250, EN_COK_NOBET = 6, EN_COK_VIDEO = 12, KISA_SOHBET = 20 * 60000;
 const REFERER = "https://arsalperen.github.io/arslanlife/";
 const MODELLER = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"];
@@ -126,8 +126,8 @@ const VIDEO_KESIK = 90 * 60; // çok uzun video tek istekte sığmaz: son deneme
 async function videoBak(k, v, b) {
   const bilgi = oku(b.metin, {}), kesik = b.hata >= 2 ? VIDEO_KESIK : 0;
   let p = await gemini(k, v, videoIstem(bilgi, yazi(oku(v.ayar, {}).ilgi, 300)), { sure: 170000, video: { fileData: { fileUri: `https://www.youtube.com/watch?v=${b.ara}` }, videoMetadata: { fps: 0.1, ...(kesik ? { endOffset: `${kesik}s` } : {}) } } });
-  // Yazılanlar videonun başında kaldıysa kalanı yirmişer dakikalık parçalarla sorulur; başlık ve özet bütününe göre yeniden yazılır.
-  const basla = Date.now(), parcalar = kesik ? [] : eksikParcalar(p);
+  // Uzun video on beşer dakikalık parçalarla yeniden sorulur; başlık ve özet bütününe göre yeniden yazılır.
+  const basla = Date.now(), parcalar = kesik ? [] : parcaAraliklari(p);
   for (const [bas, son] of parcalar) {
     if (Date.now() - basla > 8 * 60000) break;
     try {
@@ -135,7 +135,16 @@ async function videoBak(k, v, b) {
       p = parcaEkle(p, [bas, son], ek);
     } catch (e) { console.warn("video parçası:", e?.message); }
   }
-  if (parcalar.length) try { const o = await gemini(k, v, butunIstem(p), { sure: 30000 }); if (o?.title && o?.summary) p = { ...p, title: o.title, summary: o.summary }; } catch (e) { console.warn("video özeti:", e?.message); }
+  // Konuyu söyleyip cevabı yazmayan maddeler güçlü modele yalnız kendi dakikalarıyla yeniden sorulur.
+  const derin = derinAraliklar(p);
+  for (const g of derin) {
+    if (Date.now() - basla > 11 * 60000) break;
+    try {
+      const ek = await gemini(k, v, derinIstem(p, g), { sure: 90000, buyuk: true, video: { fileData: { fileUri: `https://www.youtube.com/watch?v=${b.ara}` }, videoMetadata: { fps: 0.1, startOffset: `${g.bas}s`, endOffset: `${g.son}s` } } });
+      p = derinEkle(p, g, ek);
+    } catch (e) { console.warn("video ayrıntısı:", e?.message); }
+  }
+  if (parcalar.length || derin.length) try { const o = await gemini(k, v, butunIstem(p), { sure: 30000 }); if (o?.title && o?.summary) p = { ...p, title: o.title, summary: o.summary }; } catch (e) { console.warn("video özeti:", e?.message); }
   const kart = videoKarti(b.ara, bilgi, p, { kesik });
   if (!kart) throw new Error("video okunamadı");
   say(k, "videosn", kart.izle.sure || 1800);
@@ -176,7 +185,7 @@ async function gemini(k, v, istem, { sure = 14000, buyuk = false, video = null }
   let l = [...(Array.isArray(ayar.modeller) && ayar.modeller.length ? ayar.modeller.filter(m => /^gemini-[\w.-]+$/.test(m)) : MODELLER)].slice(0, 4);
   if (buyuk) l.sort((a, b) => /lite/.test(a) - /lite/.test(b));
   // Video en ucuz modelle izlenir: ses tam, görüntü on saniyede bir okunur.
-  if (video) { l = l.filter(m => /lite/.test(m)); if (!l.length) l = MODELLER.filter(m => /lite/.test(m)); }
+  if (video && !buyuk) { l = l.filter(m => /lite/.test(m)); if (!l.length) l = MODELLER.filter(m => /lite/.test(m)); }
   let son = "yanıt yok";
   for (const m of l) {
     try {
