@@ -1,10 +1,10 @@
 // Vitamin ve mineral bilançosu: her öğünün içinden kabaca ne geldiğini ve günlük ihtiyaca oranını
 // hesaplar. Öğün adı ya da fotoğraf yeterlidir: önce yapay zekâ, o yoksa yerel tablo.
 // Tüm değerler TAHMİNDİR; ekranda da böyle yazılır. Tıbbi karar için kullanılmaz.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.78.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.78.1";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.78.1";
-import { showToast } from "./ui.js?v=9.78.1";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.78.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.78.2";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.78.2";
+import { showToast } from "./ui.js?v=9.78.2";
 
 let yenile = () => {};
 export function registerMikroHook(cb) { yenile = cb; }
@@ -180,6 +180,12 @@ export function katla(t) {
     .replace(/[ıi̇]/g, "i").replace(/\u0307/g, "").replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c").replace(/â/g, "a");
 }
 
+// "Ankara simidi", "süzme yoğurdu": ek alınca yumuşayan son harf sözlükteki haline çevrilir (boy değişmez).
+export const kokle = (t) => t
+  .replace(/(^|[^a-z])(simi|yogur|nohu|armu|palamu|kana)d(?=[aeiu])/g, "$1$2t")
+  .replace(/(^|[^a-z])(mercime|kaba|ispana|cile|eri|caci|sucu|levre|bore)g(?=[aeiu])/g, "$1$2k")
+  .replace(/(^|[^a-z])kebab/g, "$1kebap");
+
 // Kelime yalnız sözcük başında aranır. Kısa kelimelerde ("et", "bal", "lor") yalnız ek alabilir:
 // "et" omlet'in, "bal" balık'ın içinde sayılmaz. "-sız/-siz" biçimi ("şekersiz", "etsiz") besini saymaz.
 function kelimeDeseni(k) {
@@ -217,7 +223,7 @@ function miktarGram(onEk, b) {
 
 // Metindeki bütün besinleri miktarıyla bulur. "2 yumurta, 1 kase mercimek çorbası" → iki kayıt.
 export function besinBul(metin) {
-  const t = katla(metin).replace(/(\d),(\d)/g, "$1.$2").replace(/[a-z]+/g, w => SAYILAR[w] || w);
+  const t = kokle(katla(metin)).replace(/(\d),(\d)/g, "$1.$2").replace(/[a-z]+/g, w => SAYILAR[w] || w);
   const bulunan = [];
   t.split(/[,;+\n()/•×]|\sve\s|\sile\s/).forEach(parca => {
     let kalan = parca;
