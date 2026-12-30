@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.75.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.75.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.76.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.76.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.75.0 (30 Ara 17:43 — Akış: atlama listesinde kaydırma, basılı tutma, katlı okunanlar)";
+export const APP_VERSION = "9.76.0 (30 Ara 17:49 — Spor: hareketlerin yanında Nasıl? anlatımı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
