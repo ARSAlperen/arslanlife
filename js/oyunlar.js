@@ -3,20 +3,20 @@
 // "yok-<oyun>" { t, acik }: kaldırılan oyun, t gününden sonra havuza girmez.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.79.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.79.0";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.79.0";
-import { gunEkle } from "./brifing.js?v=9.79.0";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.79.0";
-import { gizemDurumu } from "./gizem.js?v=9.79.0";
-import { TELEPATI, TELEPATI_YENI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.79.0";
-import { YENI, D } from "./oyun-kap.js?v=9.79.0";
-import "./oyun-bomba.js?v=9.79.0";
-import { yarimKur } from "./oyun-tahmin.js?v=9.79.0";
-import "./oyun-yaris.js?v=9.79.0";
-import { mamaPuani } from "./oyun-hafta.js?v=9.79.0";
-import { konuMu } from "./suzgec.js?v=9.79.0";
-import { labirentKur, labirentHtml } from "./labirent.js?v=9.79.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.79.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.79.1";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.79.1";
+import { gunEkle } from "./brifing.js?v=9.79.1";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.79.1";
+import { gizemDurumu } from "./gizem.js?v=9.79.1";
+import { TELEPATI, TELEPATI_YENI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.79.1";
+import { YENI, D } from "./oyun-kap.js?v=9.79.1";
+import "./oyun-bomba.js?v=9.79.1";
+import { yarimKur } from "./oyun-tahmin.js?v=9.79.1";
+import "./oyun-yaris.js?v=9.79.1";
+import { mamaPuani } from "./oyun-hafta.js?v=9.79.1";
+import { konuMu } from "./suzgec.js?v=9.79.1";
+import { labirentKur, labirentHtml } from "./labirent.js?v=9.79.1";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];
@@ -61,7 +61,7 @@ export function gununOyunlari(t) {
 // Havuzdan günün soruları: oyun her geldiğinde sıradaki sorular verilir, havuz bitmeden tekrar yok.
 // Eskiden sıra dört günde bir ilerliyordu; aynı dört günde ikinci kez gelen oyun aynı soruları soruyordu.
 // SAYIM_BASI'ndan önceki günler eski hesapla okunur (puanları değişmesin). ESKI_BLOK: o güne kadar harcanan sıra.
-const SAYIM_BASI = "2027-01-01", ESKI_BLOK = 5205;
+const SAYIM_BASI = "2026-12-31", ESKI_BLOK = 5205;
 const SORAN = { igneTr: "igne", igneDunya: "igne", yaratik: "yarimresim", kac: "kactane" };
 const sira = {};
 function karisik(tohum, havuz) {

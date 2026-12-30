@@ -33,6 +33,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 31 Aralık 2026, Claude (v9.79.1): yeni oyun soruları 1 Ocak yerine 31 Aralık'tan başlar (Alperen aynı soruyu görüyordu); eskilere benzeyen 8 yeni Telepati sorusu çıkarıldı. `js/oyunlar.js`, `js/oyun-havuz.js`.
 - 31 Aralık 2026, Claude (v9.79.0): oyun soruları dört günde bir değişiyordu; artık oyun her geldiğinde sıradaki sorular verilir (1 Ocak'tan itibaren), Telepati'ye 133 yeni soru eklendi. Yarım resimde iki yarıyı Gemini puanlar (yaratıcılık + doğruluk), yüksek alan 3 puan.
 - 30 Aralık 2026, Claude (v9.78.3, telefondaki hata kayıtları): su hatırlatmasını kapatmak `gecHaberSil`e dizi yerine metin verildiği için çöküyordu (`js/beslenme-zeka.js`). Tarama Akış dosyası inmeden baktığı için "Boş geldi" diyordu (`js/tarama.js` `hazirla`). Sonradan inen ekran dosyası (Akış, Satın alma) inemezse uygulama bir kez kendini yeniler (`js/app.js` `tembelHata`). Soğuma cümleleri hazır ses listesine eklendi (`scripts/koc_ses.py`, soğuma havuzu `js/koc-2.js`den okunur; birleşince `koc-ses.yml` seslendirir).
 - 30 Aralık 2026, Claude (v9.78.2): "Ankara simidi" tabakta "yanında" kalıyordu ve vitamin hesabına girmiyordu; ek alınca yumuşayan adlar (simidi, yoğurdu, mercimeği, kabağı...) tanınmıyordu. `js/mikro.js` `kokle` ikisinde de kullanılır; yeni yumuşayan besin adı eklersen oraya yaz.

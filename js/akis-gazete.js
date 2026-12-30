@@ -1,6 +1,6 @@
 // Akış'ın açılış ekranı: günde iki baskılık gazete, üstünde canlı şerit; haberden olay dosyasına geçilir.
 // Yalnız çizer; seçim kuralları akis-sira.js'te, durum akis.js'te.
-import { escapeHtml as e } from "./state.js?v=9.79.0";
+import { escapeHtml as e } from "./state.js?v=9.79.1";
 
 const saat = (ts) => (ts ? new Date(ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "");
 const gorsel = (c, sinif) => `<div class="${sinif}">${c.image ? `<img src="${e(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>`;
