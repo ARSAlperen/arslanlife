@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.65.1";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.65.1";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.65.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.65.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.65.1 (30 Ara 14:43 — Akış: akşam özeti e-posta yerine uygulama bildirimi)";
+export const APP_VERSION = "9.65.2 (30 Ara 15:20 — Akış: uzun video sonuna kadar okunur, resim gazeteye döner)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
