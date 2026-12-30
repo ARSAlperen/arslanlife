@@ -109,3 +109,15 @@ export function listedeki(c, n) {
   const m = Number(String(c.title || "").match(/(?:^|\s)(\d{2,3})\s+(?:\p{L}+\s+)?(?:film|dizi|oyun|yapım)/iu)?.[1]);
   return m > n && n > 1 ? ` (listede ${m} var)` : "";
 }
+
+// Süren bir olayın bugünkü halkası "eski" sayılmaz: "11 Aralık'ta başladı" yeni takası eskitmez.
+export const suruyorMu = (s) => /başla(dı|yan|mıştı)|\bberi\b|bu yana|sürüyor|devam ed/i.test(String(s || ""));
+// Kartta özet cümle ortasında kesilmez: sığan tam cümleler, en az ilki.
+export function tamCumle(metin, sinir) {
+  const s = String(metin || "").trim();
+  if (s.length <= sinir) return s;
+  const c = s.split(/(?<=[^\d\s][.!?…])(?<!\b(?:Dr|Prof|Sn|vb|St)\.)\s+(?=[A-ZÇĞİÖŞÜ0-9"'“])/);
+  let l = c[0];
+  for (const x of c.slice(1)) { if (l.length + x.length + 1 > sinir) break; l += " " + x; }
+  return l;
+}

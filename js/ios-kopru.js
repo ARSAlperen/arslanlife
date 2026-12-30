@@ -1,8 +1,8 @@
 // iOS Köprüsü (Dalga 2): Apple Watch / Sağlık aktarımı (Alperen & Zeynep ayrı profil),
 // Karvonen Zone 2-5 nabız bantları, iPhone Paylaş (Share Sheet) yakalayıcı ve Apple Shortcuts galerisi.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.72.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.72.0";
-import { showToast, haptic } from "./ui.js?v=9.72.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.73.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.73.0";
+import { showToast, haptic } from "./ui.js?v=9.73.0";
 
 const DEFAULT_AGE = { alperen: 31, zeynep: 30 };
 

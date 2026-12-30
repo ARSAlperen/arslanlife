@@ -120,6 +120,12 @@ const { listedeki } = await import("../js/akis-sira.js");
 assert.equal(listedeki({ title: "2027'de İzlenecek 30 Film: Godzilla" }, 12), " (listede 30 var)");
 assert.equal(listedeki({ title: "2027'de 12 film vizyonda" }, 12), "");
 
+// Süren olay eski sayılmaz; kart özeti cümle ortasında kesilmez
+const { suruyorMu, tamCumle } = await import("../js/akis-sira.js");
+assert.deepEqual(["11 Aralık'ta başladı", "Kasım'dan beri sürüyor", "Kasım'da duyuruldu", "2008'de röportaj verildi"].map(suruyorMu), [true, true, false, false]);
+assert.equal(tamCumle("Takas yapıldı. Toplam 3. kez oldu. Sonra " + "x".repeat(200) + ".", 60), "Takas yapıldı. Toplam 3. kez oldu.");
+assert.equal(tamCumle("Dr. Ada konuştu. İkinci cümle burada biter.", 20), "Dr. Ada konuştu.");
+
 // Gazete satırı hareketi: sola sakla, sağa okundu; dikey kaydırma sayılmaz
 const { yatayHareket } = await import("../js/akis-hareket.js");
 assert.deepEqual([yatayHareket(-100, 5), yatayHareket(100, -10), yatayHareket(60, 0), yatayHareket(100, 90)], ["sakla", "okundu", "", ""]);
