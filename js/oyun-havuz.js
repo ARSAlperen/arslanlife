@@ -71,6 +71,141 @@ Saklambaç|Körebe
 Rüyanı hatırlamak|Rüyanı seçebilmek
 Kendi filminin yönetmeni|Kendi filminin başrolü`.split("\n").map(s => s.split("|"));
 
+// Sonradan eklenen Telepati soruları (30 Aralık 2026): önce bunlar sorulur.
+export const TELEPATI_YENI = `Sabah duşu|Akşam duşu
+Tatlıyla bitirmek|Çorbayla başlamak
+Lahmacun|Pide
+Sucuklu yumurta|Ballı kaymak
+Ayran|Şalgam
+Türk kahvesi|Filtre kahve
+Limonata|Buzlu çay
+Acılı|Acısız
+Sütlaç|Künefe
+Çiğ köfte|Midye dolma
+Ev yemeği|Dışarıdan sipariş
+Yemeği sen yap|Sofrayı sen kur
+Patates kızartması|Fırında patates
+Karpuz|Kavun
+Sushi|Burger
+Makarna|Pilav
+Zeytinyağlı|Etli yemek
+Mangal|Balık sofrası
+Sıcak çikolata|Salep
+Kestane|Mısır
+Tuzlu atıştırmalık|Tatlı atıştırmalık
+Pazara gitmek|Markete gitmek
+Kapadokya|Kaş
+Karadeniz yaylası|Ege koyu
+Paris|Prag
+New York|Tokyo
+İzlanda|Maldivler
+Uçakla hızlıca|Gemiyle ağır ağır
+Plansız gezi|Saat saat plan
+Müze gezmek|Sokak sokak dolaşmak
+Tek uzun tatil|Dört kısa kaçamak
+Karavan|Tekne
+Pencere kenarı|Koridor
+Dağa tırmanmak|Denize dalmak
+Şehir ışıkları|Yıldızlı gökyüzü
+Safari|Kuzey ışıkları
+Gemi turu|Tren turu
+Eski şehir|Geleceğin şehri
+Yolda müzik|Yolda sohbet
+Hediyelik eşya|Bol fotoğraf
+Sisli orman|Güneşli çayır
+İlkbahar|Sonbahar
+Şömine başı|Balkon serinliği
+Battaniye altında|Parkta yürüyüş
+Kar topu savaşı|Su savaşı
+Yağmurda yürümek|Camdan yağmur izlemek
+Dizi maratonu|Oyun gecesi
+Tavla|Okey
+Kart oyunu|Kutu oyunu
+Yapboz|Lego
+Karaoke|Dans
+Konser|Tiyatro
+Lunapark|Akvaryum
+Korku evi|Hız treni
+Belgesel|Animasyon
+Bilim kurgu|Fantastik
+Polisiye|Romantik
+Altyazılı|Dublajlı
+Sonunu bilmek|Sürprize kalmak
+Pop|Rock
+Sabah sporu|Akşam sporu
+Yüzmek|Koşmak
+Kayak|Sörf
+Resim yapmak|Seramik yapmak
+Fotoğraf çekmek|Video çekmek
+Roman|Çizgi roman
+Podcast|Müzik
+Online alışveriş|Mağazada denemek
+Işınlanmak|Zamanı durdurmak
+Akıl okumak|Geleceği görmek
+Hayvanlarla konuşmak|Bitkileri konuşturmak
+Hiç uyumadan dinç olmak|Hiç yemeden tok olmak
+Çok zengin olmak|Çok ünlü olmak
+Ejderha beslemek|Tek boynuzlu ata binmek
+Korsan olmak|Astronot olmak
+Dedektif olmak|Sihirbaz olmak
+Görünmez pelerin|Uçan halı
+Orta Çağ'da bir hafta|2200 yılında bir hafta
+Robot yardımcı|Uçan araba
+Ay'da piknik|Mars'ta yürüyüş
+Issız ada|Buz sarayı
+Her şeyi hatırlamak|İstediğini unutabilmek
+Devasa kedi|Cep boyu fil
+Süper güç|Sınırsız para
+Luna'yla kestirmek|Ra'yla oyun oynamak
+Kedi mırlaması|Kuş cıvıltısı
+Kediye kostüm|Kediye yeni oyuncak
+Koltukta kedi|Kucakta kedi
+Temizlik yapmak|Yemek yapmak
+Ütü|Cam silmek
+Çöpü çıkarmak|Tuvalet temizlemek
+Sade dekorasyon|Renkli dekorasyon
+Loş ışık|Aydınlık oda
+Büyük mutfak|Büyük salon
+Teras|Kış bahçesi
+Müstakil ev|Yüksek kattan manzara
+Saksıda çiçek|Mutfakta baharat
+Erken gitmek|Tam vaktinde varmak
+Liste yapmak|Akışına bırakmak
+Hemen konuşmak|Biraz bekleyip konuşmak
+Sürpriz hediye|İstenen hediye
+El yazısı not|Uzun sesli mesaj
+Çiçek almak|Tatlı getirmek
+Kalabalık buluşma|İki kişilik akşam
+Ev sahibi olmak|Misafir olmak
+Evde kalmak|Dışarı çıkmak
+Para biriktirmek|Deneyime harcamak
+Telefonu sessize almak|Her aramayı açmak
+Sabah neşesi|Gece sohbeti
+Hazırlıklı olmak|Doğaçlama yapmak
+Haritaya bakmak|Birine sormak
+Yorganın altı|Yorganın dışı
+Sıcak havada uyumak|Buz gibi odada uyumak
+Sert yastık|Yumuşak yastık
+Pijama günü|Şık giyinip çıkmak
+Spor ayakkabı|Bot
+Kapüşonlu|Gömlek
+Güneş gözlüğü|Şapka
+Mum kokusu|Taze kahve kokusu
+Deniz sesi|Yağmur sesi
+Mavi|Yeşil
+Gümüş|Altın
+Kâğıt kitap|E-kitap
+Ajandaya yazmak|Telefona not almak
+Alarmı ertelemek|İlk çalışta kalkmak
+Asansör|Merdiven
+Bisikletle gezmek|Yürüyerek gezmek
+Araba kullanmak|Yan koltukta DJ olmak
+Kamp ateşi|Havuz başı
+Piknik|Restoran
+Sokak lezzeti|Şık akşam yemeği
+Festival|Sakin köy
+Yılbaşını evde geçirmek|Yılbaşını meydanda geçirmek`.split("\n").map(s => s.split("|"));
+
 // Emoji bilmecesi: emoji | tür | cevaplar (ilk yazılan gösterilir, ötekiler de doğru sayılır)
 export const EMOJI = `🚢🧊💔|Film|Titanik,Titanic
 🦁👑|Film|Aslan Kral

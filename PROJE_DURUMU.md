@@ -11,6 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
+| Claude | Oyunlar: her gelişte yeni soru, yarım resme yapay zekâ puanı (v9.79.0) | `js/oyunlar.js`, `js/oyun-havuz.js`, `js/oyun-tahmin.js`, `tools/oyun_testi.mjs` | PR açık |
 | Claude | Hata kayıtları: su hatırlatması, Akış taraması, yarım güncelleme, soğuma sesi (v9.78.3) | `js/beslenme-zeka.js`, `js/tarama.js`, `js/app.js`, `js/koc-2.js`, `scripts/koc_ses.py` | PR açık |
 | Claude | Spor: hareket ve ısınmalara "Nasıl?" anlatımı (v9.76.0) | `js/anlatim.js`, `js/odak.js`, `js/spor.js`, `js/app.js`, `sw.js`, `css/style.css` sonu | PR açık |
 | Claude | Spor: sporda telefonun kadın sesi kapalı (v9.76.1) | `js/koc-2.js`, `js/spor-zeka.js` | PR açık |
@@ -32,6 +33,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 31 Aralık 2026, Claude (v9.79.0): oyun soruları dört günde bir değişiyordu; artık oyun her geldiğinde sıradaki sorular verilir (1 Ocak'tan itibaren), Telepati'ye 133 yeni soru eklendi. Yarım resimde iki yarıyı Gemini puanlar (yaratıcılık + doğruluk), yüksek alan 3 puan.
 - 30 Aralık 2026, Claude (v9.78.3, telefondaki hata kayıtları): su hatırlatmasını kapatmak `gecHaberSil`e dizi yerine metin verildiği için çöküyordu (`js/beslenme-zeka.js`). Tarama Akış dosyası inmeden baktığı için "Boş geldi" diyordu (`js/tarama.js` `hazirla`). Sonradan inen ekran dosyası (Akış, Satın alma) inemezse uygulama bir kez kendini yeniler (`js/app.js` `tembelHata`). Soğuma cümleleri hazır ses listesine eklendi (`scripts/koc_ses.py`, soğuma havuzu `js/koc-2.js`den okunur; birleşince `koc-ses.yml` seslendirir).
 - 30 Aralık 2026, Claude (v9.78.2): "Ankara simidi" tabakta "yanında" kalıyordu ve vitamin hesabına girmiyordu; ek alınca yumuşayan adlar (simidi, yoğurdu, mercimeği, kabağı...) tanınmıyordu. `js/mikro.js` `kokle` ikisinde de kullanılır; yeni yumuşayan besin adı eklersen oraya yaz.
 - 30 Aralık 2026, Claude (v9.78.1): kas kartı "Shoulder Press"i göğse, "Lateral Raise"i sırta, "Overhead Triceps"i omza yazıyordu (`KAS_KURAL` sırasıyla düzeltildi), yapılmayan setleri de sayıyordu. Soğuma adımlarına "Nasıl?" düğmesi geldi.
