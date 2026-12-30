@@ -1,11 +1,11 @@
 // Dalga 8 (Final): Tam 1 Yıl Önce Bugün, İki Takvimden Boş 2 Saatlik Randevu Bulucu ve ArslanLife Yıl Sonu Özeti (Wrapped)
-import { state, saveLocal, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.64.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.64.0";
-import { showToast } from "./ui.js?v=9.64.0";
-import { panelEkle } from "./panel.js?v=9.64.0";
-import { gunEkle } from "./brifing.js?v=9.64.0";
-import { aksamBosMu } from "./randevu.js?v=9.64.0";
-import { eseBildir } from "./jarvis-beyin.js?v=9.64.0";
+import { state, saveLocal, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.65.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.65.0";
+import { showToast } from "./ui.js?v=9.65.0";
+import { panelEkle } from "./panel.js?v=9.65.0";
+import { gunEkle } from "./brifing.js?v=9.65.0";
+import { aksamBosMu } from "./randevu.js?v=9.65.0";
+import { eseBildir } from "./jarvis-beyin.js?v=9.65.0";
 
 const canli = (l) => (Array.isArray(l) ? l : []).filter(x => x && !x.deleted);
 const gunAdi = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("tr-TR", { weekday: "short", day: "numeric", month: "short" });

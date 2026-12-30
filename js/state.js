@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.64.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.64.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.65.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.65.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.64.0 (30 Ara 14:22 — Akış: gazete açılış ekranı, canlı şerit, olay dosyası)";
+export const APP_VERSION = "9.65.0 (30 Ara 14:29 — Akış: söz söyleme, asla listesi, kaynak seçimi, gazete köşeleri, akşam e-postası)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -67,4 +67,20 @@ const bk = (id, title, saat = 1) => ({ id, title, publishedAt: saat });
 const kuba = [bk("a", "Trump Küba ile görüşmeler iyi gidiyor dedi"), bk("b", "Küba görüşmeleri için Trump'tan yeni açıklama", 3), bk("c", "Merkez Bankası faiz kararını açıkladı"), bk("d", "Küba'da turizm sezonu açıldı")];
 assert.deepEqual(ilgiliBul(kuba[0], kuba).map(c => c.id), ["b"]);
 
+// Akış'a söz: yazılan cümle görünür kurala dönüşür
+const { sozCoz, gizliMi, tarihBul, yaklasanGezi, geziHaberleri, haftalikSoru } = await import("../js/akis-kural.js");
+const KONU = ["Formula 1", "Futbol"];
+assert.deepEqual(sozCoz("Daha az siyaset, F1'de yalnız yarış sonucu", KONU).map(k => [k.tur, k.konu]), [["az", "Siyaset"], ["sonuc", "Formula 1"]]);
+assert.deepEqual(sozCoz("magazin gösterme; daha çok futbol", KONU).map(k => [k.tur, k.konu]), [["asla", "magazin"], ["cok", "Futbol"]]);
+assert.deepEqual(sozCoz("merhaba nasılsın", KONU), []);
+const f1 = () => ["Formula 1"], kural = { kurallar: [{ tur: "sonuc", konu: "Formula 1" }], kaynak: { A: -1 } };
+assert.equal(gizliMi({ isNews: true, title: "Verstappen yeni kaskını tanıttı", source: "B" }, kural, f1), true);
+assert.equal(gizliMi({ isNews: true, title: "Verstappen yarışı kazandı", source: "B" }, kural, f1), false);
+assert.equal(gizliMi({ isNews: true, title: "Yarışı kim kazandı", source: "A", sources: ["A"] }, kural, f1), true);
+assert.equal(tarihBul("Film 12 Mart'ta gösterime girecek", "2026-12-30"), "2027-03-12");
+assert.equal(tarihBul("2 Ocak 2026 günü açıklandı", "2026-12-30"), "");
+const gezi = yaklasanGezi([{ destination: "Roma, İtalya", startDate: "2027-01-10", endDate: "2027-01-14" }], "2026-12-30");
+assert.equal(geziHaberleri([{ title: "Roma'da müze açıldı" }, { title: "Roma'da toplu taşıma grevi", publishedAt: 0 }, { title: "Romanya seçimi" }], gezi)[0].title, "Roma'da toplu taşıma grevi");
+assert.equal(haftalikSoru({ bas: 1, say: { Futbol: 20 } }, 8 * 86400000), "Futbol");
+
 console.log("Akış testi geçti.");

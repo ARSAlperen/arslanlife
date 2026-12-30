@@ -11,7 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Claude | **Akış'ın tek sorumlusu (kalıcı)**. 1-4. paket: yeni haber hep görünür, haber kalitesi, sade ekran, gazete ve olay dosyası (v9.64.0) | `js/akis*.js`, haber betikleri, `feed.yml` | PR açık |
+| Claude | **Akış'ın tek sorumlusu (kalıcı)**. 1-5. paket: tazelik, haber kalitesi, sade ekran, gazete, kurallar ve köşeler (v9.65.0) | `js/akis*.js`, haber betikleri, `feed.yml` | PR açık |
 | Claude | Kaldığın ekrana dönme (v9.57.1) | `js/son-yer.js`, `js/app.js`, sekme okuyucular | PR açık |
 | Claude | Harita: sıradan araç noktası (v9.58.1) | `js/harita-sir.js` | PR açık |
 | Claude | Harita: gizli görevler, nadir araçlar, sır açıklamaları (v9.54.0) | `js/harita-sir.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
@@ -26,6 +26,8 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+
+- **v9.65.0 (Claude, Akış 5. paket):** `js/akis-kural.js` (Akış'a söylenen sözler, asla listesi, kaynak seçimi, yolculuk/Ankara/çıkış radarı/haftalık soru), JARVIS `akis_kural` işi, bildirim yalnız 3+ kaynaklı olayda ve 08.00-23.00 arası (`scripts/akis_takip.py`), akşam e-postası (`scripts/aksam_posta.py`, `aksam-posta.yml`; `MAIL_KULLANICI` ve `MAIL_SIFRE` secret'ları eklenene kadar bir şey göndermez).
 
 - **v9.64.0 (Claude, Akış 4. paket):** Akış artık gazeteyle açılır (`js/akis-gazete.js`): günde iki baskı (05:00 ve 17:00), 15 haber, üstte "Son dakika" şeridi, haberden olay dosyasına geçiş. Kaydırmalı akış ve dergi duruyor. Baskı ve dosya eşleştirme kuralları `js/akis-sira.js`, testi `tools/akis_testi.mjs`.
 
