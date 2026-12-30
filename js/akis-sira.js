@@ -90,3 +90,34 @@ export function ilgiliBul(kart, kartlar, tavan = 12) {
   return k.filter(([c, s]) => c.id !== kart.id && ((kart.olay && c.olay === kart.olay) || uyar(s)))
     .map(([c]) => c).sort((x, y) => (y.publishedAt || 0) - (x.publishedAt || 0)).slice(0, tavan);
 }
+
+// Haber sekmesi: en gerekli haberler, birkaçı sürpriz (az görünen türün en iyisi). Sıra listeden gelir.
+export function enGerekli(liste, puan, sinir = 50, surpriz = 5) {
+  if (liste.length <= sinir) return liste;
+  const sirali = [...liste].sort((x, y) => puan(y) - puan(x)), secilen = new Set(sirali.slice(0, sinir - surpriz)), say = {};
+  for (const c of secilen) say[c.category] = (say[c.category] || 0) + 1;
+  while (secilen.size < sinir) {
+    let en = null;
+    for (const c of sirali) if (!secilen.has(c) && (!en || (say[c.category] || 0) < (say[en.category] || 0))) en = c;
+    secilen.add(en); say[en.category] = (say[en.category] || 0) + 1;
+  }
+  return liste.filter(c => secilen.has(c));
+}
+
+// Başlık 30 film diyorsa ve kartta 12'si varsa düğme bunu söyler.
+export function listedeki(c, n) {
+  const m = Number(String(c.title || "").match(/(?:^|\s)(\d{2,3})\s+(?:\p{L}+\s+)?(?:film|dizi|oyun|yapım)/iu)?.[1]);
+  return m > n && n > 1 ? ` (listede ${m} var)` : "";
+}
+
+// Süren bir olayın bugünkü halkası "eski" sayılmaz: "11 Aralık'ta başladı" yeni takası eskitmez.
+export const suruyorMu = (s) => /başla(dı|yan|mıştı)|\bberi\b|bu yana|sürüyor|devam ed/i.test(String(s || ""));
+// Kartta özet cümle ortasında kesilmez: sığan tam cümleler, en az ilki.
+export function tamCumle(metin, sinir) {
+  const s = String(metin || "").trim();
+  if (s.length <= sinir) return s;
+  const c = s.split(/(?<=[^\d\s][.!?…])(?<!\b(?:Dr|Prof|Sn|vb|St)\.)\s+(?=[A-ZÇĞİÖŞÜ0-9"'“])/);
+  let l = c[0];
+  for (const x of c.slice(1)) { if (l.length + x.length + 1 > sinir) break; l += " " + x; }
+  return l;
+}

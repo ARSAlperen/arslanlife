@@ -83,17 +83,48 @@ const gezi = yaklasanGezi([{ destination: "Roma, İtalya", startDate: "2027-01-1
 assert.equal(geziHaberleri([{ title: "Roma'da müze açıldı" }, { title: "Roma'da toplu taşıma grevi", publishedAt: 0 }, { title: "Romanya seçimi" }], gezi)[0].title, "Roma'da toplu taşıma grevi");
 assert.equal(haftalikSoru({ bas: 1, say: { Futbol: 20 } }, 8 * 86400000), "Futbol");
 
-// Uzun video: yazılanlar başta kaldıysa kalanı parça parça istenir
-const { eksikParcalar, parcaEkle } = await import("../bildirim/video.js");
-const bas10 = { sure: "1:30:00", liste: [{ an: "0:00", ad: "a" }, { an: "9:30", ad: "b" }], deep: "ilk" };
-const pl = eksikParcalar(bas10);
-assert.equal(pl[0][0], 600);
-assert.equal(pl.at(-1)[1], 5400);
-assert.ok(pl.length <= 6);
-assert.deepEqual(eksikParcalar({ sure: "1:30:00", liste: [{ an: "1:20:00" }] }), []);
-assert.deepEqual(eksikParcalar({ sure: "12:00", liste: [] }), []);
-assert.equal(parcaEkle(bas10, [600, 1800], { liste: [{ an: "1:00", ad: "c" }] }).liste.at(-1).an, "0:11:00");
-assert.equal(parcaEkle(bas10, [600, 1800], { liste: [{ an: "15:00", ad: "c" }] }).liste.at(-1).an, "0:15:00");
+// Uzun video parça parça yeniden sorulur; parçanın maddeleri ilk izlemenin aynı aralığının yerine geçer
+const { parcaAraliklari, parcaEkle } = await import("../bildirim/video.js");
+const pl = parcaAraliklari({ sure: "1:21:49" });
+assert.deepEqual([pl.length, pl[0][0], pl.at(-1)[1]], [6, 0, 4909]);
+assert.deepEqual(parcaAraliklari({ sure: "12:00" }), []);
+assert.deepEqual(parcaAraliklari({ sure: "1:00:00", sirali: true }), []);
+const ilk = { liste: [{ an: "0:00", ad: "eski a" }, { an: "20:00", ad: "eski b" }], deep: "ilk" };
+const bir = parcaEkle(ilk, [0, 900], { liste: [{ an: "2:00", ad: "yeni a" }], deep: "p1" });
+assert.deepEqual([bir.liste.map(x => x.ad).join(), bir.deep], ["yeni a,eski b", "p1"]);
+const iki = parcaEkle(bir, [900, 1800], { liste: [{ an: "1:00", ad: "yeni b" }], deep: "p2" });
+assert.deepEqual([iki.liste.map(x => x.ad + " " + x.an).join(), iki.deep], ["yeni a 0:02:00,yeni b 0:16:00", "p1\n\np2"]);
+assert.equal(parcaEkle(iki, [1800, 2700], null), iki);
+
+// Konuyu söyleyip cevabı vermeyen notlar yeniden sorulur
+const { belirsizMi, derinAraliklar, derinEkle } = await import("../bildirim/video.js");
+for (const s of ["Oyunun brüt kazancını ve iade oranlarını açıklıyor.", "Yeni sezonun formatını ve ilk bölümün yayınlanacağı tarihi duyuruyor.", "Oyun mekaniklerini tartışıyorlar.", "Yapay zekanın süreçleri nasıl değiştirdiğini ele alıyorlar."]) assert.ok(belirsizMi(s), s);
+for (const s of ["İlk bölümün 12 Ocak'ta yayınlanacağını duyuruyor.", "Olumsuz yorumların üreticiyi yavaşlattığını anlatıyor.", "Oyunda iade oranı yüksek, rakam vermiyor."]) assert.ok(!belirsizMi(s), s);
+const dp = { liste: [{ an: "0:00", not: "Kazancı açıklıyor." }, { an: "3:00", not: "Tarihi duyuruyor." }, { an: "40:00", not: "Satış 5 bin." }, { an: "50:00", not: "Mekanikleri tartışıyorlar." }] };
+const dg = derinAraliklar(dp);
+assert.deepEqual(dg.map(g => g.no), [[0, 1], [3]]);
+assert.ok(dg.every(g => g.son - g.bas <= 600));
+assert.equal(derinEkle(dp, dg[0], { liste: [{ no: 0, not: "Brüt 2 milyon dolar." }, { no: 3, not: "Başka grup" }, { no: 1, not: "Tarihi açıklıyor." }] }).liste.map(x => x.not).join("|"), "Brüt 2 milyon dolar.|Tarihi duyuruyor.|Satış 5 bin.|Mekanikleri tartışıyorlar.");
+
+// Haber sekmesi sınırı: en yüksek puanlılar ve az görünen türden sürprizler, sıra korunur
+const { enGerekli } = await import("../js/akis-sira.js");
+const hl = [...Array(80)].map((_, i) => ({ id: i, category: i < 70 ? "dunya" : "bilim", p: i < 70 ? 100 - i : 1 }));
+const eg = enGerekli(hl, c => c.p);
+assert.equal(eg.length, 50);
+assert.equal(eg.filter(c => c.category === "bilim").length, 5);
+assert.deepEqual(eg.map(c => c.id), [...eg.map(c => c.id)].sort((x, y) => x - y));
+assert.equal(enGerekli(hl.slice(0, 3), c => c.p).length, 3);
+
+// Başlıktaki sayı karttaki listeden büyükse düğme söyler
+const { listedeki } = await import("../js/akis-sira.js");
+assert.equal(listedeki({ title: "2027'de İzlenecek 30 Film: Godzilla" }, 12), " (listede 30 var)");
+assert.equal(listedeki({ title: "2027'de 12 film vizyonda" }, 12), "");
+
+// Süren olay eski sayılmaz; kart özeti cümle ortasında kesilmez
+const { suruyorMu, tamCumle } = await import("../js/akis-sira.js");
+assert.deepEqual(["11 Aralık'ta başladı", "Kasım'dan beri sürüyor", "Kasım'da duyuruldu", "2008'de röportaj verildi"].map(suruyorMu), [true, true, false, false]);
+assert.equal(tamCumle("Takas yapıldı. Toplam 3. kez oldu. Sonra " + "x".repeat(200) + ".", 60), "Takas yapıldı. Toplam 3. kez oldu.");
+assert.equal(tamCumle("Dr. Ada konuştu. İkinci cümle burada biter.", 20), "Dr. Ada konuştu.");
 
 // Gazete satırı hareketi: sola sakla, sağa okundu; dikey kaydırma sayılmaz
 const { yatayHareket } = await import("../js/akis-hareket.js");

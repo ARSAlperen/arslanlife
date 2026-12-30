@@ -1,5 +1,5 @@
 // Akış'ta hızlı atlama: sayacı yana sürükleyince kartlar arasında gezilir, sayaca dokununca başlık listesi açılır.
-import { escapeHtml } from "./state.js?v=9.68.0";
+import { escapeHtml } from "./state.js?v=9.75.0";
 
 let acik = null; // açık olan liste ya da sürükleme çubuğu
 
@@ -23,7 +23,8 @@ function ac(kabuk, sinif, html) {
   return (acik = el);
 }
 
-// ayar: { kartlar, once (bugün daha önce görülen kart sayısı), simdi(), git(i), gorulen: Set, saklanan: Set }
+// ayar: { kartlar, once (bugün daha önce görülen kart sayısı), simdi(), git(i), gorulen(): Set, saklanan(): Set }
+// Satırlarda data-gz: basılı tutma ve kaydırma akis-hareket.js ile gazetedeki gibi çalışır.
 export function atlaBagla(sayac, ayar) {
   const kabuk = sayac?.closest("#akisShell"), n = ayar.kartlar.length;
   if (!kabuk || n < 2) return;
@@ -31,15 +32,20 @@ export function atlaBagla(sayac, ayar) {
   let bas = null, cubuk = null, sira = 0;
 
   const liste = () => {
-    const simdi = ayar.simdi();
-    const el = ac(kabuk, "at-perde", `<div class="at-sayfa"><div class="at-ust"><b>Karta atla</b><button data-kapat>Kapat</button></div><div class="at-liste">${ayar.kartlar.map((c, i) =>
-      `<button data-i="${i}" class="${i === simdi ? "simdi" : ayar.gorulen.has(c.id) ? "gorulen" : ""}"><i>${no(i)}</i><span>${baslik(i)}</span>${ayar.saklanan.has(c.id) ? "<em>🔖</em>" : ""}</button>`).join("")}</div></div>`);
+    const simdi = ayar.simdi(), gorulen = ayar.gorulen(), saklanan = ayar.saklanan();
+    const okunan = ayar.kartlar.filter((c, i) => i !== simdi && gorulen.has(c.id)).length;
+    const el = ac(kabuk, "at-perde", `<div class="at-sayfa"><div class="at-ust"><b>Karta atla</b><button data-kapat>Kapat</button></div><div class="at-liste">${okunan ? `<button class="at-okunan" data-okunan>✓ ${okunan} okunan kart · <span>göster</span></button>` : ""}${ayar.kartlar.map((c, i) =>
+      `<button data-i="${i}" data-gz="${escapeHtml(c.id)}" class="${i === simdi ? "simdi" : gorulen.has(c.id) ? "gorulen" : ""}"><i>${no(i)}</i><span>${baslik(i)}</span>${saklanan.has(c.id) ? "<em>🔖</em>" : ""}</button>`).join("")}</div></div>`);
     el.onclick = (e) => {
+      const k = e.target.closest("[data-okunan]");
+      if (k) { k.querySelector("span").textContent = el.querySelector(".at-liste").classList.toggle("hepsi") ? "gizle" : "göster"; return; }
       const d = e.target.closest("[data-i]");
       if (d) { atlaKapat(); ayar.git(Number(d.dataset.i)); }
       else if (e.target === el || e.target.closest("[data-kapat]")) atlaKapat();
     };
-    el.querySelector(".simdi")?.scrollIntoView({ block: "center" });
+    // Yalnız liste kayar: scrollIntoView iPhone'da arkadaki ekranı da oynatabiliyor.
+    const kutu = el.querySelector(".at-liste"), satir = el.querySelector(".simdi");
+    if (satir) kutu.scrollTop = satir.offsetTop - kutu.offsetTop - (kutu.clientHeight - satir.offsetHeight) / 2;
   };
 
   const ciz = (x) => {
@@ -75,4 +81,19 @@ export function atlaBagla(sayac, ayar) {
   sayac.onpointercancel = () => { bas = null; if (cubuk) { cubuk = null; atlaKapat(); } };
   // Klavye ve VoiceOver dokunuşu pointer olayı göndermeden tıklar.
   sayac.onclick = (e) => { if (!e.detail) liste(); };
+}
+
+// Açık listede bir satırı tazele: okundu sayılan katlanır, saklanan işaretlenir.
+export const listeAcik = () => Boolean(acik?.isConnected && acik.classList.contains("at-perde"));
+export function listeSatiri(id, { okundu, saklandi } = {}) {
+  const satir = [...(acik?.querySelectorAll("[data-gz]") || [])].find(x => x.dataset.gz === id);
+  if (!satir) return;
+  if (okundu && !satir.classList.contains("simdi")) {
+    satir.classList.add("gorulen");
+    const kutu = acik.querySelector(".at-liste"), n = kutu.querySelectorAll(".gorulen").length;
+    let k = kutu.querySelector("[data-okunan]");
+    if (!k) { k = document.createElement("button"); k.className = "at-okunan"; k.dataset.okunan = ""; kutu.prepend(k); }
+    k.innerHTML = `✓ ${n} okunan kart · <span>${kutu.classList.contains("hepsi") ? "gizle" : "göster"}</span>`;
+  }
+  if (saklandi !== undefined) { satir.querySelector("em")?.remove(); if (saklandi) satir.insertAdjacentHTML("beforeend", "<em>🔖</em>"); }
 }
