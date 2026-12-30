@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.65.2";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.65.2";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.66.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.66.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.65.2 (30 Ara 15:20 — Akış: uzun video sonuna kadar okunur, resim gazeteye döner)";
+export const APP_VERSION = "9.66.0 (30 Ara 15:23 — Akış: alt çubuk (Gazete, Kaydır, Benim))";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -27,6 +27,8 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 ### Notlar (en yeni üstte)
 
+- **v9.66.0 (Claude, Akış):** altta sabit çubuk (Gazete, Kaydır, Benim). Saklananlar, Video izlet, Dergi, Akış'a söyle, kaynaklar ve dil düğmesi "Benim"de; kaydırma üstünde yalnız konu sekmeleri ve arama kaldı.
+
 - **v9.65.2 (Claude, Akış):** paylaşılan uzun videoda odak noktaları başta kalırsa kalan kısım parça parça sorulur (`bildirim/video.js` `eksikParcalar`, gerçek Gemini ile denenmedi). Kaydırmalı ekranda üstteki fotoğraf artık gazeteye döner.
 
 - **v9.65.0 (Claude, Akış 5. paket):** `js/akis-kural.js` (Akış'a söylenen sözler, asla listesi, kaynak seçimi, yolculuk/Ankara/çıkış radarı/haftalık soru), JARVIS `akis_kural` işi, bildirim yalnız 3+ kaynaklı olayda ve 08.00-23.00 arası (`scripts/akis_takip.py`), akşam özeti uygulama bildirimi olarak gider (`scripts/aksam_ozeti.py`, `aksam-ozeti.yml`, 19.23; e-posta yok).

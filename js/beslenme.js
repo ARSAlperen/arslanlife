@@ -1,17 +1,17 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.65.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.65.2";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.65.2";
-import { preserveInputsDuring, showToast } from "./ui.js?v=9.65.2";
-import { logOlay } from "./olaylar.js?v=9.65.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.66.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.66.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.66.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=9.66.0";
+import { logOlay } from "./olaylar.js?v=9.66.0";
 import {
   registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, lokmaTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=9.65.2";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.65.2";
-import { isTum } from "./tum-vucut.js?v=9.65.2";
-import { tabakHtml } from "./tabak.js?v=9.65.2";
-import { mutfakHtml } from "./mutfak.js?v=9.65.2";
-import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.65.2";
-import { bzOzetHapHtml, bzDinamikSuHedefi, bzSuBildirimAcik, bzOgunKafeinKontrol, bzOneriGuncelle, bzBarkodKiyasCiz, bzBarkodKiyasBaslat } from "./beslenme-zeka.js?v=9.65.2";
+} from "./mikro.js?v=9.66.0";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.66.0";
+import { isTum } from "./tum-vucut.js?v=9.66.0";
+import { tabakHtml } from "./tabak.js?v=9.66.0";
+import { mutfakHtml } from "./mutfak.js?v=9.66.0";
+import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.66.0";
+import { bzOzetHapHtml, bzDinamikSuHedefi, bzSuBildirimAcik, bzOgunKafeinKontrol, bzOneriGuncelle, bzBarkodKiyasCiz, bzBarkodKiyasBaslat } from "./beslenme-zeka.js?v=9.66.0";
 
 
 // Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).
