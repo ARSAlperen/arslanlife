@@ -1,5 +1,47 @@
 // Haritanın çizimi ve parmakla gezilmesi: karolar, noktalar, sayı balonları, ilçe sınırı, sıra çizgisi. Kitaplık kullanmaz.
 const karolar = new Map(); // adres -> Image
+const simgeler = new Map(); // "im|px" -> { t, sx, sy, sw, sh } | null
+// iOS/WebKit tuvalde bazı emojileri sağa/alta kaydırır; her simgeyi bir kez çizip gerçek piksel kutusuna göre tam ortalıyoruz.
+function simgeAl(im, px) {
+  const anahtar = `${im}|${px}`;
+  if (simgeler.has(anahtar)) return simgeler.get(anahtar);
+  if (typeof document === "undefined") { simgeler.set(anahtar, null); return null; }
+  const S = Math.ceil(px * 3.4);
+  const t = document.createElement("canvas");
+  t.width = t.height = S;
+  const x = t.getContext("2d", { willReadFrequently: true });
+  if (!x) { simgeler.set(anahtar, null); return null; }
+  x.textAlign = "center";
+  x.textBaseline = "middle";
+  x.font = `${px}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui`;
+  x.fillStyle = "#fff";
+  x.fillText(im, S / 2, S / 2);
+  let veri;
+  try { veri = x.getImageData(0, 0, S, S).data; } catch { simgeler.set(anahtar, null); return null; }
+  let x0 = S, y0 = S, x1 = -1, y1 = -1;
+  for (let py = 0; py < S; py++) {
+    const sat = py * S * 4;
+    for (let px_ = 0; px_ < S; px_++) {
+      if (veri[sat + px_ * 4 + 3] > 12) {
+        if (px_ < x0) x0 = px_;
+        if (px_ > x1) x1 = px_;
+        if (py < y0) y0 = py;
+        if (py > y1) y1 = py;
+      }
+    }
+  }
+  const sonuc = x1 >= x0 ? { t, sx: x0, sy: y0, sw: x1 - x0 + 1, sh: y1 - y0 + 1 } : null;
+  if (simgeler.size > 300) simgeler.delete(simgeler.keys().next().value);
+  simgeler.set(anahtar, sonuc);
+  return sonuc;
+}
+function simgeCiz(c, im, x, y, r, dpr) {
+  const s = simgeAl(im, Math.round((r + 2) * dpr));
+  if (!s) { c.font = `${r + 1}px system-ui`; c.fillStyle = "#fff"; c.fillText(im, x, y + 1); return; }
+  const hedef = r * 1.34, k = hedef / Math.max(s.sw, s.sh);
+  const dw = s.sw * k, dh = s.sh * k;
+  c.drawImage(s.t, s.sx, s.sy, s.sw, s.sh, x - dw / 2, y - dh / 2, dw, dh);
+}
 export function motorKur(tuval, paket, { sahne, dokun, bitti }) {
   const c = tuval.getContext("2d");
   let g = { x: 0, y: 1000, s: 0.02 }, en = 0, boy = 0, dpr = 1, kare = 0, olu = false;
@@ -72,9 +114,12 @@ export function motorKur(tuval, paket, { sahne, dokun, bitti }) {
       if (x < -20 || y < -20 || x > en + 20 || y > boy + 20) continue;
       c.globalAlpha = b ? 0.6 : 1;
       daire(x, y, r, b ? "#6b7280" : renk);
-      if (r > 7) { c.font = `${r + 1}px system-ui`; c.fillStyle = "#fff"; c.fillText(b ? "✓" : im, x, y + 1); }
+      if (r > 7) {
+        if (b) { c.font = `bold ${r + 1}px system-ui`; c.fillStyle = "#fff"; c.fillText("✓", x, y + 0.5); }
+        else simgeCiz(c, im, x, y, r, dpr);
+      }
       // Ön koşulu olan noktanın köşesinde küçük kilit.
-      if (kilit && !b && r > 7) { c.font = `${r}px system-ui`; c.fillText("🔒", x + r * 0.8, y + r * 0.8); }
+      if (kilit && !b && r > 7) simgeCiz(c, "🔒", x + r * 0.8, y + r * 0.8, r * 0.65, dpr);
       c.globalAlpha = 1;
     }
     (s.sira || []).slice(0, 8).forEach((p, i) => { const [x, y] = ekran(p.x, p.y); daire(x + r, y - r, 8, "#fff", "#111", 1); c.fillStyle = "#111"; c.font = "bold 10px system-ui"; c.fillText(String(i + 1), x + r, y - r + 0.5); });

@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.58.2";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.58.2";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.58.3";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.58.3";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.58.2 (30 Ara 13:27 — GTA VI harita ve kupa denetimi (eksik noktalar, cift temizligi, ozel silah dukkanlari, stick-up))";
+export const APP_VERSION = "9.58.3 (30 Ara 13:44 — Harita: iOS/Safari simge kaymasi duzeltildi (piksel ortalamali simge onbellegi))";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
