@@ -1,18 +1,18 @@
 import {
   state, ASSIGNEES, saveLocal, todayISO, formatShortDate, daysUntil, escapeHtml
-} from "./state.js?v=9.67.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.67.0";
-import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=9.67.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.67.0";
-import { fileToBase64Resized } from "./ev.js?v=9.67.0";
-import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=9.67.0";
-import { avHtml, avKancasi } from "./av.js?v=9.67.0";
-import { paraHtml, paraKancasi, liraya, bizimOlcu, kurYasi } from "./para.js?v=9.67.0";
-import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=9.67.0";
-import { rehberHazirla, rehberOku, rehberUydur } from "./gezi-rehber.js?v=9.67.0";
-import { geziKutusu } from "./gise-uzak.js?v=9.67.0";
-import { rehberHtml, gorKancasi } from "./gezi-gor.js?v=9.67.0";
-import { geziButceKancasi, geziButceOzet, geziButceHtml, checkinBannerHtml, hazirlikHtml, geziKarneHtml } from "./gezi-butce.js?v=9.67.0";
+} from "./state.js?v=9.68.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.68.0";
+import { showToast, fetchWithTimeout, shareViaWhatsApp, sadeYazi, WA_ICON_SVG } from "./ui.js?v=9.68.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.68.0";
+import { fileToBase64Resized } from "./ev.js?v=9.68.0";
+import { dunyamHtml, dunyamKancasi } from "./dunyam.js?v=9.68.0";
+import { avHtml, avKancasi } from "./av.js?v=9.68.0";
+import { paraHtml, paraKancasi, liraya, bizimOlcu, kurYasi } from "./para.js?v=9.68.0";
+import { geziSehirleri, kapakHtml, kapakAltHtml, kapakKancasi } from "./gezi-kapak.js?v=9.68.0";
+import { rehberHazirla, rehberOku, rehberUydur } from "./gezi-rehber.js?v=9.68.0";
+import { geziKutusu } from "./gise-uzak.js?v=9.68.0";
+import { rehberHtml, gorKancasi } from "./gezi-gor.js?v=9.68.0";
+import { geziButceKancasi, geziButceOzet, geziButceHtml, checkinBannerHtml, hazirlikHtml, geziKarneHtml } from "./gezi-butce.js?v=9.68.0";
 
 let currentSeyahatTab = "plan"; // "plan" (kapak) | "ucus" | "otel" | "valiz" | "rota" | "dunyam" | "doviz"
 let rezTaslak = null, rezMesgul = false; // biletten okunan, henüz kaydedilmemiş

@@ -1,6 +1,6 @@
 // Akış'ın açılış ekranı: günde iki baskılık gazete, üstünde canlı şerit; haberden olay dosyasına geçilir.
 // Yalnız çizer; seçim kuralları akis-sira.js'te, durum akis.js'te.
-import { escapeHtml as e } from "./state.js?v=9.67.0";
+import { escapeHtml as e } from "./state.js?v=9.68.0";
 
 const saat = (ts) => (ts ? new Date(ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "");
 const gorsel = (c, sinif) => `<div class="${sinif}">${c.image ? `<img src="${e(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>`;
@@ -34,8 +34,7 @@ export function gazeteHtml({ kimlik, kartlar, canli, gorulen, yeni, dosya, bekle
     ${kalan.map(satirHtml).join("")}
     ${ankaraKose(ankara)}${radarKose(radar)}
     ${kartlar.length ? `<p class="gz-son">${okunan >= kartlar.length ? "Baskı bitti. Bugünlük tamamsın." : `Baskının sonu. ${kartlar.length - okunan} haber okunmadı.`}</p>` : ""}
-  </div>
-  <div class="gz-alt">${kartlar.length ? `<button class="ana" onclick="akisBaskiAc('')">${okunan && okunan < kartlar.length ? "Devam et" : "Baştan oku"}</button>` : ""}</div>`;
+  </div>`;
 }
 
 export function dosyaHtml({ kart, ogeler, takipte, gorulen, yeni }) {
