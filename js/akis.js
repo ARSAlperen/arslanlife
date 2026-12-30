@@ -1,32 +1,32 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.62.0";
-import { azKancaKur, azKartNotlariHtml, azUcusPaketOku, azTekrarSayisi } from "./akis-zeka.js?v=9.62.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.62.0";
-import { formDoldur } from "./etkinlik.js?v=9.62.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.62.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=9.62.0";
-import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.62.0";
-import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.62.0";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.62.0";
-import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, yazimSozu, YAN_IPUCU } from "./akis-ilk.js?v=9.62.0";
-import { atlaBagla, atlaKapat } from "./akis-atla.js?v=9.62.0";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.62.0";
-export { akisDurdur } from "./akis-cubuk.js?v=9.62.0";
-import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.62.0";
-import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.62.0";
-import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.62.0";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.62.0";
-import { videoCiz, videoHook, videoLinki, videoSil, videolarim } from "./akis-video.js?v=9.62.0";
-import { kapiAcik, izlenenVideo, kapiAl } from "./jarvis-kapi.js?v=9.62.0";
-import { sunucu } from "./bildirim.js?v=9.62.0";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.62.0";
-import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.62.0";
-import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.62.0";
-import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.62.0";
-import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.62.0";
-import { bosDurum, gelisYaz, oturumBak, yeniMi, sirayiSurdur, zamanSirasi, oneAlinacak } from "./akis-sira.js?v=9.62.0";
-import { onemi } from "./akis-ilgi.js?v=9.62.0";
-import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.62.0";
-import { kartKonuMu } from "./suzgec.js?v=9.62.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.63.0";
+import { azKancaKur, azUcusPaketOku } from "./akis-zeka.js?v=9.63.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.63.0";
+import { formDoldur } from "./etkinlik.js?v=9.63.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.63.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=9.63.0";
+import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.63.0";
+import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.63.0";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.63.0";
+import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, yazimSozu, YAN_IPUCU } from "./akis-ilk.js?v=9.63.0";
+import { atlaBagla, atlaKapat } from "./akis-atla.js?v=9.63.0";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.63.0";
+export { akisDurdur } from "./akis-cubuk.js?v=9.63.0";
+import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.63.0";
+import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.63.0";
+import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.63.0";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.63.0";
+import { videoCiz, videoHook, videoLinki, videoSil, videolarim } from "./akis-video.js?v=9.63.0";
+import { kapiAcik, izlenenVideo, kapiAl } from "./jarvis-kapi.js?v=9.63.0";
+import { sunucu } from "./bildirim.js?v=9.63.0";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.63.0";
+import { ekHook, akisKapakYap, kapakKarti, isOner, isOneriCiz } from "./akis-ek.js?v=9.63.0";
+import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.63.0";
+import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.63.0";
+import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.63.0";
+import { bosDurum, gelisYaz, oturumBak, yeniMi, sirayiSurdur, zamanSirasi, oneAlinacak } from "./akis-sira.js?v=9.63.0";
+import { onemi } from "./akis-ilgi.js?v=9.63.0";
+import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.63.0";
+import { kartKonuMu } from "./suzgec.js?v=9.63.0";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -55,14 +55,6 @@ const CAT_META = {
   spor:      { label: "⚽ Spor",         bg: "rgba(22,163,74,0.9)",  grad: "linear-gradient(135deg,#14532d,#0f172a)" }
 };
 
-const AKIS_MODES = [
-  { id: "ozel", label: "✨ Sana Özel", desc: "İlgi profiline göre akıllı sıralama" },
-  { id: "sabah", label: "☕ Sabah Gündemi", desc: "Türkiye, Dünya ve Ekonomi haberleri öne çıkar" },
-  { id: "beyin", label: "🧠 Beyin Yakıcı", desc: "Bilim, Teknoloji, Tarih ve İlginç bilgiler" },
-  { id: "pozitif", label: "😌 Pozitif & Sakin", desc: "Kriz/felaket haberlerini eler, ferah içerikler" },
-  { id: "hizli", label: "⚡ Hızlı Tur", desc: "En kısa ve vurucu özetli kartlar" }
-];
-
 const BUILTIN_GLOSSARY = {
   "enflasyon": "Mal ve hizmet fiyatlarının genel düzeyindeki sürekli artış; paranın alım gücünün azalması.",
   "politika faizi": "Merkez bankasının bankalara kısa vadeli borç verirken uyguladığı ve piyasadaki tüm faizleri etkileyen temel oran.",
@@ -76,8 +68,6 @@ const BUILTIN_GLOSSARY = {
   "enflamasyon": "Vücudun enfeksiyon veya hasara karşı verdiği doğal iltihabi savunma tepkisi.",
   "resesyon": "Ekonomik büyümenin genellikle art arda iki çeyrek boyunca daralmasıyla tanımlanan durgunluk dönemi."
 };
-
-const NEGATIVE_KEYWORDS = ["cinayet", "katliam", "saldırı", "deprem", "enkaz", "facia", "ölü", "yaralı", "patlama", "savaş", "kaza", "yangın", "tutuklandı", "gözaltı", "kriz", "çöküş"];
 
 const BUILTIN_FALLBACK_CARDS = [
   {
@@ -141,7 +131,6 @@ let feedDetayPromise = null;
 let aiGenBusy = false;
 let linkConvertBusy = false;
 let activeFilter = "ozel";
-let activeMode = "ozel";
 let modeMenuOpen = false;
 let last6hOnly = false;
 let activeCustomTopic = "";
@@ -151,7 +140,7 @@ let inSavedView = false;
 // İki ayrı tasarım yan yana: "ilk" (tam ekran akış) ve "dergi" (günün sayısı). Son seçilen telefonda hatırlanır.
 const TASARIM = "arslanlife_akis_tasarim";
 let kok = localStorage.getItem(TASARIM) === "dergi" ? "dergi" : "ilk";
-let gorunum = kok; // ilk | dergi | sinema (sayıyı okuma) | deste | sohbet | tavsan | harita
+let gorunum = kok; // ilk | dergi | sinema (sayıyı okuma) | sohbet
 let sayiListesi = []; // Kapaktan okurken sıra: gelen kartlar ve o günün sayısı
 let feedYukTs = 0, feedDenemeTs = 0;
 const FEED_ARA = 60000; // haberler inmezse renderAkis en erken bir dakika sonra yeniden dener; yoksa çizim ve indirme birbirini durmadan çağırır
@@ -368,11 +357,6 @@ function isCardMuted(card, mutedWords) {
   return mutedWords.some(w => w && hay.includes(w.toLowerCase()));
 }
 
-function isNegativeCard(card) {
-  const hay = [card.title, card.summary].join(" ").toLowerCase();
-  return NEGATIVE_KEYWORDS.some(k => hay.includes(k));
-}
-
 function scoreCardForProfile(c, a) {
   const catW = Number(a.weights?.[c.category]) || 1.0;
   let tagBonus = 0;
@@ -385,19 +369,7 @@ function scoreCardForProfile(c, a) {
   const recencyBonus = c.publishedAt ? Math.max(0, 1.2 - (Date.now() - c.publishedAt) / (86400000 * 3)) : 0;
   const multiSrcBonus = (Number(c.sourceCount) || 1) >= 2 ? 0.55 : 0;
 
-  let modeBonus = 0;
-  if (activeMode === "sabah") {
-    if (isNewsCard(c) || ["turkiye", "dunya", "ekonomi"].includes(c.category)) modeBonus += 2.4;
-  } else if (activeMode === "beyin") {
-    if (["bilim", "teknoloji", "ilginc", "tarih"].includes(c.category)) modeBonus += 2.4;
-  } else if (activeMode === "pozitif") {
-    if (["bilim", "ilginc", "tarih"].includes(c.category)) modeBonus += 1.6;
-  } else if (activeMode === "hizli") {
-    const hlLen = Array.isArray(c.highlights) ? c.highlights.length : 3;
-    if (hlLen <= 3 && String(c.summary || "").length <= 210) modeBonus += 1.8;
-  }
-
-  return catW + tagBonus + recencyBonus + multiSrcBonus + modeBonus + seenPenalty;
+  return catW + tagBonus + recencyBonus + multiSrcBonus + seenPenalty;
 }
 
 export function getAkisPanelOpacity() {
@@ -486,9 +458,9 @@ const sekmeYeri = new Map();   // anahtar -> son görülen kart kimliği
 const sekmeSirasi = new Map(); // anahtar -> kart kimlikleri
 let gozlemKilitTs = 0;         // scrollTop otururken IntersectionObserver 0. kartı ezmesin
 const hayalMi = (c) => Boolean(c.tags?.includes("hayal")) && !c._sharedMeta;
-function sekmeAnahtari(f = activeFilter, m = activeMode, t = activeCustomTopic, s6 = last6hOnly) {
+function sekmeAnahtari(f = activeFilter, t = activeCustomTopic, s6 = last6hOnly) {
   if (t) return `konu:${String(t).toLowerCase()}`;
-  if (f === "ozel") return `ozel:${m || "ozel"}`;
+  if (f === "ozel") return "ozel:ozel";
   if (f === "haberler") return `haberler:${s6 ? "6s" : "tum"}`;
   return f || "ozel";
 }
@@ -540,9 +512,9 @@ function ozelSira(list, a) {
   }
   return ozel.ids.map(id => kart.get(id)).filter(Boolean);
 }
-const ozelMi = () => gorunum === "ilk" && activeFilter === "ozel" && activeMode === "ozel" && !activeCustomTopic;
+const ozelMi = () => gorunum === "ilk" && activeFilter === "ozel" && !activeCustomTopic;
 let pay = null; // günün 50 kartı: { once, sinir, kalan, doldu }; süreli okumada ve öteki sekmelerde boştur
-const sayacYaz = (i, n) => `${(pay?.once || 0) + i + 1} / ${(pay?.once || 0) + n}`;
+const sayacYaz = (i, n) => (pay || sure ? `${(pay?.once || 0) + i + 1} / ${(pay?.once || 0) + n}` : "Başlıklar");
 export function akisElliDevam() {
   const eski = currentVisibleCardId, i = ozel.ids.indexOf(eski);
   elliArtir(); saveLocal(); pushPersonalToCloud();
@@ -555,7 +527,7 @@ function sureDoldur(dk) {
   sure = { dk, erken: !remoteFeedCards.length, ids: sureyeGore(getDisplayCards(), dk).map(c => c.id) }; // erken: haberler inmeden açıldı, inince yeniden dolar
 }
 export function akisSure(dk) {
-  sure = null; modeMenuOpen = false; activeFilter = activeMode = "ozel"; activeCustomTopic = ""; currentVisibleCardId = null;
+  sure = null; modeMenuOpen = false; activeFilter = "ozel"; activeCustomTopic = ""; currentVisibleCardId = null;
   const a = ensureAkisState();
   a.lastCardId = ""; ozel.tazele = true; ozel.ts = 0;
   if (dk) sureDoldur(dk);
@@ -585,7 +557,7 @@ let geceAcik = 0, geceBekleyen = 0;
 export function akisGeceAc() { geceAcik = Date.now(); ozel.tazele = true; modeMenuOpen = false; renderAkis(); }
 function getDisplayCards() {
   const list = _getDisplayCardsRaw();
-  if ((activeFilter === "ozel" && activeMode === "ozel" && !activeCustomTopic) || (activeFilter === "sayi" && !activeCustomTopic)) {
+  if ((activeFilter === "ozel" && !activeCustomTopic) || (activeFilter === "sayi" && !activeCustomTopic)) {
     return list;
   }
   return sekmeSirasiKoru(list);
@@ -596,10 +568,6 @@ function _getDisplayCardsRaw() {
   const muted = a.mutedWords || [];
   if (activeFilter === "sayi" && !activeCustomTopic) return sayiListesi.map(findCardById).filter(Boolean);
   let list = getAllCards().filter(c => c._sharedMeta || c.paylas || (!isCardMuted(c, muted) && okunurMu(c) && (activeCustomTopic || !oructaKart(c))));
-
-  if (activeMode === "pozitif" && activeFilter === "ozel") {
-    list = list.filter(c => c._sharedMeta || !isNegativeCard(c));
-  }
 
   if (activeCustomTopic) {
     const q = activeCustomTopic.toLowerCase();
@@ -631,7 +599,7 @@ function _getDisplayCardsRaw() {
     const kalan = list.filter(c => !geceyeAgir(c) || oturumda.has(c.id));
     geceBekleyen = list.length - kalan.length; list = kalan;
   } else geceBekleyen = 0;
-  if (activeFilter === "ozel" && activeMode === "ozel") return ozelSira(list, a);
+  if (activeFilter === "ozel") return ozelSira(list, a);
 
   if (activeFilter === "haberler") {
     let newsList = list.filter(c => isNewsCard(c) && !c.eskiOlay);
@@ -644,31 +612,6 @@ function _getDisplayCardsRaw() {
 
   if (activeFilter !== "all" && activeFilter !== "ozel") {
     list = list.filter(c => c.category === activeFilter);
-  }
-
-  if (activeFilter === "ozel") {
-    const sharedTop = list.filter(c => c._sharedMeta);
-    const rest = list.filter(c => !c._sharedMeta);
-    const scored = rest.map(c => ({ c, s: scoreCardForProfile(c, a) })).sort((x, y) => y.s - x.s);
-    const unseen = scored.filter(x => !(a.seenIds || []).includes(x.c.id));
-    const pool = unseen.length >= 4 ? unseen : scored;
-    const top = pool.map(x => x.c);
-    let ordered = top;
-    if (top.length >= 6) {
-      const discovery = top.slice(Math.floor(top.length * 0.65));
-      const main = top.slice(0, Math.floor(top.length * 0.65));
-      const mixed = [];
-      let dIdx = 0;
-      for (let i = 0; i < main.length; i++) {
-        mixed.push(main[i]);
-        if ((i + 1) % 4 === 0 && dIdx < discovery.length) {
-          mixed.push(discovery[dIdx++]);
-        }
-      }
-      while (dIdx < discovery.length) mixed.push(discovery[dIdx++]);
-      ordered = mixed;
-    }
-    return [...sharedTop, ...ordered];
   }
 
   const sorted = list.sort((x, y) => {
@@ -804,7 +747,7 @@ export async function loadAkisFeed(force = false, sessiz = false) {
   } finally {
     feedLoading = false;
     if (sessiz) { if (!ayni) sessizCiz(); }
-    else if (akisAcik() && gorunum !== "deste") akisCizKal();
+    else if (akisAcik()) akisCizKal();
     akisSayiHazirla();
     haberTara();
   }
@@ -818,7 +761,7 @@ function akisAdaylar() {
 // Bilgi kartları okunacak haberlere bağlansın diye sıradaki kartlar önce verilir.
 const ilkBesOnde = () => ozelSira(birKez(getAllCards().filter(c => !c.video && !c.tekrar && okunurMu(c) && !oructaKart(c)), ensureAkisState()), ensureAkisState()).filter(c => c.isNews);
 export function akisSayiHazirla() {
-  return akisHazirla({ aday: akisAdaylar, hepsi: () => remoteFeedCards, ek: [() => zevkHazirla(getAllCards().filter(c => okunurMu(c))), diziHazirla, () => bilgiHazirla(ilkBesOnde()), bilgiOnar, () => yeniBul(remoteFeedCards.map(kartHazirla)), uydurmaKur, () => sonraHazirla(remoteFeedCards.map(kartHazirla)), isteklerTazele], degisti: () => { ozel.tazele = true; sessizCiz(); } });
+  return akisHazirla({ aday: akisAdaylar, hepsi: () => remoteFeedCards, ek: [() => zevkHazirla(getAllCards().filter(c => okunurMu(c))), diziHazirla, () => bilgiHazirla(ilkBesOnde()), bilgiOnar, () => yeniBul(remoteFeedCards.map(kartHazirla)), () => sonraHazirla(remoteFeedCards.map(kartHazirla)), isteklerTazele], degisti: () => { ozel.tazele = true; sessizCiz(); } });
 }
 // Yeniden çizerken kaydırma yeri korunur.
 function akisCizKal() {
@@ -880,7 +823,7 @@ export function akisVideoAc(id) {
   const c = findCardById(id);
   if (!c?.kisaVideo?.uzun) return false;
   onde = id; oturumda.add(id); sure = null; panoAcik = ""; modeMenuOpen = topicBarOpen = inSavedView = false; openDetailCardId = null;
-  activeFilter = activeMode = "ozel"; activeCustomTopic = ""; gorunum = "ilk"; ozel.tazele = true; ozel.ts = 0;
+  activeFilter = "ozel"; activeCustomTopic = ""; gorunum = "ilk"; ozel.tazele = true; ozel.ts = 0;
   currentVisibleCardId = id; ensureAkisState().lastCardId = id;
   renderAkis();
   return true;
@@ -999,9 +942,9 @@ function canliFoto(kart, c) {
 }
 export function akisGit(ad) {
   flushDwellSignal(); sesKes(); panoAcik = "";
-  if (["deste", "sohbet"].includes(ad) && gorunum === "dergi") ekranSifirla(ad);
+  if (ad === "sohbet" && gorunum === "dergi") ekranSifirla(ad);
   if (ad === "dergi") activeCustomTopic = "";
-  if (ad !== "sinema" && ad !== "tavsan" && activeFilter === "sayi") { activeFilter = "ozel"; currentVisibleCardId = null; }
+  if (ad !== "sinema" && activeFilter === "sayi") { activeFilter = "ozel"; currentVisibleCardId = null; }
   gorunum = ad; inSavedView = modeMenuOpen = topicBarOpen = false; openDetailCardId = null;
   renderAkis();
 }
@@ -1300,19 +1243,6 @@ export function setAkisFilter(catId) {
   if (activeFilter !== "haberler") last6hOnly = false;
   konuEskiAcik = false;
   inSavedView = false;
-  const hedefId = sekmeYeri.get(sekmeAnahtari()) || "";
-  currentVisibleCardId = hedefId || null;
-  ensureAkisState().lastCardId = hedefId;
-  renderAkis();
-}
-
-export function setAkisMode(modeId) {
-  if (currentVisibleCardId) sekmeYeriKaydet(currentVisibleCardId);
-  sure = null;
-  activeMode = AKIS_MODES.some(m => m.id === modeId) ? modeId : "ozel";
-  modeMenuOpen = false;
-  activeFilter = "ozel";
-  activeCustomTopic = "";
   const hedefId = sekmeYeri.get(sekmeAnahtari()) || "";
   currentVisibleCardId = hedefId || null;
   ensureAkisState().lastCardId = hedefId;
@@ -1647,10 +1577,10 @@ function renderAkisModeOverlay() {
   host.innerHTML = `<div class="ak-ortu${gorunum === "ilk" ? " koyu" : ""}" onclick="if(event.target===this)akisSuz()"><div class="ak-sayfa">
     <h3>Ne okuyalım?</h3>
     <h4>Ne kadar vaktin var?</h4><div class="ak-cipler">${[5, 10, 20].map(d => `<button${sec(sure?.dk === d)} onclick="akisSure(${d})">${d} dakika</button>`).join("")}<button${sec(!sure)} onclick="akisSure(0)">Süresiz</button></div>${geceBekleyen && activeFilter === "ozel" ? `<h4>Gece kapısı</h4><p class="ai-aciklama">${geceBekleyen} ağır haber sabah 6'yı bekliyor.</p><div class="ak-cipler"><button onclick="akisGeceAc()">Şimdi göster</button></div>` : ""}<h4>Tür</h4>
-    <div class="ak-cipler">${[...AKIS_CATS.slice(1, 3), ...konuSekmeleri(), ...AKIS_CATS.slice(3)].map(f => `<button${sec(!activeCustomTopic && activeFilter === f.id)} onclick="setAkisFilter('${f.id}')">${f.label}</button>`).join("")}</div>
+    <div class="ak-cipler">${AKIS_CATS.slice(3).map(f => `<button${sec(!activeCustomTopic && activeFilter === f.id)} onclick="setAkisFilter('${f.id}')">${f.label}</button>`).join("")}</div>
     ${a.pinnedTopics.length ? `<h4>Sabit konuların</h4><div class="ak-cipler">${a.pinnedTopics.map(p => `<button${sec(activeCustomTopic.toLowerCase() === p.toLowerCase())} onclick="selectPinnedAkisTopic('${escapeHtml(p).replace(/&#0?39;|'/g, "\\'")}')">${escapeHtml(p)}</button>`).join("")}</div>` : ""}
-    <h4>Sana özel sıralama</h4>${AKIS_MODES.map(m => `<button class="ak-mod${activeFilter === "ozel" && !activeCustomTopic && activeMode === m.id ? " acik" : ""}" onclick="setAkisMode('${m.id}')"><b>${m.label}</b><span>${m.desc}</span></button>`).join("")}
-    <div class="ak-cipler">${activeFilter === "haberler" ? `<button${sec(last6hOnly)} onclick="toggleAkisLast6h()">Yalnız son 6 saat</button>` : ""}<button onclick="akisPano('video')">Videoyu izlemeden öğren</button><button onclick="akisPano('istek')">Bana haber ver</button><button onclick="akisSuz();toggleAkisTopicBar('topic')">Konu iste</button><button onclick="akisSuz();toggleAkisTopicBar('link')">Linkten kart yap</button><button onclick="akisSuz();generateMoreAkisCards()"${aiGenBusy ? " disabled" : ""}>${aiGenBusy ? "Hazırlanıyor" : "5 yeni kart üret"}</button><button onclick="akisSuz();toggleAkisSavedView(true)">Saklananlar</button><button onclick="akisPano()">İlgi panon</button><button onclick="akisSuz();azUcusPaketAc()">✈️ Uçuş paketi</button>${azTekrarSayisi() ? `<button onclick="akisSuz();azKelimeTekrarAc()">📖 ${azTekrarSayisi()} kelime tekrarı</button>` : ""}<button onclick="akisPano('kapi')">Instagram kapısı</button></div>
+    <div class="ak-cipler">${activeFilter === "haberler" ? `<button${sec(last6hOnly)} onclick="toggleAkisLast6h()">Yalnız son 6 saat</button>` : ""}<button onclick="akisSuz();toggleAkisSavedView(true)">Saklananlar</button><button onclick="akisPano()">Neyi seviyorum</button></div>
+    <details class="ak-daha"><summary>Daha fazla</summary><div class="ak-cipler"><button onclick="akisSuz();toggleAkisTopicBar('topic')">Konu iste</button><button onclick="akisSuz();toggleAkisTopicBar('link')">Linkten kart yap</button><button onclick="akisPano('video')">Videoyu izlemeden öğren</button><button onclick="akisPano('istek')">Bana haber ver</button><button onclick="akisSuz();generateMoreAkisCards()"${aiGenBusy ? " disabled" : ""}>${aiGenBusy ? "Hazırlanıyor" : "5 yeni kart üret"}</button><button onclick="akisSuz();azUcusPaketAc()">✈️ Uçuş paketi</button><button onclick="akisPano('kapi')">Instagram kapısı</button></div></details>
   </div></div>`;
 }
 
@@ -1778,7 +1708,10 @@ function renderAkisDetailOverlay() {
     return;
   }
   // Yapay zekadan geçmemiş haberde maddeler metnin kendi cümleleridir, iki kez gösterilmez.
-  const hlList = getCardHighlights(detailCard).filter(h => !String(detailCard.deep || "").includes(h.slice(0, 40)));
+  // Metin kartın "Devamı" sayfasında zaten varsa pencere yalnız yapılacakları gösterir.
+  const yandaVar = gorunum === "ilk" && !inSavedView && Boolean(document.querySelector(`[data-akis-card-id="${detailCard.id}"] [data-ai-ad="devam"]`));
+  const uzunMetin = String(detailCard.deep || "").length > String(detailCard.summary || "").length + 60;
+  const hlList = yandaVar || uzunMetin ? [] : getCardHighlights(detailCard).filter(h => !String(detailCard.deep || "").includes(h.slice(0, 40)));
   const is = istekSonuc[detailCard.id] || {}, bn = detailCard.bizeNe || is.bizeNe || detailCard.personalImpact || "", parcalar = detailCard.parcalar || [], izlenen = takipte(detailCard);
   const bothSides = detailCard.bothSides && (detailCard.bothSides.pro || detailCard.bothSides.con) ? detailCard.bothSides : null;
   const timeline = Array.isArray(detailCard.timeline) ? detailCard.timeline.map(zamanSatiri).filter(Boolean) : [];
@@ -1798,14 +1731,15 @@ function renderAkisDetailOverlay() {
             ${hlList.map(h => `<div style="display:flex;gap:7px;font-size:15.5px;line-height:1.42;color:#f1f5f9;"><span style="color:#38bdf8;font-weight:900;">•</span><span>${decorateWithGlossary(h, detailCard.glossary)}</span></div>`).join("")}
           </div>
         ` : ""}
-        <div style="font-size:16.5px;line-height:1.55;color:#e2e8f0;margin-bottom:12px;">${metinHtml(detailCard, decorateWithGlossary)}</div>
+        ${yandaVar ? "" : `<div style="font-size:16.5px;line-height:1.55;color:#e2e8f0;margin-bottom:12px;">${metinHtml(detailCard, decorateWithGlossary)}</div>`}
+        <div class="ak-isler ana"><button onclick="askJarvisAboutAkisCard('${detailCard.id}')">JARVIS'e sor</button><button onclick="toggleAkisSaveCard('${detailCard.id}')">${savedSet.has(detailCard.id) ? "Saklı" : "Sakla"}</button><button onclick="openAkisShareSheet('${detailCard.id}')">Gönder</button><button onclick="${String(detailCard.deep || "").length > 900 ? "azBesDkOzetDinle" : "akisDinleKart"}('${detailCard.id}')">Dinle</button></div>
+        <details class="ak-daha"><summary>Daha fazla</summary>
 
         ${gorunum === "ilk" && !detailCard._sharedMeta ? `<div class="ak-kutu"><b>Bunu neden gördün?</b> ${escapeHtml(nedenSozu(detailCard))}${konulari(detailCard).slice(0, 2).map(k => { const y = escapeHtml(k).replace(/&#0?39;/g, "\\'"); return `<div class="ai-duzelt"><span>${escapeHtml(k)}</span><button onclick="akisKonu('${y}',1.5)">Daha çok</button><button onclick="akisKonu('${y}',-1.5)">Daha az</button><button onclick="akisKonu('${y}','oruc')">Bir hafta sus</button><button onclick="akisKonu('${y}','kapat')">Gösterme</button></div>`; }).join("")}<button onclick="closeAkisDetail();akisPano()">İlgi panosunu aç</button></div>` : ""}
         ${bn ? `<div class="ak-kutu"><b>Bize ne?</b> ${escapeHtml(bn)}</div>` : ""}
         ${parcalar.length > 1 ? `<div class="ak-kutu"><b>Bu olayı yazanlar</b>${parcalar.map(p => `<p>${p.url ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener">${escapeHtml(p.source)}</a>` : escapeHtml(p.source)}: ${escapeHtml(p.title)}</p>`).join("")}${detailCard.fark || is.fark ? `<p><b>Ayrıştıkları yer:</b> ${escapeHtml(is.fark || detailCard.fark)}</p>` : `<button onclick="akisIstek('${detailCard.id}','fark')">${is.mesgul === "fark" ? "Karşılaştırıyorum" : "Nerede ayrışıyorlar?"}</button>`}</div>` : ""}
         ${izlenen && izlenen.parca.length > 1 ? `<div class="ak-kutu"><b>Bu olayda bugüne kadar</b>${izlenen.parca.map(p => `<p><small>${new Date(p.ts).toLocaleDateString("tr-TR", { day: "numeric", month: "long" })}</small> ${escapeHtml(p.y || p.t)}</p>`).join("")}</div>` : ""}
-        ${azKartNotlariHtml(detailCard.id)}
-        <div class="ak-isler">${bn ? "" : `<button onclick="akisIstek('${detailCard.id}','bizeNe')">${is.mesgul === "bizeNe" ? "Bakıyorum" : "Bize ne?"}</button>`}${detailCard.isNews ? `<button onclick="akisTakip('${detailCard.id}')">${izlenen ? "Takibi bırak" : "Devamını takip et"}</button>` : ""}${gorunum === "ilk" ? "" : `<button onclick="akisTavsan('${detailCard.id}')">Tavşan deliğine in</button>`}<button onclick="akisDinleKart('${detailCard.id}')">Dinle</button><button onclick="azBesDkOzetDinle('${detailCard.id}')">🎧 5 dk Özet</button><button onclick="azVurgulaAc('${detailCard.id}')">🖍️ Vurgula</button><button onclick="azKelimeKaydetAc('${detailCard.id}')">📖 Kelime</button></div>
+        <div class="ak-isler">${bn ? "" : `<button onclick="akisIstek('${detailCard.id}','bizeNe')">${is.mesgul === "bizeNe" ? "Bakıyorum" : "Bize ne?"}</button>`}${detailCard.isNews ? `<button onclick="akisTakip('${detailCard.id}')">${izlenen ? "Takibi bırak" : "Devamını takip et"}</button>` : ""}<button onclick="openAkisTransferSheet('${detailCard.id}')">İşe çevir</button><button onclick="akisKapakYap('${detailCard.id}')">${escapeHtml(profileDisplayName(partnerProfileId()))} için kapak yap</button>${detailCard.url ? `<a href="${escapeHtml(detailCard.url)}" target="_blank" rel="noopener">Kaynağı aç</a>` : ""}</div>
 
 
         ${bothSides ? `
@@ -1836,7 +1770,7 @@ function renderAkisDetailOverlay() {
           </div>
         ` : ""}
 
-        <div class="ak-isler alt"><button onclick="askJarvisAboutAkisCard('${detailCard.id}')">JARVIS'e sor</button><button onclick="openAkisShareSheet('${detailCard.id}')">Gönder</button><button onclick="toggleAkisSaveCard('${detailCard.id}')">${savedSet.has(detailCard.id) ? "Saklı" : "Sakla"}</button><button onclick="openAkisTransferSheet('${detailCard.id}')">İşe çevir</button><button onclick="akisKapakYap('${detailCard.id}')">${escapeHtml(profileDisplayName(partnerProfileId()))} için kapak yap</button>${detailCard.url ? `<a href="${escapeHtml(detailCard.url)}" target="_blank" rel="noopener">Kaynağı aç</a>` : ""}</div>
+        </details>
       </div>
     </div>
   `;
@@ -1878,7 +1812,6 @@ export function handleAkisBack() {
   if (panoAcik) { akisPano(""); return true; }
   if (modeMenuOpen) { modeMenuOpen = false; renderAkisModeOverlay(); return true; }
   if (openDetailCardId) { closeAkisDetail(); return true; }
-  if (gorunum === "tavsan") { akisGit("sinema"); return true; }
   if (gorunum !== kok) { akisGit(kok); return true; }
   sesKes();
   return false;
@@ -2096,7 +2029,7 @@ function sinemaKarti(c, idx, { saklanan, begenilen, gece }) {
 }
 function sinemaHtml(a, cards, gece) {
   const o = { saklanan: new Set(a.saved.map(x => x.id)), begenilen: new Set(a.likedIds), gece }, sayi = activeFilter === "sayi" && !activeCustomTopic, sf = sofra();
-  const ad = activeCustomTopic || (sayi ? "" : activeFilter === "ozel" ? AKIS_MODES.find(m => m.id === activeMode).label : AKIS_CATS.find(f => f.id === activeFilter)?.label || "Hepsi");
+  const ad = activeCustomTopic || (sayi ? "" : activeFilter === "ozel" ? "Sana özel" : AKIS_CATS.find(f => f.id === activeFilter)?.label || "Hepsi");
   return `<header class="ak-sinust"><button class="ak-geri" onclick="akisGit('dergi')" aria-label="Kapağa dön">‹</button>${sayi && cards.length <= 16 ? `<div id="akCizgi" class="ak-cizgi">${cards.map((_, i) => `<i${i ? "" : ' class="dolu"'}></i>`).join("")}</div>` : `<span id="akisIndexPill">${cards.length ? 1 : 0} / ${cards.length}</span><button class="ak-suz" onclick="akisSuz()">${escapeHtml(ad)} ▾</button>`}</header>
     <div id="akisReelsFeed" class="ak-kaydir">${cards.map((c, i) => sinemaKarti(c, i, o)).join("")}
       <article class="ak-bitis">${sayi ? `<h3>Sayı bitti.</h3>${sf ? `<p>Bu akşam sofrada: ${escapeHtml(sf.soru)}</p>` : `<p>Bugünlük bu kadar yeter.</p>`}<button onclick="akisGit('dergi')">Kapağa dön</button><button onclick="akisTumu()">Bütün akışa geç</button>` : `<h3>${cards.length ? "Hepsini gördün." : last6hOnly ? "Son 6 saatte yeni haber yok." : "Burada kart yok."}</h3><p>${cards.length ? "İstersen ilgi alanlarına göre yeni kart üretebilirim." : "Başka bir tür seçebilir ya da yeni kart isteyebilirsin."}</p>${last6hOnly ? `<button onclick="toggleAkisLast6h()">Bütün haberleri göster</button>` : ""}<button onclick="generateMoreAkisCards()"${aiGenBusy ? " disabled" : ""}>${aiGenBusy ? "Hazırlanıyor" : "5 yeni kart üret"}</button><button onclick="loadAkisFeed(true)">Haberleri yenile</button>`}</article>
@@ -2127,7 +2060,7 @@ export function renderAkis() {
   sonEkran = ekran;
   const resumeId = currentVisibleCardId || a.lastCardId || "", merkez = Math.max(0, cards.findIndex(c => c.id === resumeId));
   root.innerHTML = `<div id="akisShell" class="ak-kabuk${gece ? " gece" : ""}" style="--ak-koyu:${(0.5 + getAkisPanelOpacity() / 170).toFixed(2)}">
-    ${inSavedView ? saklananHtml(a) : ilk ? ilkCiz({ a, cards, gece, cats: AKIS_CATS, meta: CAT_META, modAdi: activeMode === "ozel" ? "" : AKIS_MODES.find(m => m.id === activeMode)?.label.replace(/^[^\p{L}]+/u, ""), activeFilter, activeCustomTopic, last6hOnly, feedNotu: feedNotu(), ceviriBekleyen: dil() === "en" ? 0 : remoteFeedCards.filter(c => c.isNews !== false && !okunurMu(c)).length, bekle: feedLoading && !remoteFeedCards.length, aiGenBusy, aiVar: Boolean(state.config.geminiKey), sozluk: decorateWithGlossary, gecmisDurum, konuEski, geceBekleyen: activeFilter === "ozel" ? geceBekleyen : 0, sure: activeFilter === "ozel" && !activeCustomTopic ? sure : null, merkez, pay: pay && { ...pay, ogrendi: ogrenmeSozu() }, sayac: sayacYaz(merkez, cards.length), yeniler: new Set(cards.filter(yeniHaber).map(c => c.id)), yeniSayi: cards.filter(c => yeniHaber(c) && !a.seenIds.includes(c.id)).length, guncel: feedZamani ? yazimSozu(feedZamani) : "" }) : sinema ? sinemaHtml(a, cards, gece) : ciz()}
+    ${inSavedView ? saklananHtml(a) : ilk ? ilkCiz({ a, cards, gece, cats: AKIS_CATS, meta: CAT_META, activeFilter, activeCustomTopic, last6hOnly, feedNotu: feedNotu(), ceviriBekleyen: dil() === "en" ? 0 : remoteFeedCards.filter(c => c.isNews !== false && !okunurMu(c)).length, bekle: feedLoading && !remoteFeedCards.length, aiGenBusy, aiVar: Boolean(state.config.geminiKey), sozluk: decorateWithGlossary, gecmisDurum, konuEski, geceBekleyen: activeFilter === "ozel" ? geceBekleyen : 0, sure: activeFilter === "ozel" && !activeCustomTopic ? sure : null, merkez, pay: pay && { ...pay, ogrendi: ogrenmeSozu() }, sayac: sayacYaz(merkez, cards.length), yeniler: new Set(cards.filter(yeniHaber).map(c => c.id)), yeniSayi: cards.filter(c => yeniHaber(c) && !a.seenIds.includes(c.id)).length, guncel: [activeCustomTopic || (activeFilter === "ozel" ? "Sana özel" : activeFilter === "haberler" ? "Haber" : (konuSekmesi(activeFilter)?.label || AKIS_CATS.find(f => f.id === activeFilter)?.label || "").replace(/^[^\p{L}]+/u, "")), feedZamani ? yazimSozu(feedZamani).replace(/^bugün /, "") : ""].filter(Boolean).join(" · ") }) : sinema ? sinemaHtml(a, cards, gece) : ciz()}
     <div id="akisModeOverlay"></div><div id="akisDetailOverlay"></div><div id="akisTopicOverlay"></div><div id="akisAuxOverlay"></div>
   </div>`;
   if (akisAcik() && feedLoadedOnce && ilk) { const d = gelisDurumu(); d.son = d.etkin = Date.now(); gelisSakla(); }

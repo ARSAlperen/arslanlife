@@ -1034,8 +1034,8 @@ body[data-ekran="home"] #kkGok, body:not([data-ekran]) #kkGok { display: block; 
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: var(--r-pill); background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.62.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.62.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.63.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.63.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -4333,3 +4333,10 @@ h2.sa-orta { color: #fff; font-size: 20px; }
 .ai-sayac .ai-yeni { pointer-events: auto; border: 0; border-radius: var(--r-pill); min-height: 34px; padding: 3px 12px; background: #ffdcae; color: #2a1c05; font-size: 14px; font-weight: 750; }
 .ai-sayac .ai-yeni[hidden] { display: none; }
 .ai-yeni-et { display: inline-block; padding: 1px 7px; border-radius: var(--r-sm); background: #ffdcae; color: #2a1c05; font-weight: 800; text-shadow: none; }
+/* Fotoğrafı olmayan kart: boş renk yerine büyük yazı ortada */
+.ai-kart.fotosuz .ai-yazi { justify-content: center; }
+.ai-kart.fotosuz .ai-sayfa:first-child h3 { font-size: clamp(30px, 9vw, 40px); line-height: 1.16; }
+.ai-kart.fotosuz .ai-sayfa:first-child .ai-ozet { font-size: 19px; }
+/* "Daha fazla" katlaması */
+.ak-daha { margin: 8px 0; } .ak-daha summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; opacity: .85; }
+.ak-sayfa .ak-cipler + .ak-cipler { margin-top: 14px; }

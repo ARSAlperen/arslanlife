@@ -1,12 +1,12 @@
-// Akış & Okuma Zekâsı (uçuş paketi, kelime defteri, vurgu, sesli özet, kitap ↔ film):
+// Akış & Okuma Zekâsı (uçuş paketi, sesli özet, kitap ↔ film):
 // - 35/#11 + 100/#28: EN Kelime Defteri + SM-2 Aralıklı Tekrar (yalnızca günü gelen varsa 1 hap)
 // - 35/#12: Uçuş Öncesi Çevrimdışı Paket (kullanıcıya kaç kart istediğini sorar: 50/100/150/Özel + MB)
 // - 100/#21: Satır Vurgulama & Kenar Notu (mevcut Akış kart detayında)
 // - 100/#27: Uzun Kart 5 dk Sesli Özet (mevcut kart detayında tek buton)
 // - 100/#29: Kitap ↔ Film Uyarlama Bağı (mevcut Kitap ve Film detay pencerelerinde 1 satır)
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.62.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.62.0";
-import { showToast, haptic } from "./ui.js?v=9.62.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.63.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.63.0";
+import { showToast, haptic } from "./ui.js?v=9.63.0";
 
 const UCUS_KEY = "arslanlife_ucus_paket_v1";
 
@@ -111,108 +111,6 @@ export function azUcusPaketSil() {
   azModalKapat();
 }
 
-// ================= 35/#11 + 100/#28 EN KELİME DEFTERİ & SM-2 ARALIKLI TEKRAR =================
-export const azTekrarSayisi = () => azTekrarBekleyenler().length;
-function azTekrarBekleyenler() {
-  const z = azVeri();
-  const simdi = Date.now();
-  return z.kelimeler.filter(k => (k.nextDue || 0) <= simdi);
-}
-
-export function azKelimeKaydetAc(cardId) {
-  const c = _kanca.kartBul(cardId);
-  const w = prompt("Kaydetmek istediğin İngilizce kelime / ifade:", "");
-  if (!w || !w.trim()) return;
-  const anlam = prompt(`"${w.trim()}" Türkçe anlamı (boş bırakabilirsin):`, "") || "";
-  const z = azVeri();
-  if (z.kelimeler.some(x => x.word.toLowerCase() === w.trim().toLowerCase())) {
-    return showToast("Bu kelime zaten defterinde var.");
-  }
-  z.kelimeler.unshift({
-    id: `w_${Date.now()}`,
-    word: w.trim(),
-    anlam: anlam.trim(),
-    ornek: c?.title ? c.title.slice(0, 90) : "",
-    ef: 2.5,
-    interval: 1,
-    reps: 0,
-    nextDue: Date.now() + 86400000
-  });
-  saveLocal();
-  pushPersonalToCloud();
-  haptic("success");
-  showToast(`📖 "${w.trim()}" kelime defterine eklendi (yarın SM-2 tekrarında çıkacak).`);
-}
-
-export function azKelimeTekrarAc() {
-  const bekleyen = azTekrarBekleyenler();
-  if (!bekleyen.length) return showToast("Bugün tekrar bekleyen kelime yok.");
-  const k = bekleyen[0];
-  azModalAc(`📖 Kelime Tekrarı (${bekleyen.length} kaldı)`, `
-    <div style="text-align:center;padding:12px 6px;">
-      <div style="font-size:22px;font-weight:800;margin-bottom:6px;">${escapeHtml(k.word)}</div>
-      ${k.ornek ? `<div class="muted" style="font-size:12px;margin-bottom:10px;">“${escapeHtml(k.ornek)}”</div>` : ""}
-      <details style="margin:10px 0;"><summary style="cursor:pointer;color:#38bdf8;font-size:13px;">Anlamını göster</summary>
-        <div style="margin-top:6px;font-size:15px;font-weight:600;">${escapeHtml(k.anlam || "Anlam girilmemiş")}</div>
-      </details>
-      <div class="grid-3" style="gap:6px;margin-top:12px;">
-        <button type="button" class="btn btn-sm btn-ghost" onclick="azSm2Puanla('${escapeHtml(k.id)}',1)">Zor (Yarın)</button>
-        <button type="button" class="btn btn-sm btn-cyan" onclick="azSm2Puanla('${escapeHtml(k.id)}',3)">İyi</button>
-        <button type="button" class="btn btn-sm btn-green" onclick="azSm2Puanla('${escapeHtml(k.id)}',5)">Kolay</button>
-      </div>
-    </div>
-  `);
-}
-
-export function azSm2Puanla(id, q) {
-  const z = azVeri();
-  const k = z.kelimeler.find(x => x.id === id);
-  if (!k) return azModalKapat();
-  const kalite = Number(q) || 3;
-  if (kalite < 3) {
-    k.reps = 0;
-    k.interval = 1;
-  } else {
-    k.reps = (k.reps || 0) + 1;
-    if (k.reps === 1) k.interval = 1;
-    else if (k.reps === 2) k.interval = 6;
-    else k.interval = Math.round((k.interval || 6) * (k.ef || 2.5));
-    k.ef = Math.max(1.3, (k.ef || 2.5) + (0.1 - (5 - kalite) * (0.08 + (5 - kalite) * 0.02)));
-  }
-  k.nextDue = Date.now() + k.interval * 86400000;
-  saveLocal();
-  pushPersonalToCloud();
-  haptic("light");
-  if (azTekrarBekleyenler().length) azKelimeTekrarAc();
-  else { azModalKapat(); showToast("✅ Günün kelime tekrarı tamamlandı!"); _kanca.yenile(); }
-}
-
-// ================= 100/#21 SATIR VURGULAMA & KENAR NOTU =================
-export function azVurgulaAc(cardId) {
-  const c = _kanca.kartBul(cardId);
-  const alinti = prompt("Vurgulamak istediğin satır / cümle:", (c?.highlights?.[0] || c?.title || "").slice(0, 120));
-  if (!alinti || !alinti.trim()) return;
-  const not = prompt("Kenar notun (isteğe bağlı):", "") || "";
-  const z = azVeri();
-  if (!Array.isArray(z.notlar[cardId])) z.notlar[cardId] = [];
-  z.notlar[cardId].unshift({ text: alinti.trim(), note: not.trim(), ts: Date.now() });
-  saveLocal();
-  pushPersonalToCloud();
-  haptic("success");
-  showToast("🖍️ Vurgu ve not karta kaydedildi.");
-  _kanca.detayAc(cardId);
-}
-
-export function azKartNotlariHtml(cardId) {
-  const z = azVeri();
-  const liste = z.notlar[cardId] || [];
-  if (!liste.length) return "";
-  return `<div class="az-vurgular">${liste.map(n => `<div class="az-vurgu-item">
-    <div>🖍️ <mark>${escapeHtml(n.text)}</mark></div>
-    ${n.note ? `<div class="muted" style="font-size:12px;margin-top:3px;">Not: ${escapeHtml(n.note)}</div>` : ""}
-  </div>`).join("")}</div>`;
-}
-
 // ================= 100/#27 UZUN KART 5 DK SESLİ ÖZET =================
 export function azBesDkOzetDinle(cardId) {
   const c = _kanca.kartBul(cardId);
@@ -277,7 +175,7 @@ export function azFilmKitapBagHtml(film) {
 export function azFilmeGit(id) { _kanca.ekranaGit("film", id); }
 export function azKitabaGit(id) { _kanca.ekranaGit("kitap", id); }
 
-// Ufak modal yardımcısı (uçuş paketi ve kelime tekrarı için)
+// Ufak modal yardımcısı (uçuş paketi için)
 function azModalAc(baslik, icerik) {
   let m = document.getElementById("azModal");
   if (!m) {
