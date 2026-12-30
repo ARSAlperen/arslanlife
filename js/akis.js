@@ -1,32 +1,32 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.61.0";
-import { azKancaKur, azKartNotlariHtml, azUcusPaketOku, azTekrarSayisi } from "./akis-zeka.js?v=9.61.0";
-import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.61.0";
-import { formDoldur } from "./etkinlik.js?v=9.61.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.61.0";
-import { showToast, shareViaWhatsApp } from "./ui.js?v=9.61.0";
-import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.61.0";
-import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.61.0";
-import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.61.0";
-import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, yazimSozu, YAN_IPUCU } from "./akis-ilk.js?v=9.61.0";
-import { atlaBagla, atlaKapat } from "./akis-atla.js?v=9.61.0";
-import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.61.0";
-export { akisDurdur } from "./akis-cubuk.js?v=9.61.0";
-import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.61.0";
-import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.61.0";
-import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.61.0";
-import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.61.0";
-import { videoCiz, videoHook, videoLinki, videoSil, videolarim } from "./akis-video.js?v=9.61.0";
-import { kapiAcik, izlenenVideo, kapiAl } from "./jarvis-kapi.js?v=9.61.0";
-import { sunucu } from "./bildirim.js?v=9.61.0";
-import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.61.0";
-import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.61.0";
-import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.61.0";
-import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.61.0";
-import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.61.0";
-import { bosDurum, gelisYaz, oturumBak, yeniMi, sirayiSurdur, zamanSirasi, oneAlinacak } from "./akis-sira.js?v=9.61.0";
-import { onemi } from "./akis-ilgi.js?v=9.61.0";
-import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.61.0";
-import { kartKonuMu } from "./suzgec.js?v=9.61.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.62.0";
+import { azKancaKur, azKartNotlariHtml, azUcusPaketOku, azTekrarSayisi } from "./akis-zeka.js?v=9.62.0";
+import { callGemini, extractJsonObject, geminiLinkOku } from "./gemini.js?v=9.62.0";
+import { formDoldur } from "./etkinlik.js?v=9.62.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.62.0";
+import { showToast, shareViaWhatsApp } from "./ui.js?v=9.62.0";
+import { taramaIste, taramaAnahtari } from "./akilliev.js?v=9.62.0";
+import { akisHazirla, olaylariKur, olayKimligi, olayGoruldu, ayniHaber, zamanSatiri, kartHazirla, okunurMu, okunduYaz, sayiKartlari, sayiOku, sofra, takipDegistir, takipte, bizeNeSor, farkSor, gecmisOku, gecmisSor } from "./akis-sayi.js?v=9.62.0";
+import { EKRAN, dergiHook, ekranSifirla, dinle, sesKes, turAdi } from "./akis-dergi.js?v=9.62.0";
+import { ilkCiz, pencereCiz, gorselOnar, gecmisHtml, fotoOrani, yazimSozu, YAN_IPUCU } from "./akis-ilk.js?v=9.62.0";
+import { atlaBagla, atlaKapat } from "./akis-atla.js?v=9.62.0";
+import { konulari, konuOgren, konuAyarla, sirala, yuvalar, nedenSozu, hatirlaEkle, hatirlaSil, siradakiHatirlatma, hatirlatildi, sureyeGore, kartSaniye, arsivle, GENEL, oructaKart, orucBitenler } from "./akis-ilgi.js?v=9.62.0";
+export { akisDurdur } from "./akis-cubuk.js?v=9.62.0";
+import { yerGetir, yerHtml, yerHook, yerKartBul } from "./akis-yer.js?v=9.62.0";
+import { yapimGetir, yapimHtml, yapimHook, konuSekmeleri, konuSekmesi } from "./akis-yapim.js?v=9.62.0";
+import { cubukKur, cubukGit, cubukSok, komut, videoBozuk } from "./akis-cubuk.js?v=9.62.0";
+import { bilgiKartlari, bilgiHazirla, yeniBul, yeniKismi, diziHazirla, konudanKart, videoHavuzu, bilgiOnar, resimBul } from "./akis-bilgi.js?v=9.62.0";
+import { videoCiz, videoHook, videoLinki, videoSil, videolarim } from "./akis-video.js?v=9.62.0";
+import { kapiAcik, izlenenVideo, kapiAl } from "./jarvis-kapi.js?v=9.62.0";
+import { sunucu } from "./bildirim.js?v=9.62.0";
+import { dil, dilSec, dildeGoster, ingilizceHazirla } from "./akis-dil.js?v=9.62.0";
+import { ekHook, akisKapakYap, kapakKarti, uydurmaKur, isOner, isOneriCiz } from "./akis-ek.js?v=9.62.0";
+import { asamaKarti, asamaGoruldu, sonraKarti, sonraHazirla, istekler, istekEkle, istekSil, isteklerTazele, okuduEkle, okuduYolla, geceMi, geceyeAgir } from "./akis-takip.js?v=9.62.0";
+import { yarimKart, yarimBak, yarimGit, yarimSil, yarimYaz, metinHtml } from "./akis-yarim.js?v=9.62.0";
+import { panoCiz, kapiCiz, istekCiz } from "./akis-pano.js?v=9.62.0";
+import { bosDurum, gelisYaz, oturumBak, yeniMi, sirayiSurdur, zamanSirasi, oneAlinacak } from "./akis-sira.js?v=9.62.0";
+import { onemi } from "./akis-ilgi.js?v=9.62.0";
+import { zevkHazirla, zevkTum, zevkUnut, elliGordum, elliGeri, elliArtir, elliKes, ogrendim, ogrenmeSozu } from "./akis-zevk.js?v=9.62.0";
+import { kartKonuMu } from "./suzgec.js?v=9.62.0";
 
 const AKIS_CATS = [
   { id: "ozel", label: "✨ Sana Özel" },
@@ -282,6 +282,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) { flushDwellSignal(); okuduYolla(); videoDur(); }
   else if (akisAcik() && currentVisibleCardId && !inSavedView) { dwellCardId = currentVisibleCardId; dwellStartTs = Date.now(); }
 });
+let hizliGecti = false;
 function flushDwellSignal() {
   if (!dwellCardId || !dwellStartTs) return;
   const elapsedMs = Date.now() - dwellStartTs;
@@ -295,7 +296,9 @@ function flushDwellSignal() {
   if (elapsedMs >= 2500 && !card.hatirla) { recordWeeklyRead(card); arsivle(card); if (!card.video) okunduYaz(card); okuduEkle(card); }
   // Kartın kendi uzunluğuna göre: sonuna kadar okunan çok, yarım bırakılan az, göz atılıp geçilen eksi öğretir.
   if (elapsedMs >= 5000 && elapsedMs < 90000) recordTasteSignal(card, elapsedMs / 1000 >= kartSaniye(card) * 0.7 ? 1 : 0.5);
-  else if (elapsedMs >= 500 && elapsedMs < 1700) recordTasteSignal(card, -0.35);
+  // Art arda hızlı geçmek göz taramasıdır, konuyu sevmemek değil: yalnız tek başına atlanan kart eksi öğretir.
+  else if (elapsedMs >= 500 && elapsedMs < 1700 && !hizliGecti) recordTasteSignal(card, -0.2);
+  hizliGecti = elapsedMs < 1700;
 }
 
 function markCardSeen(cardId) {
@@ -482,6 +485,7 @@ function isNewsCard(c) {
 const sekmeYeri = new Map();   // anahtar -> son görülen kart kimliği
 const sekmeSirasi = new Map(); // anahtar -> kart kimlikleri
 let gozlemKilitTs = 0;         // scrollTop otururken IntersectionObserver 0. kartı ezmesin
+const hayalMi = (c) => Boolean(c.tags?.includes("hayal")) && !c._sharedMeta;
 function sekmeAnahtari(f = activeFilter, m = activeMode, t = activeCustomTopic, s6 = last6hOnly) {
   if (t) return `konu:${String(t).toLowerCase()}`;
   if (f === "ozel") return `ozel:${m || "ozel"}`;
@@ -569,7 +573,9 @@ function birKez(list, a) {
   // Bu oturumda açılan önce gelir ki eşi değil kendisi kalsın; sonra olayı bilinen, sonra çok kaynaklı.
   const oncelik = (c) => (c.merdiven && !gordu.has(c.id) ? 200 : 0) + (oturumda.has(c.id) ? 100 : gordu.has(c.id) ? 50 : 0) + (olayKimligi(c) ? 10 : 0) + (Number(c.sourceCount) || 1);
   for (const c of [...bak].sort((x, y) => oncelik(y) - oncelik(x))) {
-    if (!oturumda.has(c.id) && (olayGoruldu(c.merdiven ? { id: c.id } : c, gordu) || kalan.some(k => ayniHaber(k, c)))) at.add(c.id);
+    const takipDevami = !gordu.has(c.id) && takipte(c);
+    if (takipDevami && !c.devami) c.devami = takipDevami.t;
+    if (!oturumda.has(c.id) && !takipDevami && (olayGoruldu(c.merdiven ? { id: c.id } : c, gordu) || kalan.some(k => ayniHaber(k, c)))) at.add(c.id);
     if (!at.has(c.id) || gordu.has(c.id)) kalan.push(c); // görülmüş kart gösterilmez ama eşlerini o da eler
   }
   return list.filter(c => !at.has(c.id));
@@ -608,6 +614,7 @@ function _getDisplayCardsRaw() {
   if (activeFilter === "video") return videolar.filter(v => !(a.videoKapali || []).includes(v.kanal) && !oructaKart(v));
   const konu = konuSekmesi(activeFilter);
   if (konu) list = list.filter(konu.uyar);
+  if (konu?.id !== "seyahat") list = list.filter(c => !hayalMi(c));
   const hepsi = list;
   list = birKez(list.filter(c => !c.video && !c.tekrar), a);
   if (konu) {
@@ -627,7 +634,7 @@ function _getDisplayCardsRaw() {
   if (activeFilter === "ozel" && activeMode === "ozel") return ozelSira(list, a);
 
   if (activeFilter === "haberler") {
-    let newsList = list.filter(isNewsCard);
+    let newsList = list.filter(c => isNewsCard(c) && !c.eskiOlay);
     if (last6hOnly) {
       const cutoff = Date.now() - 6 * 3600 * 1000;
       newsList = newsList.filter(c => (Number(c.publishedAt) || 0) >= cutoff);
@@ -806,7 +813,7 @@ export async function loadAkisFeed(force = false, sessiz = false) {
 // Kapağa konacak adaylar: susturulanlar ve bilgi kartları dışında, puan sırasıyla.
 function akisAdaylar() {
   const a = ensureAkisState();
-  return getAllCards().filter(c => c.isNews && !c._sharedMeta && !isCardMuted(c, a.mutedWords) && !oructaKart(c)).map(c => ({ c, s: scoreCardForProfile(c, a) })).sort((x, y) => y.s - x.s).map(x => x.c);
+  return getAllCards().filter(c => c.isNews && !c._sharedMeta && !hayalMi(c) && !isCardMuted(c, a.mutedWords) && !oructaKart(c)).map(c => ({ c, s: scoreCardForProfile(c, a) })).sort((x, y) => y.s - x.s).map(x => x.c);
 }
 // Bilgi kartları okunacak haberlere bağlansın diye sıradaki kartlar önce verilir.
 const ilkBesOnde = () => ozelSira(birKez(getAllCards().filter(c => !c.video && !c.tekrar && okunurMu(c) && !oructaKart(c)), ensureAkisState()), ensureAkisState()).filter(c => c.isNews);

@@ -72,7 +72,9 @@ jobs:
         run: python3 tools/ucak_testi.py
 
       - name: Akış testi (yeni haber her zaman görünür)
-        run: node tools/akis_testi.mjs
+        run: |
+          node tools/akis_testi.mjs
+          python3 tools/haber_testi.py
 
       - name: Güncelleyici yama koruması testi
         run: python3 tools/yama_testi.py

@@ -2,8 +2,8 @@
 // - Çakışma çözücü boşken görünmez; yalnızca gerçek çakışma olduğunda ekran üstünde 1 satır çıkar
 // - Anlık yedekler, CSV/MD ihracat ve onaylı önbellek temizleme mevcut "Yedek" kutusunun içinde tek düzenli listede
 // - Ekran kullanım istatistiği ayrı kutu olmaz; arka planda Hepsi menüsünü akıllıca öne alır
-import { state, saveLocal, escapeHtml, yedekHazirla, yedekYukle } from "./state.js?v=9.61.0";
-import { showToast, haptic } from "./ui.js?v=9.61.0";
+import { state, saveLocal, escapeHtml, yedekHazirla, yedekYukle } from "./state.js?v=9.62.0";
+import { showToast, haptic } from "./ui.js?v=9.62.0";
 
 const SNAP_KEY = "arslanlife_snaps_v1";
 const CAKISMA_KEY = "arslanlife_cakisma_v1";

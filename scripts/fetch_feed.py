@@ -33,6 +33,7 @@ import aciklayan
 import foto
 import hayal
 import gemini_sor
+import haber_kalite
 import kanal_video
 import metin
 from olay import olaylari_topla
@@ -769,7 +770,11 @@ def main():
             existing_seeds = []
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    news, olaylar = fetch_rss_cards(max_per_source=22, hafiza=prev.get("olaylar") or [], api_key=api_key)
+    news, olaylar = fetch_rss_cards(max_per_source=14, hafiza=prev.get("olaylar") or [], api_key=api_key)
+    # Eski haber yapay zekâya hiç sorulmadan elenir: kota taze habere kalır.
+    simdi = int(time.time() * 1000)
+    once_sayi, news = len(news), [c for c in news if haber_kalite.taze_mi(c, simdi, HOBI, SEYAHAT)]
+    print(f"48 saatten (hobide 72) eski {once_sayi - len(news)} haber alınmadı.")
     news += hayal.kartlar(islenmis)
     # Önceki turda işlenen haber yeniden sorulmaz; olaya yeni parça eklendiyse sorulur.
     for i, c in enumerate(news):
@@ -813,6 +818,7 @@ def main():
         for k in ("_rawBody", "_og", "_soruldu2", "_bos_laf", "_once", "_eski", "bos"):
             c.pop(k, None)
     news = [c for c in news if not kart_mi(c)]
+    news = haber_kalite.onem_duzelt(haber_kalite.birlestir(news))
     for c in news:  # önceki taramalardan kalan
         if c["source"] not in SEYAHAT:
             c["yerler"] = []
