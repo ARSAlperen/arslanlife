@@ -5,10 +5,10 @@
 // - Koç Ses Testi & Tempo 3-1-1: Ayarlar menüsünde (1. sette yazıyla gösterir)
 // - Watch nabız & HRV: mevcut Vücut ekranında
 // - Canlı çift salon satırı: yalnızca ikiniz de aktifken üstte ince tek satır
-import { state, saveLocal, todayISO, escapeHtml, partnerProfileId } from "./state.js?v=9.77.1";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.77.1";
-import { showToast, haptic } from "./ui.js?v=9.77.1";
-import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.77.1";
+import { state, saveLocal, todayISO, escapeHtml, partnerProfileId } from "./state.js?v=9.78.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.78.0";
+import { showToast, haptic } from "./ui.js?v=9.78.0";
+import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.78.0";
 
 const KAS_HARITA = [
   { ad: "Göğüs", rx: /bench|chest|press|fly|pec|dip|push\s*up|incline|decline/i, saat: 48, itis: true },
@@ -169,15 +169,17 @@ export function szTekElAdim(bIdx, iIdx, alan, fark) {
   document.dispatchEvent(new Event("arslan:spor-yenile"));
 }
 
+// Kilo boş bırakılır: set sırası gelince bir önceki setten hesaplanır (koc.js setKg). İkinci dokunuş geri alır.
 export function szDropsetEkle(bIdx, iIdx) {
   const ex = state.spor?.activeSession?.blocks?.[bIdx]?.items?.[iIdx];
   if (!ex || !Array.isArray(ex.sets) || !ex.sets.length) return;
   const son = ex.sets[ex.sets.length - 1];
-  const dropKg = Math.max(0, Math.round(((Number(son.kg) || 0) * 0.75) * 2) / 2);
-  ex.sets.push({ kg: dropKg, reps: Number(son.reps) || 10, done: false, drop: true });
+  const geri = son.drop && !son.done;
+  if (geri) ex.sets.pop();
+  else ex.sets.push({ kg: "", reps: "", done: false, drop: true });
   saveLocal();
   haptic("medium");
-  showToast(`⚡ Dropset eklendi (${dropKg} kg)`);
+  showToast(geri ? "Drop set kaldırıldı." : "⚡ Son sete drop set eklendi.");
   document.dispatchEvent(new Event("arslan:spor-yenile"));
 }
 

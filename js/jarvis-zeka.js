@@ -1,9 +1,9 @@
 // Dalga 5 (v9.59.0) — JARVIS & Karar Akıllı Katmanı
 // /sabah /spor /kapanis makroları, sohbet arama & sabitleme, ekran görüntüsünden .ics,
 // ağırlıklı karar matrisi, resmî belge yenileme takvimi, "X ay sonra hatırlat" hafıza kapsülü.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.77.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.77.1";
-import { showToast } from "./ui.js?v=9.77.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.78.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.78.0";
+import { showToast } from "./ui.js?v=9.78.0";
 
 const kanca = {
   jarvisCiz: () => {},

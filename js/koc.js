@@ -1,19 +1,19 @@
 // ================= KOÇ JR: ANTRENMAN BOYUNCA EKRANDA =================
 // Alt şerit ve "Koça sor" penceresi. Buradaki uyarı ve cevaplar kurala dayanır:
 // yapay zekâ ve internet gerekmez, anında gelir. Serbest sorular spor.js üzerinden Gemini'ye gider.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.77.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.77.1";
-import { warmGemini } from "./gemini.js?v=9.77.1";
-import { huyOku } from "./jarvis-huy.js?v=9.77.1";
-import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.77.1";
-import { showToast } from "./ui.js?v=9.77.1";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.78.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.78.0";
+import { warmGemini } from "./gemini.js?v=9.78.0";
+import { huyOku } from "./jarvis-huy.js?v=9.78.0";
+import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.78.0";
+import { showToast } from "./ui.js?v=9.78.0";
 import {
   PHASES, PAIN_AREAS, agriAlanlari, donemOlcu, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, getPhase, ensureCoach,
   getOverloadSuggestion, getLiveAdvice, parseRepRange, kgStep, muscleOf, itemTouched, isTemkinli as isSore
-} from "./antrenor.js?v=9.77.1";
+} from "./antrenor.js?v=9.78.0";
 import {
   kocSesCal, kocSesDur, kocSesOnHazirla, kocArkaPlanBaslat, kocArkaPlanDurdur, kocKilitEkraniGuncelle, dinlenmeOgren, ogrenilenDinlenme
-} from "./koc-2.js?v=9.77.1";
+} from "./koc-2.js?v=9.78.0";
 
 const DEFAULT_LIMIT = 60;        // dk
 const STALE_MS = 4 * 3600000;    // bu kadar süredir açık antrenman unutulmuş sayılır
@@ -71,6 +71,12 @@ export const restFor = (h) => h.iIdx === h.block.items.length - 1 ? h.block.rest
 export function setKg(sess, h) {
   const own = num(h.ex.sets[h.sIdx].kg);
   if (own) return own;
+  // Drop set: bir önceki setin kilosunun yaklaşık dörtte üçü, makinenin adımına yuvarlanır.
+  if (h.ex.sets[h.sIdx].drop && h.sIdx > 0) {
+    const once = setKg(sess, { ...h, sIdx: h.sIdx - 1 });
+    const adim = once ? kgStep(once * 0.75, h.ex.name) : 0;
+    return once ? Math.round(Math.max(adim, Math.floor(once * 0.75 / adim) * adim) * 10) / 10 : 0;
+  }
   const live = getLiveAdvice(h.ex, isSore(sess));
   if (live && live.idx === h.sIdx) return live.kg || 0;
   const over = getOverloadSuggestion(h.ex, isSore(sess));
@@ -81,7 +87,7 @@ export function setKg(sess, h) {
 
 function planText(sess, h) {
   const kg = setKg(sess, h);
-  return `Set ${h.sIdx + 1}/${h.ex.sets.length} • ${kg ? `${kg} kg × ` : ""}${h.ex.repsTarget}`;
+  return `${h.ex.sets[h.sIdx]?.drop ? "⚡ Drop " : ""}Set ${h.sIdx + 1}/${h.ex.sets.length} • ${kg ? `${kg} kg × ` : ""}${h.ex.repsTarget}`;
 }
 
 const elapsedMin = (sess) => Math.round((Date.now() - (sess.startedAt || Date.now())) / 60000);

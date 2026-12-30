@@ -15,6 +15,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Spor: sporda telefonun kadın sesi kapalı (v9.76.1) | `js/koc-2.js`, `js/spor-zeka.js` | PR açık |
 | Claude | Spor: müzik durmasın, zil, ses günlüğü, pres sırası (v9.77.0) | `js/koc-2.js`, `js/koc-ses.js`, `js/spor.js`, `js/program.js`, `js/anlatim.js` | PR açık |
 | Claude | Spor: süpersette set düzeltme iki hareketi de açar (v9.77.1) | `js/spor.js` | PR açık |
+| Claude | Spor: koç drop seti kendisi ekler (v9.78.0) | `js/antrenor.js`, `js/spor.js`, `js/koc.js`, `js/odak.js`, `js/spor-zeka.js` | PR açık |
 | Claude | **Akış'ın tek sorumlusu (kalıcı)**. 1-5. paket: tazelik, haber kalitesi, sade ekran, gazete, kurallar ve köşeler; alt çubuk, altı kullanım kolaylığı, tek kart ekranı (v9.68.0) | `js/akis*.js`, haber betikleri, `feed.yml` | PR açık |
 | Claude | Kaldığın ekrana dönme (v9.57.1) | `js/son-yer.js`, `js/app.js`, sekme okuyucular | PR açık |
 | Claude | Harita: sıradan araç noktası (v9.58.1) | `js/harita-sir.js` | PR açık |
@@ -30,6 +31,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 30 Aralık 2026, Claude (v9.78.0): drop set düğmesi yalnız eski listede kaldığı için hiç görünmüyordu. Artık antrenman kurulurken koç en çok iki izole harekete son set drop ekler (`dropSetPlanla`, hafif hafta/düşük hazırlık/tüm vücut planında yok), açık kartta elle de eklenir. `drop: true` setler ilerleme ölçümüne girmez.
 - 30 Aralık 2026, Claude (v9.77.1): süpersette biten sete dokununca turun iki seti de açılır (`js/spor.js` `undoSet`); eskiden eşi ekrandan kayboluyordu.
 - 30 Aralık 2026, Claude (v9.77.0): Alperen salonda müziğin durduğunu, zilin duyulmadığını, koçun bazen sustuğunu bildirdi. Koç artık `speechSynthesis` HİÇ kullanmaz (müziği kesebiliyor, kadın sesiydi); zil koçun `AudioContext`inden yüksek çalar (dinlenme zili de); ses gelmeyince nedeni hata günlüğüne yazılır (`source: koc-ses`, `anlatim`); programda iki pres arka arkaya gelmez (`js/program.js`). Gemini'ye istek: sporda `speechSynthesis` ya da ikinci `AudioContext` ekleme.
 - 30 Aralık 2026, Claude (v9.76.1): Alperen salonda robotik kadın sesinin koçun sesiyle üst üste bindiğini bildirdi ve istemiyor. `js/koc-2.js` artık yedek olarak yalnız erkek Türkçe sesi kullanır, yoksa kısa zil çalar; Tempo 3-1-1 sesle değil yazıyla gösterilir. Gemini'ye istek: sporda `speechSynthesis` ile doğrudan konuşma ekleme, "herhangi bir Türkçe ses" yedeğine dönme.

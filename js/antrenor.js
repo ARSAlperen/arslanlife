@@ -1,7 +1,7 @@
 // ================= AKILLI ANTRENÖR =================
 // Program, öneri ve dönem (plato yönetimi) mantığı. Ekran çizmez; ekran spor.js içindedir.
-import { state, todayISO } from "./state.js?v=9.77.1";
-import { isTum, tumSetler, TUM_KAS, TUM_AGRI } from "./tum-vucut.js?v=9.77.1";
+import { state, todayISO } from "./state.js?v=9.78.0";
+import { isTum, tumSetler, TUM_KAS, TUM_AGRI } from "./tum-vucut.js?v=9.78.0";
 
 export const WORKOUT_META = {
   A: { short: "Üst A • İtiş + Lat", title: "Üst A • Ağır İtiş + Sırt Genişlik (60 dk)", sub: "Göğüs, Ön/Yan Omuz, Triceps & Lat" },
@@ -226,13 +226,41 @@ export function getExerciseLogs(name, max = 1) {
     for (const b of (h.blocks || [])) {
       for (const it of (b.items || [])) {
         if (exerciseKey(it.name) !== key) continue;
-        const sets = (it.sets || []).filter(x => x.kg || x.reps);
+        const sets = (it.sets || []).filter(x => !x.drop && (x.kg || x.reps)); // drop set ilerleme ölçümüne girmez
         if (sets.length) out.push({ date: h.date, sets, repsTarget: it.repsTarget || "" });
         if (out.length >= max) return out;
       }
     }
   }
   return out;
+}
+
+// ----- Drop set -----
+// Yalnız küçük (izole) hareketlerde: ağır bileşik hareketlerde, vücut ağırlığında ve yardımlı makinede yapılmaz.
+const BILESIK = /bench|press|squat|deadlift|row|pulldown|pull-?up|barfiks|hip thrust|dips|lunge|rdl|romanian/i;
+export const dropUygun = (ex) => !BILESIK.test(ex?.name || "") && !isBodyweight(ex?.name) && !isAssisted(ex?.name);
+
+// Antrenman kurulurken en çok iki harekete son set drop eklenir. Seçim: platoda olan ve son sefer kolay gelen önde,
+// zor gelen ve kilo kaydı olmayan dışarıda. Hafif hafta ve düşük hazırlıkta hiç eklenmez.
+export function dropSetPlanla(blocks) {
+  if (getPhase()?.kind === "hafif") return blocks;
+  const stuck = (state.spor.coach?.stuck || []).map(exerciseKey);
+  const adaylar = [];
+  blocks.forEach((b, bIdx) => {
+    if (b.isinma) return;
+    const it = b.items[b.items.length - 1]; // süpersette ikinci hareket: fazladan tur tek başına kalır
+    if (!dropUygun(it)) return;
+    const sets = getExerciseLogs(it.name)[0]?.sets || [];
+    if (!sets.some(s => parseFloat(s.kg) > 0)) return;
+    const say = (h) => sets.filter(s => s.his === h).length;
+    if (say("zor") * 2 >= sets.length) return;
+    adaylar.push({ it, puan: (stuck.includes(exerciseKey(it.name)) ? 4 : 0) + say("kolay") + bIdx / 100 });
+  });
+  adaylar.sort((a, b) => b.puan - a.puan).slice(0, 2).forEach(({ it }) => {
+    it.sets.push({ kg: "", reps: "", done: false, drop: true });
+    it.setsNote = [it.setsNote, "⚡ Son set drop set"].filter(Boolean).join(" • ");
+  });
+  return blocks;
 }
 
 // ----- Hareket özellikleri -----
@@ -521,6 +549,7 @@ export function getLiveAdvice(ex, sore = false) {
   let i = -1;
   ex.sets.forEach((x, idx) => { if (x.done) i = idx; });
   if (i < 0 || i >= ex.sets.length - 1) return null;
+  if (ex.sets[i + 1].drop) return { idx: i + 1, kg: null, text: "Sırada drop set: dinlenme, kiloyu düşür, devam." };
   const { kg: rawKg, reps: rawReps, his } = ex.sets[i];
   const kg = num(rawKg), reps = num(rawReps);
   if (!reps) return { idx: i + 1, kg: null, text: "Tekrarı yaz, sıradaki setin kg'ını söyleyeyim." };
