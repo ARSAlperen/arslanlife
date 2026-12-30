@@ -1,6 +1,6 @@
 // "Yeni haber hep görünsün": bu hata bir kez yaşandı (yeni haber 325 kartın en sonuna düşüyordu), geri gelmesin.
 import assert from "node:assert/strict";
-import { bosDurum, gelisYaz, oturumBak, yeniMi, sirayiSurdur, zamanSirasi, oneAlinacak, payKes, EK_TAVAN, OTURUM_ARASI } from "../js/akis-sira.js";
+import { bosDurum, gelisYaz, oturumBak, yeniMi, sirayiSurdur, zamanSirasi, oneAlinacak, payKes, EK_TAVAN, OTURUM_ARASI, baskiKimligi, baskiSec, ilgiliBul } from "../js/akis-sira.js";
 
 const DK = 60000, SAAT = 3600000;
 const kart = (id, saat, onem = 5) => ({ id, publishedAt: saat * SAAT, onem, isNews: true });
@@ -51,5 +51,20 @@ elli.gorulen.push("acil"); // okunduktan sonra pay bir kart daha açmaz
 assert.deepEqual(payKes(hepsi, elli, gecer).cards.map(c => c.id), ["1", "2", "3", "acil"]);
 const cok = Array.from({ length: 30 }, (_, i) => kart(`z${i}`, i, 9));
 assert.equal(payKes(cok, { sinir: 0, gorulen: [] }, gecer).cards.length, EK_TAVAN);
+
+// Gazete: 05:00-17:00 sabah baskısı, gece yarısından sonrası önceki akşamın
+assert.equal(baskiKimligi(new Date(2026, 11, 30, 9).getTime()), "2026-12-30-sabah");
+assert.equal(baskiKimligi(new Date(2026, 11, 30, 18).getTime()), "2026-12-30-aksam");
+assert.equal(baskiKimligi(new Date(2026, 11, 31, 2).getTime()), "2026-12-30-aksam");
+const havuz = Array.from({ length: 30 }, (_, i) => ({ id: `h${i}`, category: i < 20 ? "dunya" : "spor", publishedAt: t, puan: 30 - i }));
+const baski = baskiSec(havuz, { puan: (c) => c.puan, simdi: t });
+assert.equal(baski.length, 15);
+assert.equal(baski.filter(c => c.category === "spor").length, 4);
+assert.equal(baski.filter(c => c.category === "dunya").length, 11); // tür tavanı dolunca boş yer en iyilerle tamamlanır
+
+// Olay dosyası: aynı konunun haberleri bir araya gelir, ilgisizler girmez
+const bk = (id, title, saat = 1) => ({ id, title, publishedAt: saat });
+const kuba = [bk("a", "Trump Küba ile görüşmeler iyi gidiyor dedi"), bk("b", "Küba görüşmeleri için Trump'tan yeni açıklama", 3), bk("c", "Merkez Bankası faiz kararını açıkladı"), bk("d", "Küba'da turizm sezonu açıldı")];
+assert.deepEqual(ilgiliBul(kuba[0], kuba).map(c => c.id), ["b"]);
 
 console.log("Akış testi geçti.");

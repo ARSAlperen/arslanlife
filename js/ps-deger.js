@@ -1,7 +1,7 @@
 // Dalga 6 (v9.60.0) — PS5 Oturum Seçicisi, 6 Aylık Fiyat Geçmişi & Gerçek Dip, Müzik Saat×Mevsim Isı Haritası
-import { state, todayISO, escapeHtml } from "./state.js?v=9.63.0";
-import { indirimde, gercekDip, tl, kapak, paketli, ilgisiz, uygun, oynadiMi } from "./ps-veri.js?v=9.63.0";
-import { tik } from "./ps-tam.js?v=9.63.0";
+import { state, todayISO, escapeHtml } from "./state.js?v=9.64.0";
+import { indirimde, gercekDip, tl, kapak, paketli, ilgisiz, uygun, oynadiMi } from "./ps-veri.js?v=9.64.0";
+import { tik } from "./ps-tam.js?v=9.64.0";
 
 const FIYAT_KEY = "arslanlife_ps_fiyat6a";
 const ISI_KEY = "arslanlife_muzik_isi";

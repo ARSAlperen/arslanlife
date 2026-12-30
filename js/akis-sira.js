@@ -59,3 +59,34 @@ export function payKes(liste, e, gecer = () => false) {
   e.ek = [...ek];
   return { cards, once, kalan: liste.length - cards.length, doldu: liste.length > cards.length, sinir: e.sinir };
 }
+
+// ---- gazete: günde iki baskı ----
+export const BASKI_BOYU = 15;
+export function baskiKimligi(an) {
+  const d = new Date(an - 5 * 3600000), gun = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return `${gun}-${d.getHours() < 12 ? "sabah" : "aksam"}`; // 05:00-17:00 sabah, sonrası akşam baskısı
+}
+// Baskı bir kez seçilir ve sabit durur; yeni gelen haber canlı şeritte görünür. Bir türden en çok dört haber.
+export function baskiSec(kartlar, { puan, simdi, n = BASKI_BOYU, turTavani = 4 }) {
+  const taze = kartlar.filter(c => simdi - (Number(c.publishedAt) || 0) < 30 * 3600000);
+  const sirali = [...(taze.length >= n ? taze : kartlar)].sort((x, y) => puan(y) - puan(x) || (y.publishedAt || 0) - (x.publishedAt || 0));
+  const tur = {}, secilen = [], kalan = [];
+  for (const c of sirali) ((tur[c.category] = (tur[c.category] || 0) + 1) <= turTavani ? secilen : kalan).push(c);
+  return [...secilen, ...kalan].slice(0, n);
+}
+
+// ---- olay dosyası: aynı konunun öteki haberleri ----
+const DURAK = new Set("bir ile için olan oldu daha sonra göre yeni son ilk çok kadar dedi açıkl veril etti ediyo olara yılın büyük karşı nasıl neden detay haber geldi".split(" ").map(w => w.slice(0, 5)));
+export function kokler(metin) {
+  const s = String(metin || "").replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase().replace(/['’]\p{L}+/gu, "");
+  return new Set((s.replace(/yapay zek[aâ]\p{L}*/gu, "yapayzeka").match(/\p{L}+/gu) || []).filter(w => w.length > 2).map(w => w.slice(0, 5)).filter(w => !DURAK.has(w)));
+}
+// Aynı dosya: en az iki ortak sözcük ve bunların başlığın ağırlığının en az yüzde 36'ı olması. Az geçen sözcük ağır sayılır.
+export function ilgiliBul(kart, kartlar, tavan = 12) {
+  const k = kartlar.map(c => [c, kokler(c.title)]), say = new Map(), bu = kokler(kart.title);
+  for (const [, s] of k) for (const w of s) say.set(w, (say.get(w) || 0) + 1);
+  const agirlik = (w) => Math.log((kartlar.length + 1) / ((say.get(w) || 0) + 1)), toplam = (s) => [...s].reduce((t, w) => t + agirlik(w), 0);
+  const uyar = (s) => { const ortak = [...s].filter(w => bu.has(w)); return ortak.length >= 2 && toplam(ortak) >= 0.36 * Math.min(toplam(s), toplam(bu)); };
+  return k.filter(([c, s]) => c.id !== kart.id && ((kart.olay && c.olay === kart.olay) || uyar(s)))
+    .map(([c]) => c).sort((x, y) => (y.publishedAt || 0) - (x.publishedAt || 0)).slice(0, tavan);
+}
