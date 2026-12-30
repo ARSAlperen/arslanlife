@@ -1,18 +1,18 @@
 // Akış'ın ilk tasarımı: tam ekran fotoğraf, altta yazı, sağda dört düğme. Aşağı kaydırınca yeni haber, yana kaydırınca aynı haberin derini.
 // Yalnız çizer; durum ve işlevler akis.js'te, yapay zeka soruları akis-sayi.js'te.
-import { escapeHtml as e } from "./state.js?v=9.66.0";
-import { turAdi } from "./akis-dergi.js?v=9.66.0";
-import { dil, dildeGoster } from "./akis-dil.js?v=9.66.0";
-import { gecmisOku, zamanSatiri } from "./akis-sayi.js?v=9.66.0";
-import { metinHtml, yarimSatir } from "./akis-yarim.js?v=9.66.0";
-import { boyHtml, rakamHtml } from "./akis-olcu.js?v=9.66.0";
-import { yerVar, yerHtml, yerDugme } from "./akis-yer.js?v=9.66.0";
-import { sekme } from "./akis-simge.js?v=9.66.0";
-import { konuSekmeleri, konuSekmesi, yapimVar, yapimHtml, yapimBaslik, yapimDugme, listeyiKapsar, anDugme } from "./akis-yapim.js?v=9.66.0";
-import { kararHtml } from "./akis-video.js?v=9.66.0";
-import { cubukHtml, videoBozuk } from "./akis-cubuk.js?v=9.66.0";
-import { merdivenHtml, merdivenSozu, sonraHtml, okuduHtml } from "./akis-takip.js?v=9.66.0";
-import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=9.66.0";
+import { escapeHtml as e } from "./state.js?v=9.67.0";
+import { turAdi } from "./akis-dergi.js?v=9.67.0";
+import { dil, dildeGoster } from "./akis-dil.js?v=9.67.0";
+import { gecmisOku, zamanSatiri } from "./akis-sayi.js?v=9.67.0";
+import { metinHtml, yarimSatir } from "./akis-yarim.js?v=9.67.0";
+import { boyHtml, rakamHtml } from "./akis-olcu.js?v=9.67.0";
+import { yerVar, yerHtml, yerDugme } from "./akis-yer.js?v=9.67.0";
+import { sekme } from "./akis-simge.js?v=9.67.0";
+import { konuSekmeleri, konuSekmesi, yapimVar, yapimHtml, yapimBaslik, yapimDugme, listeyiKapsar, anDugme } from "./akis-yapim.js?v=9.67.0";
+import { kararHtml } from "./akis-video.js?v=9.67.0";
+import { cubukHtml, videoBozuk } from "./akis-cubuk.js?v=9.67.0";
+import { merdivenHtml, merdivenSozu, sonraHtml, okuduHtml } from "./akis-takip.js?v=9.67.0";
+import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=9.67.0";
 
 const YOL = {
   kalp: "M12 20S3.5 14.8 3.5 8.8A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.5 2.5C20.5 14.8 12 20 12 20z",
@@ -155,13 +155,14 @@ export function ilkCiz({ a, cards, gece, meta, cats, activeFilter, activeCustomT
   const konu = !activeCustomTopic && konuSekmesi(activeFilter), diger = !["ozel", "haberler"].includes(activeFilter) && !konu ? activeFilter : "bilgi", ad = (id) => sade(cats.find(f => f.id === id)?.label);
   const bitti = !activeCustomTopic && !last6hOnly && ["ozel", "bilgi"].includes(activeFilter); // boşsa hepsi görülmüştür: görülen kart geri gelmez
   const secili = (id) => !activeCustomTopic && activeFilter === id;
-  return `<header class="ai-ust"><nav>
+  return `<header class="ai-ust"><button class="ai-ara" onclick="akisSuz()" aria-label="Tür, konu ve saklananlar">${simge("ara")}</button>${sure ? `<div class="ai-sure" aria-hidden="true"><i id="akSure"></i></div>` : ""}${cards.length ? `<div class="ai-sayac">${guncel ? `<span class="ai-guncel">${e(guncel)}</span>` : ""}<button class="ai-yeni" id="akisYeni" onclick="akisYeniyeGit()"${yeniSayi ? "" : " hidden"}>↓ ${yeniSayi} yeni</button><span id="akisIndexPill" aria-label="Kaçıncı kart, toplam kart">${sayac}</span></div>` : ""}</header>
+    <div class="ai-ust ai-alt-sekme"><nav>
       ${activeCustomTopic ? sekme(true, "clearAkisTopic()", `${activeCustomTopic} ✕`) : ""}
       ${sekme(secili("ozel"), "setAkisFilter('ozel')", "Sana özel")}
       ${sekme(secili("haberler"), "setAkisFilter('haberler')", last6hOnly && secili("haberler") ? "Son 6 saat" : "Haber", "haberler")}
       ${konuSekmeleri().map(k => sekme(secili(k.id), `setAkisFilter('${k.id}')`, sade(k.label), k.id)).join("")}
       ${activeCustomTopic ? "" : sekme(secili(diger), `setAkisFilter('${diger}')`, ad(diger), diger === "bilgi" ? "bilgi" : "")}
-    </nav><button class="ai-ara" onclick="akisSuz()" aria-label="Tür, konu ve saklananlar">${simge("ara")}</button>${sure ? `<div class="ai-sure" aria-hidden="true"><i id="akSure"></i></div>` : ""}${cards.length ? `<div class="ai-sayac">${guncel ? `<span class="ai-guncel">${e(guncel)}</span>` : ""}<button class="ai-yeni" id="akisYeni" onclick="akisYeniyeGit()"${yeniSayi ? "" : " hidden"}>↓ ${yeniSayi} yeni</button><span id="akisIndexPill" aria-label="Kaçıncı kart, toplam kart">${sayac}</span></div>` : ""}</header>
+    </nav></div>
     <div id="akisReelsFeed" class="ak-kaydir">${cards.map((c, i) => kabuk(c, i, o, Math.abs(i - merkez))).join("")}
       <article class="ai-son">${yarim && !cards.length ? yarimSatir() : ""}${sure ? `<h3>${sure.dk} dakika doldu.</h3><p>${cards.length} kart gördün. ${kazanc}</p><button onclick="akisSure(${sure.dk})">${sure.dk} dakika daha</button><button onclick="akisSure(0)">Süresiz devam et</button>`
     : baski ? `<h3>Baskı bitti.</h3><p>${kazanc}</p><button onclick="akisGit('gazete')">Gazeteye dön</button><button onclick="akisGit('ilk')">Kaydırmaya devam et</button>`

@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.66.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.66.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.67.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.67.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.66.0 (30 Ara 15:23 — Akış: alt çubuk (Gazete, Kaydır, Benim))";
+export const APP_VERSION = "9.67.0 (30 Ara 15:39 — Akış: altta konu düğmeleri, hızlı menü, yana kaydırma, bölümler, yeni çizgisi, yazı boyu)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -95,4 +95,8 @@ assert.deepEqual(eksikParcalar({ sure: "12:00", liste: [] }), []);
 assert.equal(parcaEkle(bas10, [600, 1800], { liste: [{ an: "1:00", ad: "c" }] }).liste.at(-1).an, "0:11:00");
 assert.equal(parcaEkle(bas10, [600, 1800], { liste: [{ an: "15:00", ad: "c" }] }).liste.at(-1).an, "0:15:00");
 
+// Gazete satırı hareketi: sola sakla, sağa okundu; dikey kaydırma sayılmaz
+const { yatayHareket } = await import("../js/akis-hareket.js");
+assert.deepEqual([yatayHareket(-100, 5), yatayHareket(100, -10), yatayHareket(60, 0), yatayHareket(100, 90)], ["sakla", "okundu", "", ""]);
+
 console.log("Akış testi geçti.");
