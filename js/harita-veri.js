@@ -1,11 +1,11 @@
 // Etkileşimli oyun haritasının verisi: harita paketleri, nokta dosyası, ilçeler, işaretler, sıralı toplama. Ekran çizmez.
 // Noktalar ve harita karoları kaynağın kendi adresinden okunur, depoya kopyalanmaz (ikisi de CC BY 4.0). Adres bir sürüme sabitlidir ki nokta kimlikleri kaymasın.
 // İşaretler state.ps5.kupa.harita[paket] = [kimlik] içindedir; adı eksik listesindeki parçayla tutan nokta o listeyle ortak işaretlenir.
-import { sirEkle } from "./harita-sir.js?v=9.58.1";
-import { EK, ekSatirlar } from "./harita-ek.js?v=9.58.1";
-import { BAG } from "./harita-bag.js?v=9.58.1";
-import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.58.1";
-import { kaydet } from "./ps-veri.js?v=9.58.1";
+import { sirEkle } from "./harita-sir.js?v=9.58.2";
+import { EK, ekSatirlar, buyukBankaKonumlari } from "./harita-ek.js?v=9.58.2";
+import { BAG } from "./harita-bag.js?v=9.58.2";
+import { kk, parcaTik } from "./ps-kupa-veri.js?v=9.58.2";
+import { kaydet } from "./ps-veri.js?v=9.58.2";
 
 export const PAKET = {
   gta6: {
@@ -16,7 +16,7 @@ export const PAKET = {
     yari: 16384, enBuyukZ: 6, alan: [-9800, -13600, 9800, 11600],
     // Rehberdeki liste adı → haritadaki türler. Burada olmayan listenin haritada karşılığı yoktur (kartlar adından bulunur).
     listeler: [
-      [/meditation/i, ["meditations"]], [/stunt jump/i, ["stunt-jumps"]], [/knife flight/i, ["knife-flights"]], [/base jump/i, ["base-jumps"]], [/golf course/i, ["golf", "mini-golf"]], [/pool/i, ["pool"]], [/basketball/i, ["basketball"]], [/video game|arcade/i, ["arcade"]], [/race challenge/i, ["race-challenges"]], [/drone race/i, ["drone-races"]], [/kenton/i, ["kenton-relics", "kenton-treasures"]], [/kitty litter/i, ["kitty-litter-labs"]], [/snapmatic animal/i, ["rare-animals"]], [/gang operation/i, ["illegal-operations"]], [/bank job/i, ["banks"]], [/payday/i, ["payday-loans"]],
+      [/meditation/i, ["meditations"]], [/stunt jump/i, ["stunt-jumps"]], [/knife flight/i, ["knife-flights"]], [/base jump/i, ["base-jumps"]], [/golf course/i, ["mini-golf"]], [/pool/i, ["pool"]], [/basketball/i, ["basketball"]], [/video game|arcade/i, ["arcade"]], [/race challenge/i, ["race-challenges"]], [/drone race/i, ["drone-races"]], [/kenton/i, ["kenton-relics", "kenton-treasures"]], [/kitty litter/i, ["kitty-litter-labs"]], [/snapmatic animal/i, ["rare-animals"]], [/gang operation/i, ["illegal-operations", "criminal-compounds"]], [/bank job/i, ["banks", "big-banks"]], [/payday/i, ["payday-loans"]],
       [/\bscan\b/i, ["waink-scans"], "Taramalar (simge yapı, ilginç şeyler, heykel)"]
     ],
     // Drone karavanlarının yeri (rehberdeki mekân adına göre). Kaynak noktaları yarış adlarıdır, karavan orada durmaz;
@@ -33,14 +33,16 @@ export const paketOyun = (o) => Object.values(PAKET).find(p => p.oyun.test(`${o?
 
 export const SINIF = { topla: "Toplanacaklar", yap: "Yapılacaklar", igne: "İğnelerim" };
 const GRUP = { "Collectibles": ["topla", "#ff3d9a"], "Collectible cards": ["topla", "#14b8a6"], "Stunts and races": ["yap", "#f59e0b"], "Activities": ["yap", "#8b5cf6"], "Crime": ["yap", "#ef4444"] };
-// "Cars and travel" grubundan yalnız araçlar alınır (benzinlik, durak gibi yerler değil).
+// Ana gruplar dışından yalnızca seçili yararlı türler alınır (garaj, mod shop, landmark vb. alınmaz).
 const ARAC = ["standout-vehicles", "contact-cars"];
+const STICKUP_TUR = new Set(["convenience-stores", "liquor-stores", "fast-food"]);
+const SILAH_DUKKAN = "gun-stores";
 const TURAD = {
   "secret-missions": ["Gizli görevler", "🕵️"], "side-missions": ["Yan görevler", "🎭"], missables: ["Kaçabilecek işler", "⏳"], "standout-vehicles": ["Nadir araçlar", "🏎️"], "contact-cars": ["Sipariş araçları", "🔑"],
   "scoop-containers": ["SCOOP kutuları", "📦"], meteorites: ["Meteor parçaları", "☄️"], "yellow-loot-boxes": ["Sarı ganimet kutuları", "🟨"], "cocaine-flamingos": ["Kokain flamingoları", "🦩"], "ahol-street-art": ["Ahol sokak resimleri", "🎨"], "waink-scans": ["WAiNK taramaları", "📷"], doubloons: ["Altın sikkeler", "🪙"], reading: ["Dergi, kitap, çizgi roman", "📚"], "hidden-packages": ["Gizli paketler", "🎁"], "luxury-watches": ["Lüks saatler", "⌚\uFE0F"], "kenton-relics": ["Kenton eserleri", "🏺"], underwater: ["Su altı keşifleri", "🤿"], "style-magazines": ["Stil dergileri", "👗"], "kitty-litter-labs": ["Kedi kumu laboratuvarları", "🧪"], "tattoo-magazines": ["Dövme dergileri", "🖋️"], meditations: ["Meditasyon noktaları", "🧘"], "clothing-pickups": ["Özel kıyafet ve şapkalar", "🧢"], "book-swaps": ["Kitap takas rafları", "📖"], playlists: ["Özel çalma listeleri", "🎵"], "kenton-treasures": ["Kenton dalış yerleri", "⚓"], "messages-in-bottles": ["Şişedeki mesajlar", "🍾"], murals: ["1010 duvar resimleri", "🖼️"], "kirk-effigies": ["Kirk heykelleri", "🪵"],
   "under-the-bridge": ["Köprü altı uçuşu", "🌉"], "stunt-jumps": ["Atlayış rampaları", "🚗"], "drone-races": ["Drone yarışları", "🛸"], "knife-flights": ["Yan uçuşlar", "✈️"], races: ["Yarışlar", "🏁"], "base-jumps": ["BASE atlayışları", "🪂"], "race-challenges": ["Yarış meydan okumaları", "⏱️"],
-  "random-events": ["Rastgele olaylar", "❗"], basketball: ["Basketbol potaları", "🏀"], "easter-eggs": ["Sürprizler ve gizemler", "🥚"], pool: ["Bilardo masaları", "🎱"], fishing: ["Balık tutma yerleri", "🎣"], arcade: ["Oyun makineleri", "🕹️"], "shooting-ranges": ["Atış poligonları", "🎯"], gyms: ["Spor salonları", "🏋️"], "car-meets": ["Araba buluşmaları", "🚘"], "mini-golf": ["Mini golf", "⛳"], "unique-weapons": ["Bedava silah ve araçlar", "🔫"], golf: ["Golf sahaları", "🏌️"], "rare-animals": ["Nadir hayvanlar", "🐾"],
-  safes: ["Kasalar", "🔐"], "towable-atms": ["Çekilebilen ATM'ler", "🏧"], "illegal-operations": ["Yasa dışı operasyonlar", "💣"], banks: ["Bankalar", "🏦"], "pawn-shops": ["Rehinciler", "💱"], "jewelry-stores": ["Kuyumcular", "💎"], "criminal-compounds": ["Suç yuvaları", "🏚️"], contacts: ["Bağlantılar", "📞"], "payday-loans": ["Tefeciler", "💵"]
+  "random-events": ["Rastgele olaylar", "❗"], basketball: ["Basketbol potaları", "🏀"], "easter-eggs": ["Sürprizler ve gizemler", "🥚"], pool: ["Bilardo masaları", "🎱"], fishing: ["Balık tutma yerleri", "🎣"], arcade: ["Oyun makineleri", "🕹️"], "shooting-ranges": ["Atış poligonları", "🎯"], gyms: ["Spor salonları", "🏋️"], "car-meets": ["Araba buluşmaları", "🚘"], "mini-golf": ["Mini golf", "⛳"], "unique-weapons": ["Özel silahlar (bedava)", "🔫"], "unique-weapon-stores": ["Özel silah satan dükkanlar", "⚔️"], "gun-stores": ["Silah dükkanları", "🛡️"], golf: ["Golf sahaları", "🏌️"], "rare-animals": ["Nadir hayvanlar", "🐾"],
+  safes: ["Kasalar", "🔐"], "towable-atms": ["Çekilebilen ATM'ler", "🏧"], "illegal-operations": ["Yasa dışı operasyonlar", "💣"], banks: ["Bankalar", "🏦"], "big-banks": ["Büyük bankalar (kasa)", "🏛️"], "stick-ups": ["Soygun mağazaları (Stick Up)", "🏪"], "pawn-shops": ["Rehinciler", "💱"], "jewelry-stores": ["Kuyumcular", "💎"], "criminal-compounds": ["Suç yuvaları", "🏚️"], contacts: ["Bağlantılar", "📞"], "payday-loans": ["Tefeciler", "💵"]
 };
 
 // ---------- dosya ----------
@@ -80,8 +82,40 @@ function yay(satirlar, yari, ilceNo) {
   }
   return { n, g, h: HUCRE };
 }
+// Bilinen hayalet/çift CSV kayıtları ve 8 m altı gürültü tekrarları temizlenir (tam sayılı koleksiyon setlerine dokunulmaz).
+const HATALI_KEY = new Set([
+  "game:cards-amhero-7a249066",
+  "game:luxury-watches-8ef0d92c", "game:luxury-watches-8c8c43ff", "game:luxury-watches-f89c640e", "game:luxury-watches-057734a0", "game:luxury-watches-5161761d",
+  "game:pawn-shops-75ab5e7a", "game:pawn-shops-c7384cc4", "game:pawn-shops-3f043bad", "game:pawn-shops-c17eea24", "game:pawn-shops-0f827167", "game:pawn-shops-0803d056",
+  "game:banks-237b1b31"
+]);
+const YAKIN_TEMIZLE = new Set(["safes", "scoop-containers", "reading", "doubloons", "random-events", "arcade", "pool", "meteorites", "towable-atms", "stick-ups"]);
+function ciftTemizle(liste, buyukBankalar) {
+  const gorulen = new Map(), sonuc = [];
+  for (const ham of liste) {
+    if (!ham.key || HATALI_KEY.has(ham.key)) continue;
+    let x = ham;
+    if (STICKUP_TUR.has(x.category)) x = { ...x, group: "Crime", category: "stick-ups", categoryName: "Stick Ups" };
+    else if (x.category === SILAH_DUKKAN) x = { ...x, group: "Activities", category: "gun-stores", categoryName: "Gun stores" };
+    else if (x.category === "banks" && buyukBankalar.length && buyukBankalar.some(([bx, by]) => Math.hypot(+x.x - bx, +x.y - by) < 35)) {
+      x = { ...x, category: "big-banks", categoryName: "Big banks" };
+    }
+    if (YAKIN_TEMIZLE.has(x.category)) {
+      const k = x.category, arr = gorulen.get(k) || [];
+      const px = +x.x, py = +x.y;
+      if (arr.some(([ox, oy]) => Math.hypot(ox - px, oy - py) < 8)) continue;
+      arr.push([px, py]);
+      gorulen.set(k, arr);
+    }
+    sonuc.push(x);
+  }
+  return sonuc;
+}
+
 export function kur(metin, paket, sir, ek) {
-  const asil = sirEkle(csv(metin), sir), hepsi = ek ? asil.concat(ekSatirlar(ek, sir, asil)) : asil, ilceler = [], no = new Map();
+  const buyukBankalar = ek ? buyukBankaKonumlari(ek, sir) : [];
+  const asil = ciftTemizle(sirEkle(csv(metin), sir), buyukBankalar);
+  const hepsi = ek ? asil.concat(ekSatirlar(ek, sir, asil)) : asil, ilceler = [], no = new Map();
   const tamam = bolgeBul(hepsi);
   const ilceNo = (d) => { const [ad, bolge] = tamam(d), a = `${ad}|${bolge}`; if (!no.has(a)) { no.set(a, ilceler.length); ilceler.push({ i: ilceler.length, ad, bolge }); } return no.get(a); };
   const izgara = yay(hepsi, paket.yari, ilceNo);

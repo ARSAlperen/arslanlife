@@ -1,19 +1,22 @@
 // Etkileşimli harita ekranı: bütün harita, ilçe alt haritaları, tür süzgeci, işaretli liste ve sıralı toplama.
-import { showToast, sadeYazi } from "./ui.js?v=9.58.1";
-import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.58.1";
-import { kupaAl } from "./ps-kupa-veri.js?v=9.58.1";
-import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, tasi, sirala, IGNE, igneKur, igneEkle, igneYaz, igneSil } from "./harita-veri.js?v=9.58.1";
-import { YUZ, kupaEtiketi, yuzDurum, yuzYaz } from "./harita-yuz.js?v=9.58.1";
-import { motorKur } from "./harita-motor.js?v=9.58.1";
+import { showToast, sadeYazi } from "./ui.js?v=9.58.2";
+import { psAc, psTamAd, psBas, tik, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.58.2";
+import { kupaAl } from "./ps-kupa-veri.js?v=9.58.2";
+import { PAKET, SINIF, haritaAl, haritaHazir, esle, kapsam, yapilan, isaretle, tasi, sirala, IGNE, igneKur, igneEkle, igneYaz, igneSil } from "./harita-veri.js?v=9.58.2";
+import { YUZ, kupaEtiketi, yuzDurum, yuzYaz } from "./harita-yuz.js?v=9.58.2";
+import { motorKur } from "./harita-motor.js?v=9.58.2";
 
 const AYAR = "arslanlife-harita-ayar";
 let h = null, motor = null; // h: ekranın durumu
+const VARSAYILAN_KAPALI = ["stick-ups", "gun-stores"];
 const baslangic = () => {
   let a = {};
   try { a = JSON.parse(localStorage.getItem(AYAR) || "{}"); } catch {}
-  return { sinif: SINIF[a.sinif] ? a.sinif : "", kapali: new Set(a.kapali || []), gizle: a.gizle !== false, kupalik: Boolean(a.kupalik), filtreler: Array.isArray(a.filtreler) ? a.filtreler : [] };
+  const kapali = new Set(a.kapali || []);
+  if (!a.v959) VARSAYILAN_KAPALI.forEach(t => kapali.add(t));
+  return { sinif: SINIF[a.sinif] ? a.sinif : "", kapali, gizle: a.gizle !== false, kupalik: Boolean(a.kupalik), filtreler: Array.isArray(a.filtreler) ? a.filtreler : [] };
 };
-const sakla = () => localStorage.setItem(AYAR, JSON.stringify({ sinif: h.sinif, kapali: [...h.kapali], gizle: h.gizle, kupalik: h.kupalik, filtreler: h.filtreler }));
+const sakla = () => localStorage.setItem(AYAR, JSON.stringify({ sinif: h.sinif, kapali: [...h.kapali], gizle: h.gizle, kupalik: h.kupalik, filtreler: h.filtreler, v959: 1 }));
 const veri = () => haritaHazir(h.id);
 const ilceAd = (d) => (d.ad === d.bolge ? d.ad : `${d.ad}, ${d.bolge}`);
 const secimde = (p) => !h.secili || h.secili.has(p.d);

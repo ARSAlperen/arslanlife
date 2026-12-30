@@ -1,8 +1,8 @@
 // GTA VI %100 listesi ve kupa etiketleri. Ekran çizmez.
 // Sayılar: powerpyx.com/gta-6-100-completion-checklist-guide ve stealthygaming.com/gta-6-100-percent-checklist (29 Aralık 2026, ikisi aynı).
 // %100 tamamlamak ayrı bir kupadır (A Long Road), yani listedeki her satır platin için de gerekir.
-import { kk } from "./ps-kupa-veri.js?v=9.58.1";
-import { kaydet } from "./ps-veri.js?v=9.58.1";
+import { kk } from "./ps-kupa-veri.js?v=9.58.2";
+import { kaydet } from "./ps-veri.js?v=9.58.2";
 
 // hedef: gereken, toplam: oyunda olan (bilinmiyorsa yok), turler: haritada gösterilecek türler,
 // oto: haritadaki işaretler sayıya kendiliğinden girer (nokta ile iş bire bir olduğunda)
@@ -12,15 +12,15 @@ export const YUZ = {
     ["Hikâye ve işler", [
       s("hikaye", "Hikâyeyi bitir", 1),
       s("istege", "İsteğe bağlı görev", 100),
-      s("cete", "Çete operasyonu", 39, { toplam: 39, turler: ["illegal-operations"], oto: true }),
-      s("banka", "Banka işi", 22, { toplam: 22, turler: ["banks"], oto: true }),
+      s("cete", "Çete operasyonu", 39, { toplam: 39, turler: ["illegal-operations", "criminal-compounds"], oto: true }),
+      s("banka", "Banka işi", 22, { toplam: 22, turler: ["banks", "big-banks"], oto: true }),
       s("payday", "Payday Loan işi", 7, { toplam: 7, turler: ["payday-loans"], oto: true }),
-      s("smash", "Smash 'N' Grab", 34, { toplam: 35 }),
-      s("stickup", "Stick Up (silahlı soygun)", 50, { toplam: 91 }),
+      s("smash", "Smash 'N' Grab", 34, { toplam: 35, turler: ["pawn-shops", "jewelry-stores"], oto: true }),
+      s("stickup", "Stick Up (silahlı soygun)", 50, { toplam: 91, turler: ["stick-ups"] }),
       s("narko", "Satılan uyuşturucu ($)", 100000),
       s("mucevher", "Satılan mücevher ($)", 100000),
       s("para", "Aklanan işaretli para ($)", 250000),
-      s("kasadairesi", "Banka kasa dairesi", 8, { toplam: 8 }),
+      s("kasadairesi", "Banka kasa dairesi", 8, { toplam: 8, turler: ["big-banks"], oto: true }),
       s("arac", "Satılan araç ($)", 200000)
     ]],
     ["Keşif ve aktiviteler", [
@@ -28,33 +28,33 @@ export const YUZ = {
       s("kart", "Koleksiyon kartı seti", 15, { toplam: 18, kart: true, oto: true }),
       s("waink", "WAiNK taraması", 100, { toplam: 108, turler: ["waink-scans"], oto: true }),
       s("sualti", "Su altı keşfi", 33, { toplam: 33, turler: ["underwater"], oto: true }),
-      s("dergi", "Dergi, kitap, çizgi roman", 30, { toplam: 34, turler: ["reading", "style-magazines", "tattoo-magazines"] }),
-      s("meditasyon", "Meditasyon noktası", 18, { toplam: 18, turler: ["meditations"], oto: true, not: "%100 için 15 yeter, ayrı kupası 18'ini istiyor." }),
+      s("dergi", "Dergi, kitap, çizgi roman", 30, { toplam: 34, turler: ["reading", "book-swaps"] }),
+      s("meditasyon", "Meditasyon noktası", 18, { toplam: 18, turler: ["meditations"], not: "%100 için 15 yeter, ayrı kupası 18'ini istiyor (11 konum, 18 oturum)." }),
       s("flamingo", "Kokain flamingosu", 100, { toplam: 125, turler: ["cocaine-flamingos"], oto: true }),
       s("calma", "Özel çalma listesi", 2, { toplam: 2, turler: ["playlists"] }),
-      s("kiyafet", "Keşfedilen stil (kıyafet)", 70, { toplam: 79 }),
+      s("kiyafet", "Keşfedilen stil (kıyafet)", 70, { toplam: 79, turler: ["style-magazines", "tattoo-magazines", "luxury-watches"] }),
       s("yaris", "Farklı yarış kazan", 30, { toplam: 40, turler: ["races"] }),
       s("meydan", "Yarış meydan okuması altını", 10, { toplam: 13, turler: ["race-challenges"], oto: true }),
       s("poligon", "Poligon altın madalyası", 42, { toplam: 42, turler: ["shooting-ranges"] }),
       s("atari", "Atari oyunu oyna", 4, { toplam: 4, turler: ["arcade"] }),
       s("bilardo", "Bilardo rakibi yen", 5, { toplam: 7, turler: ["pool"] }),
-      s("golf", "Mini golf sahası", 2, { toplam: 3, turler: ["golf", "mini-golf"] }),
+      s("golf", "Mini golf sahası", 2, { toplam: 3, turler: ["mini-golf"] }),
       s("basket", "Basket potası", 90, { toplam: 100, turler: ["basketball"], oto: true }),
       s("drone", "Drone zaman yarışı", 42, { toplam: 42, turler: ["drone-races"] }),
       s("stunt", "Stunt (rampa, köprü altı, yan uçuş, BASE)", 300, { toplam: 397, turler: ["stunt-jumps", "under-the-bridge", "knife-flights", "base-jumps"], oto: true }),
       s("meydanokuma", "Meydan okuma (Challenge)", 70, { toplam: 80 }),
-      s("bret", "Bret'in hedef destesi", 15, { toplam: 15 })
+      s("bret", "Bret'in hedef destesi", 15, { toplam: 15, turler: ["rare-animals"] })
     ]],
     ["Taranan ve bulunan", [
       s("tarama", "Taranan araç modeli", 200, { toplam: 277 }),
-      s("silah", "Bulunan standart silah", 50, { toplam: 66 }),
+      s("silah", "Bulunan standart silah", 50, { toplam: 66, turler: ["gun-stores"] }),
       s("hayvan", "İncelenen hayvan", 100, { toplam: 255 })
     ]]
   ]
 };
 // %100 listesinde ve kupa adlarında geçmeyen türler
-const SARTDEGIL = new Set(["safes", "meteorites", "yellow-loot-boxes", "towable-atms", "doubloons", "hidden-packages", "luxury-watches", "scoop-containers", "ahol-street-art", "easter-eggs", "messages-in-bottles", "murals", "kirk-effigies", "kitty-litter-labs", "car-meets", "gyms", "random-events", "standout-vehicles", "contact-cars"]);
-const AYRI = { "jewelry-stores": "Sneakthief kupası için bir kuyumcuyu fark edilmeden soymak yeter.", fishing: "Balık kupası için Cal'i balıkta bir kez yenmen gerekiyor." };
+const SARTDEGIL = new Set(["safes", "meteorites", "yellow-loot-boxes", "towable-atms", "doubloons", "hidden-packages", "scoop-containers", "ahol-street-art", "easter-eggs", "messages-in-bottles", "murals", "car-meets", "random-events", "standout-vehicles"]);
+const AYRI = { "jewelry-stores": "Sneakthief kupası için bir kuyumcuyu fark edilmeden soymak yeter.", fishing: "Balık kupası için Cal'i balıkta bir kez yenmen gerekiyor.", "kitty-litter-labs": "İlgili kupa için tüm laboratuvarları temizlemek gerekir.", gyms: "Spor salonu kupası için gereklidir.", golf: "Master of None kupası için bir tur golf oynamak gerekir.", "kirk-effigies": "Yan görev ve ilgili kupa için gereklidir.", "contact-cars": "Araç teslimat kupası için gereklidir." };
 
 export const satirlarHepsi = (paket) => (YUZ[paket] || []).flatMap(([, l]) => l);
 // { k: "hepsi" | "sayi" | "yok" | "", soz }. "": listeden çıkarılamıyor, bir şey denmez.
