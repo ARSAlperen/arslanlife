@@ -63,6 +63,25 @@ ok(Y.kacKazanc([[80, 3], [10, 2]], [[90, 5], [10, 1]], [81, 12]).join() === "3,2
 ok(Array.from({ length: 300 }, (_, i) => H.mamaDiz(zar(`x${i}`))).every(s => { const l = s.split("|").map(x => x.split(",").map(Number)); return l.map(x => x.length).join() === "3,2,2" && new Set(l.flat()).size === 7; }), "mamalar hep 3, 2, 2 ve üst üste binmez");
 ok(H.dortKazanan("0101010")?.k === 0 && H.dortKazanan("01223363")  === null && H.dortKazanan("0011223")?.k === 0 && H.dortKazanan("01122323363")?.k === 0, "dört pati: dikey, yatay, çapraz");
 
+// Sorular: oyun her geldiğinde yenisi, aynı dört günde iki kez gelse de
+const sorular = (t) => K.D.sec("kac", P.KAC, t, 3).map(x => x[0]).join();
+state.shared.oyun = ["hiz", "emoji", "kule", "ra", "kasa", "igne", "bomba", "kelime", "cizim", "labirent", "yasak"].map(o => ({ id: `yok-${o}`, t: "2026-12-30" }));
+const gelen = gunler.filter(t => t >= "2027-01-01" && O.gununOyunlari(t).includes("kactane")).slice(0, 25);
+ok(new Set(gelen.flatMap(t => sorular(t).split(","))).size === 75, `kaç tane: ${gelen.length} gelişte 75 ayrı soru`);
+state.shared.oyun = [];
+const H2 = await al("oyun-havuz.js");
+ok(H2.TELEPATI_YENI.length >= 100 && new Set([...H2.TELEPATI, ...H2.TELEPATI_YENI].map(x => x.join("|"))).size === H2.TELEPATI.length + H2.TELEPATI_YENI.length, `telepati: ${H2.TELEPATI_YENI.length} yeni, yinelenmeyen soru`);
+
+// Yarım resim: yapay zekâ puanı
+ok(T.puanOku({ ust: { yaraticilik: 8, dogruluk: "7", yorum: "hoş" }, alt: { yaraticilik: 3, dogruluk: 4 } })?.ust.d === 7 && T.puanOku({ ust: { yaraticilik: 80, dogruluk: 7 }, alt: {} }) === null, "yapay zekâ cevabı okunur, bozuğu alınmaz");
+const t1 = gun(9), yk = (ad, k, v) => state.shared.oyun.push({ id: K.D.kimlik(t1, ad, k), t: t1, ...v });
+["alperen", "zeynep"].forEach(k => yk("yarimresim", k, { puan: 1, v: 1 }));
+ok(O.oyunPuani(t1, "yarimresim", "zeynep") === 3, "puanlanmamış yarım resim ikisine de üç");
+yk("yarimresim-puan", "ortak", { alperen: { y: 9, d: 8, not: "" }, zeynep: { y: 5, d: 6, not: "" } });
+ok(O.oyunPuani(t1, "yarimresim", "alperen") === 3 && O.oyunPuani(t1, "yarimresim", "zeynep") === 1, "yapay zekânın yüksek verdiği kazanır");
+ok(/yaratıcılık 9\/10, doğruluk 8\/10/.test((state.shared.oyun.push(...["alperen", "zeynep"].map(k => ({ id: K.D.kimlik(t1, "yarimresim-cizgi", k), t: t1, v: "0KKgKgg" }))), K.D.bugun = () => t1, K.YENI.yarimresim.html(t1))), "puanlar ekrana yazılır");
+state.shared.oyun = [];
+
 // Puan: her yeni oyun 0-3 arası
 const t0 = gun(0), kay = (o, k, v) => state.shared.oyun.push({ id: `${Math.round(Date.parse(`${t0}T00:00:00Z`) / 864e5) % 14}-${o}-${k}`, t: t0, ...v });
 kay("yalanci", "alperen", { puan: 2, v: 1 }); kay("yalanci", "zeynep", { puan: 0, v: 0 });

@@ -3,20 +3,20 @@
 // "yok-<oyun>" { t, acik }: kaldırılan oyun, t gününden sonra havuza girmez.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.79.0";
-import { pushSharedToCloud } from "./firebase.js?v=9.79.0";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.79.0";
-import { gunEkle } from "./brifing.js?v=9.79.0";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.79.0";
-import { gizemDurumu } from "./gizem.js?v=9.79.0";
-import { TELEPATI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.79.0";
-import { YENI, D } from "./oyun-kap.js?v=9.79.0";
-import "./oyun-bomba.js?v=9.79.0";
-import { yarimKur } from "./oyun-tahmin.js?v=9.79.0";
-import "./oyun-yaris.js?v=9.79.0";
-import { mamaPuani } from "./oyun-hafta.js?v=9.79.0";
-import { konuMu } from "./suzgec.js?v=9.79.0";
-import { labirentKur, labirentHtml } from "./labirent.js?v=9.79.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.79.1";
+import { pushSharedToCloud } from "./firebase.js?v=9.79.1";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.79.1";
+import { gunEkle } from "./brifing.js?v=9.79.1";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.79.1";
+import { gizemDurumu } from "./gizem.js?v=9.79.1";
+import { TELEPATI, TELEPATI_YENI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.79.1";
+import { YENI, D } from "./oyun-kap.js?v=9.79.1";
+import "./oyun-bomba.js?v=9.79.1";
+import { yarimKur } from "./oyun-tahmin.js?v=9.79.1";
+import "./oyun-yaris.js?v=9.79.1";
+import { mamaPuani } from "./oyun-hafta.js?v=9.79.1";
+import { konuMu } from "./suzgec.js?v=9.79.1";
+import { labirentKur, labirentHtml } from "./labirent.js?v=9.79.1";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];
@@ -58,11 +58,31 @@ export function gununOyunlari(t) {
   }
   return GUNLUK.filter(o => kalan.includes(o));
 }
-// Havuzdan günün soruları: karışık ama sabit sıra, havuz bitmeden tekrar yok. Bir oyun dört günde bir geldiği için sıra dört günde bir ilerler.
+// Havuzdan günün soruları: oyun her geldiğinde sıradaki sorular verilir, havuz bitmeden tekrar yok.
+// Eskiden sıra dört günde bir ilerliyordu; aynı dört günde ikinci kez gelen oyun aynı soruları soruyordu.
+// SAYIM_BASI'ndan önceki günler eski hesapla okunur (puanları değişmesin). ESKI_BLOK: o güne kadar harcanan sıra.
+const SAYIM_BASI = "2027-01-01", ESKI_BLOK = 5205;
+const SORAN = { igneTr: "igne", igneDunya: "igne", yaratik: "yarimresim", kac: "kactane" };
 const sira = {};
-function sec(ad, havuz, t, kac) {
-  if (!sira[ad]) { const z = zar(`oyun-${ad}`), l = havuz.map((_, i) => i), k = []; while (l.length) k.push(l.splice(z(l.length), 1)[0]); sira[ad] = k; }
-  return Array.from({ length: kac }, (_, i) => havuz[sira[ad][(Math.floor(gunNo(t) / KAC) * kac + i) % havuz.length]]);
+function karisik(tohum, havuz) {
+  if (!sira[tohum]) { const z = zar(tohum), l = havuz.map((_, i) => i), k = []; while (l.length) k.push(l.splice(z(l.length), 1)[0]); sira[tohum] = k; }
+  return sira[tohum].map(i => havuz[i]);
+}
+// Oyun SAYIM_BASI ile t günü arasında kaç kez geldi?
+function kacinci(oyun, t) {
+  let n = 0;
+  for (let d = SAYIM_BASI; d < t; d = gunEkle(d, 1)) if (gununOyunlari(d).includes(oyun)) n++;
+  return n;
+}
+// once: sonradan eklenen sorular, havuzun kalanından önce sorulur.
+function sec(ad, havuz, t, kac, once) {
+  const eski = karisik(`oyun-${ad}`, havuz);
+  let l = eski, bas = Math.floor(gunNo(t) / KAC) * kac;
+  if (t >= SAYIM_BASI) {
+    bas = kacinci(SORAN[ad] || ad, t) * kac;
+    if (once) l = [...karisik(`oyun-${ad}-yeni`, once), ...eski]; else bas += ESKI_BLOK * kac;
+  }
+  return Array.from({ length: kac }, (_, i) => l[(bas + i) % l.length]);
 }
 
 // ---- kayıt ----
@@ -113,7 +133,7 @@ const ODUL = ["kaybeden çayı demler", "kazanan filmi seçer", "kaybeden kahval
 const odul = (bas) => ODUL[Math.floor(gunNo(bas) / 7) % ODUL.length];
 
 // ---- telepati: v "01011|10100" (kendi cevabım | onun için tahminim) ----
-const telepatiSoru = (t) => sec("telepati", TELEPATI, t, 5);
+const telepatiSoru = (t) => sec("telepati", TELEPATI, t, 5, TELEPATI_YENI);
 function telepatiTuttu(t, k) {
   const a = String(oku(t, "telepati", k)?.v || "").split("|")[1] || "", b = String(oku(t, "telepati", k === "alperen" ? "zeynep" : "alperen")?.v || "").split("|")[0] || "";
   return [...a].filter((x, i) => x === b[i]).length;
@@ -325,7 +345,7 @@ labirentKur({ ben, esId, es, oku, yarim, yarimYaz, bitir, bitti: (t) => bitti(t,
 
 // ---- yeni oyunların kullandığı işlevler (js/oyun-kap.js) ----
 Object.assign(D, {
-  ben, esId, es, oku, kaydet, yaz, kayit, yarim, yarimYaz, bitir, kod, sec, yakin, sadelestir, ipucu, tuval, cizgiSvg, kalemHtml, guvenliResim, TUVAL, pazartesi, gunEkle,
+  ben, esId, es, oku, kimlik, nokta, RENK, kaydet, yaz, kayit, yarim, yarimYaz, bitir, kod, sec, yakin, sadelestir, ipucu, tuval, cizgiSvg, kalemHtml, guvenliResim, TUVAL, pazartesi, gunEkle,
   bugun: todayISO, adim: () => profileDisplayName(), ciz: cizPanel, bitti: (o) => bitti(todayISO(), o, ben()), bekle: (m) => bekle(m), toast: (m) => window.showToast?.(m),
   gunFark: (a, b) => gunNo(b) - gunNo(a), hafta: (t) => Math.floor((gunNo(t) + 3) / 7),
   temiz: (s) => { if (!konuMu(s)) return true; window.showToast?.("Bunu kaydedemedim, başka türlü yaz."); return false; },

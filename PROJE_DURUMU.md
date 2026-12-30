@@ -11,6 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
+| Claude | Oyunlar: her gelişte yeni soru, yarım resme yapay zekâ puanı (v9.79.0) | `js/oyunlar.js`, `js/oyun-havuz.js`, `js/oyun-tahmin.js`, `tools/oyun_testi.mjs` | PR açık |
 | Claude | Hata kayıtları: su hatırlatması, Akış taraması, yarım güncelleme, soğuma sesi (v9.78.3) | `js/beslenme-zeka.js`, `js/tarama.js`, `js/app.js`, `js/koc-2.js`, `scripts/koc_ses.py` | PR açık |
 | Claude | Spor: hareket ve ısınmalara "Nasıl?" anlatımı (v9.76.0) | `js/anlatim.js`, `js/odak.js`, `js/spor.js`, `js/app.js`, `sw.js`, `css/style.css` sonu | PR açık |
 | Claude | Spor: sporda telefonun kadın sesi kapalı (v9.76.1) | `js/koc-2.js`, `js/spor-zeka.js` | PR açık |
@@ -19,7 +20,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Spor: koç drop seti kendisi ekler (v9.78.0) | `js/antrenor.js`, `js/spor.js`, `js/koc.js`, `js/odak.js`, `js/spor-zeka.js` | PR açık |
 | Claude | **Akış'ın tek sorumlusu (kalıcı)**. 1-5. paket: tazelik, haber kalitesi, sade ekran, gazete, kurallar ve köşeler; alt çubuk, altı kullanım kolaylığı, tek kart ekranı (v9.68.0) | `js/akis*.js`, haber betikleri, `feed.yml` | PR açık |
 | Claude | Kaldığın ekrana dönme (v9.57.1) | `js/son-yer.js`, `js/app.js`, sekme okuyucular | PR açık |
-| Claude | Harita: ilçe seçiminde iç boşluk (v9.78.4) | `js/harita-veri.js`, `tools/harita_testi.mjs` | PR açık |
+| Claude | Harita: ilçe seçiminde iç boşluk (v9.79.1) | `js/harita-veri.js`, `tools/harita_testi.mjs` | PR açık |
 | Claude | Harita: gizli görevler, nadir araçlar, sır açıklamaları (v9.54.0) | `js/harita-sir.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
 | Gemini | Dalga 7 + 8 Final Paketi: Gezi Bütçe & Rota Kısaltma, Check-in & Hazırlık & Karne, Gizli Zam & Bütçe Tahmini & Fatura Takvimi, Araç Yasal Takvim, Bitki Mevsimsel Bakım, Hava Pratik & AQI/Polen/UV, Ankara Mikro Kaçış, Kilit Ekranı Spor Satırı, 1 Yıl Önce Bugün, Boş Randevu Bulucu, Yıl Sonu Özeti | `js/gezi-butce.js`, `js/yil-ozeti.js`, `js/cuzdan.js`, `js/arac.js`, `js/bitki.js`, `js/hava.js`, `js/disari.js`, `js/seyahat.js`, `js/gezi-gor.js`, `js/ikimiz.js`, `js/ev-pencere.js`, `js/ev-pencere-kod.js`, `js/app.js`, `css/gemini.css` | hazır |
 | Gemini | Dalga 6: PS5 Oturum Seçicisi, 6 Aylık Fiyat & Gerçek Dip, Müzik Isı Haritası, Konser Setlist, Minimal FB Maç Notu (v9.60.0) | `js/ps-deger.js`, `js/ps5.js`, `js/ps-oyun.js`, `js/muzik.js`, `js/gise-gece.js`, `js/mac.js`, `js/anaekran.js`, `js/app.js`, `css/gemini.css` | hazır |
@@ -32,6 +33,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 31 Aralık 2026, Claude (v9.79.0): oyun soruları dört günde bir değişiyordu; artık oyun her geldiğinde sıradaki sorular verilir (1 Ocak'tan itibaren), Telepati'ye 133 yeni soru eklendi. Yarım resimde iki yarıyı Gemini puanlar (yaratıcılık + doğruluk), yüksek alan 3 puan.
 - 30 Aralık 2026, Claude (v9.78.3, telefondaki hata kayıtları): su hatırlatmasını kapatmak `gecHaberSil`e dizi yerine metin verildiği için çöküyordu (`js/beslenme-zeka.js`). Tarama Akış dosyası inmeden baktığı için "Boş geldi" diyordu (`js/tarama.js` `hazirla`). Sonradan inen ekran dosyası (Akış, Satın alma) inemezse uygulama bir kez kendini yeniler (`js/app.js` `tembelHata`). Soğuma cümleleri hazır ses listesine eklendi (`scripts/koc_ses.py`, soğuma havuzu `js/koc-2.js`den okunur; birleşince `koc-ses.yml` seslendirir).
 - 30 Aralık 2026, Claude (v9.78.2): "Ankara simidi" tabakta "yanında" kalıyordu ve vitamin hesabına girmiyordu; ek alınca yumuşayan adlar (simidi, yoğurdu, mercimeği, kabağı...) tanınmıyordu. `js/mikro.js` `kokle` ikisinde de kullanılır; yeni yumuşayan besin adı eklersen oraya yaz.
 - 30 Aralık 2026, Claude (v9.78.1): kas kartı "Shoulder Press"i göğse, "Lateral Raise"i sırta, "Overhead Triceps"i omza yazıyordu (`KAS_KURAL` sırasıyla düzeltildi), yapılmayan setleri de sayıyordu. Soğuma adımlarına "Nasıl?" düğmesi geldi.
