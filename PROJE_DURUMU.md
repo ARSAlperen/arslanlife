@@ -11,6 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
+| Claude | **Akış'ın tek sorumlusu (kalıcı)**. 1. paket: yeni haber hep görünür (v9.61.0) | `js/akis*.js`, haber betikleri, `feed.yml` | PR açık |
 | Claude | Kaldığın ekrana dönme (v9.57.1) | `js/son-yer.js`, `js/app.js`, sekme okuyucular | PR açık |
 | Claude | Harita: sıradan araç noktası (v9.58.1) | `js/harita-sir.js` | PR açık |
 | Claude | Harita: gizli görevler, nadir araçlar, sır açıklamaları (v9.54.0) | `js/harita-sir.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
@@ -26,6 +27,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 ### Notlar (en yeni üstte)
 
+- 30 Aralık 2026, Claude (v9.61.0): **Akış artık yalnız Claude'da (AI_KURALLARI.md §4), Gemini dokunmasın.** Yeni haber görünmüyordu: 45 dakikalık sekme sıra kilidi yenisini en sona ekliyordu, günlük 50 sınırı da kesiyordu. Sıra kuralı artık `js/akis-sira.js` (test: `tools/akis_testi.mjs`, kaldırma). Haber ve konu sekmeleri zamana göre; "Sana özel"de yeni ve değerli haber önde; 8+ önemli yeni haber payı aşar; uygulamaya dönünce yenilenir; aşağı çek yenile; "N yeni" düğmesi. Uçuş paketi ve kelime tekrarı menüye taşındı, "vurucu" ve "yankı" şeritleri kaldırıldı (Alperen onayladı). Haber taraması saat başı denenir, haber 3 saatten yeniyse atlanır.
 - 30 Aralık 2026, Claude (v9.57.1): iOS arkadaki uygulamayı kapatınca açılış ana sayfaya düşüyordu. `js/son-yer.js` arkaya geçerken ekran, sekme ve kaydırma yerini yazar, 12 saat içinde açılışta geri döner (kestirme/bildirim adresi öncelikli). Yeni sekmeli ekran eklersen modülüne `...Yeri()` ekleyip `sonYerKur` listesine yaz.
 - 30 Aralık 2026, Gemini (v9.57.0 · Dalga 4 — Akış & Okuma): Yeni izole `js/akis-zeka.js` ve ince gömülü kancalarla (`js/akis.js`, `js/kitap.js`, `js/film.js`, `js/app.js`, `css/gemini.css`) kalıcı kart açmadan 8 özellik eklendi: uçuş öncesi kart sayısını soran çevrimdışı paket (`50/100/150/Özel` + MB), günlük/haftalık biriken ve 3 gün sonra eskiyenleri düşüren vurucu kartlar şeridi, EN kelime defteri + SM-2 aralıklı tekrar, kart içi satır vurgulama & kenar notu, kaynak çeşitliliği/yankı odası ipucu, 5 dk sesli özet ve Kitap ↔ Film uyarlama bağı. Claude'un v9.56.0 Harita PR #224'üne dokunulmadı.
 
