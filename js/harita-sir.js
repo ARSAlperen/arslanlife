@@ -1,7 +1,7 @@
 // GTA VI haritasında gizli görevler, nadir araçlar ve sürprizler: kısa Türkçe açıklamalar.
 // Yerler nokta dosyasındaki adlı noktalardan alınır; açıklamalar kendi cümlelerimizdir.
 // Sürpriz bozulmaz: sürprizlerin ve görevlerin adı saklanır, açıklama yalnız oraya nasıl gidileceğini söyler. Kasa ve kapı kodu yazılmaz.
-import { GOZ, OLAY } from "./harita-goz.js?v=9.58.0";
+import { GOZ, OLAY } from "./harita-goz.js?v=9.58.1";
 
 const KUPA_YABANCI = " 🏆 Strangers & Freaks kupasına sayılır.";
 
@@ -100,6 +100,7 @@ export const SIR = {
       ["low-point", "Low Point Nipper .38 (yalnız Lucia)", -1297, 470, "Little Cuba'da Payday Loans'un üstündeki çatı havalandırmasında."],
       ["kulube-silahlari", "Martha ve Lyle'ın silahları", -3574, 8128, "Outlaw's Cabin şöminesinde bir tabanca; diğeri Martha'nın arabasının bagajında."],
       ["donnie-38", "Donnie'nin H&L .38'i", -2690, -6035, "Konum yaklaşık. Donnie'nin arabasının bagajında."],
+      ["coquette-64", "'64 Invetero Coquette", -6302, 220, "Capri'de elektrikli araç şarj noktasının yanında duran sıradan araç; her gidişte orada olmayabilir."],
       ["longshot", "Woodhatch Longshot", -6761, -92, "Woodhatch silah dükkânının hemen yanında."],
       ["enforcer", "Invetero Enforcer Coquette", -6913, 224, "Konum yaklaşık. Capri polisindeki kaidenin üstünde; anahtar kopyalayıcı gerekir."],
       ["monty-altin", "Monty'nin altın tabancası", 489, 1213, "Konum yaklaşık. Vespucci adasındaki havuz basamaklarında."]

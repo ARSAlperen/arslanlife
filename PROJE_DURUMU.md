@@ -12,7 +12,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
 | Claude | Kaldığın ekrana dönme (v9.57.1) | `js/son-yer.js`, `js/app.js`, sekme okuyucular | PR açık |
-| Claude | Harita: göz düğmesi, rastgele olay açıklamaları, nadir araç ve silahlar (v9.58.0) | `js/harita*.js`, `tools/harita_testi.mjs` | PR açık |
+| Claude | Harita: sıradan araç noktası (v9.58.1) | `js/harita-sir.js` | PR açık |
 | Claude | Harita: gizli görevler, nadir araçlar, sır açıklamaları (v9.54.0) | `js/harita-sir.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
 | Gemini | Dalga 4: Akış & Okuma (Uçuş Paketi, Vurucu Kartlar, SM-2 Kelime, Vurgu, 5dk Özet, Kitap↔Film) (v9.57.0) | `js/akis-zeka.js`, `js/akis.js`, `js/kitap.js`, `js/film.js`, `js/app.js`, `css/gemini.css` | hazır |
 | Claude | Harita ↔ eksik listesi bağlantısı: kart, çete, banka (v9.53.1) | `js/harita-bag.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |

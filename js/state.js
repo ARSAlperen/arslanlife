@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.58.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.58.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.58.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.58.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.58.0 (29 Ara 23:30 — Harita: nadir araçlar ve silahlar ikinci kaynaktan)";
+export const APP_VERSION = "9.58.1 (30 Ara 00:27 — Harita: Capri'de '64 Coquette)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

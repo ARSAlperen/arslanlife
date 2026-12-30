@@ -1,8 +1,8 @@
 // Satın almanın tam ekran sayfaları: film bölümünün kutusunu kullanır, geri dönülecek sayfaları sırada tutar.
-import { escapeHtml as e } from "./state.js?v=9.58.0";
-import { filmIs, tik, cagir } from "./film-veri.js?v=9.58.0";
-import { tamAc, tamCiz, tamTazele, tamKapat, tamAd } from "./film-tam.js?v=9.58.0";
-import { satinCiz } from "./satin-veri.js?v=9.58.0";
+import { escapeHtml as e } from "./state.js?v=9.58.1";
+import { filmIs, tik, cagir } from "./film-veri.js?v=9.58.1";
+import { tamAc, tamCiz, tamTazele, tamKapat, tamAd } from "./film-tam.js?v=9.58.1";
+import { satinCiz } from "./satin-veri.js?v=9.58.1";
 
 let yigin = [], gecis = false; // [{ ad, ciz }]
 const goster = () => { const s = yigin.at(-1); gecis = true; tamAc(`sa${s.ad}`, s.ciz, { sinif: "sa-tam", kapan: () => { if (!gecis) { yigin = []; setTimeout(satinCiz, 0); } } }); gecis = false; };
