@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.78.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.78.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.78.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.78.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.78.0 (30 Ara 18:54 — Koç drop set ekler)";
+export const APP_VERSION = "9.78.1 (30 Ara 19:15 — Kas sayımı ve soğuma anlatımı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

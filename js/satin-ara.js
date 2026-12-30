@@ -1,13 +1,13 @@
 // Satın almanın düşünen kısmı: ihtiyacı anlamak, gerçek adaylar, yorumların özü, fotoğraftan metin, sipariş e-postası. Ekran çizmez.
 // Kural: fiyat, resim ve adres yapay zekâdan alınmaz; o yalnız listeden seçer ve yazıyı özetler.
-import { state, todayISO } from "./state.js?v=9.78.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.78.0";
-import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.78.0";
-import { sunucu } from "./bildirim.js?v=9.78.0";
-import { fotografKucult } from "./tarayici.js?v=9.78.0";
-import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.78.0";
-import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.78.0";
-import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.78.0";
+import { state, todayISO } from "./state.js?v=9.78.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.78.1";
+import { aramaGorsel, aramaSonuc, internetteAra } from "./internet.js?v=9.78.1";
+import { sunucu } from "./bildirim.js?v=9.78.1";
+import { fotografKucult } from "./tarayici.js?v=9.78.1";
+import { metinSuz, kartKonuMu } from "./suzgec.js?v=9.78.1";
+import { hepsi, duraktakiler, durak, urunBul, yaz, ekle, kes, adOlur, adresMi, linktenAd, fiyatIzle, teslimAl, alindi, benzer, fiyati, tl, ODALAR, odasi, satinCiz } from "./satin-veri.js?v=9.78.1";
+import { SIMGELER, renkOlur } from "./satin-cizim.js?v=9.78.1";
 
 export const anahtarVar = () => Boolean((state.config.geminiKey || "").trim());
 export const hataSozu = (e) => (/NO_KEY/.test(e?.message) ? "Bunun için Ayarlar'da Gemini anahtarı gerekli." : /^[A-ZÇĞİÖŞÜ].*[a-zçğıöşü]{3}/.test(e?.message || "") && !/HTTP|JSON|fetch/i.test(e.message) ? e.message : "Şu an bakamadım, biraz sonra yine dene.");

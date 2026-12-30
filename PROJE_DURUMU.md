@@ -31,6 +31,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 30 Aralık 2026, Claude (v9.78.1): kas kartı "Shoulder Press"i göğse, "Lateral Raise"i sırta, "Overhead Triceps"i omza yazıyordu (`KAS_KURAL` sırasıyla düzeltildi), yapılmayan setleri de sayıyordu. Soğuma adımlarına "Nasıl?" düğmesi geldi.
 - 30 Aralık 2026, Claude (v9.78.0): drop set düğmesi yalnız eski listede kaldığı için hiç görünmüyordu. Artık antrenman kurulurken koç en çok iki izole harekete son set drop ekler (`dropSetPlanla`, hafif hafta/düşük hazırlık/tüm vücut planında yok), açık kartta elle de eklenir. `drop: true` setler ilerleme ölçümüne girmez.
 - 30 Aralık 2026, Claude (v9.77.1): süpersette biten sete dokununca turun iki seti de açılır (`js/spor.js` `undoSet`); eskiden eşi ekrandan kayboluyordu.
 - 30 Aralık 2026, Claude (v9.77.0): Alperen salonda müziğin durduğunu, zilin duyulmadığını, koçun bazen sustuğunu bildirdi. Koç artık `speechSynthesis` HİÇ kullanmaz (müziği kesebiliyor, kadın sesiydi); zil koçun `AudioContext`inden yüksek çalar (dinlenme zili de); ses gelmeyince nedeni hata günlüğüne yazılır (`source: koc-ses`, `anlatim`); programda iki pres arka arkaya gelmez (`js/program.js`). Gemini'ye istek: sporda `speechSynthesis` ya da ikinci `AudioContext` ekleme.
