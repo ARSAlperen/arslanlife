@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.69.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.69.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.70.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.70.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.69.0 (30 Ara 17:21 — Video özeti: cevabın kendisi, uzun video parça parça)";
+export const APP_VERSION = "9.70.0 (30 Ara 17:28 — Akış: konu sekmelerinde de kart sayacı)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
