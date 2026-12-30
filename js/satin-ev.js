@@ -1,12 +1,12 @@
 // Evdeki eşyalar: fotoğraf yığınını metne çevirme ekranı, oda, eşya sayfası, sigorta listesi.
-import { todayISO } from "./state.js?v=9.76.1";
-import { showToast, tutarOku } from "./ui.js?v=9.76.1";
-import { alisveriseEkle } from "./liste.js?v=9.76.1";
-import { urunBul, yaz, ekle, durak, duraktakiler, ODALAR, odasi, alisGunu, degeri, kullanimi, bakimGunu, omruDolan, gunFark, gunAd, tl, sayiYaz, kes, adresMi, fiyatIzle, alindi, satinCiz, TUFE_ILK, bugununParasi } from "./satin-veri.js?v=9.76.1";
-import { saAc, saAcik, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.76.1";
-import { kare, esyaCiz, simgeCiz, simgeTahmin } from "./satin-cizim.js?v=9.76.1";
-import { fotoAnla, kilavuzSor, hataSozu, istekEkle } from "./satin-ara.js?v=9.76.1";
-import { olcuHtml, urunAc } from "./satin-urun.js?v=9.76.1";
+import { todayISO } from "./state.js?v=9.77.0";
+import { showToast, tutarOku } from "./ui.js?v=9.77.0";
+import { alisveriseEkle } from "./liste.js?v=9.77.0";
+import { urunBul, yaz, ekle, durak, duraktakiler, ODALAR, odasi, alisGunu, degeri, kullanimi, bakimGunu, omruDolan, gunFark, gunAd, tl, sayiYaz, kes, adresMi, fiyatIzle, alindi, satinCiz, TUFE_ILK, bugununParasi } from "./satin-veri.js?v=9.77.0";
+import { saAc, saAcik, saCiz, saGeri, bas, girdi, deger, e, tik, saIs } from "./satin-tam.js?v=9.77.0";
+import { kare, esyaCiz, simgeCiz, simgeTahmin } from "./satin-cizim.js?v=9.77.0";
+import { fotoAnla, kilavuzSor, hataSozu, istekEkle } from "./satin-ara.js?v=9.77.0";
+import { olcuHtml, urunAc } from "./satin-urun.js?v=9.77.0";
 
 export const evdekiler = () => duraktakiler("evde", "iade");
 export const ODA_RENK = { "Salon": ["#3b4a6b", "#8a5a34"], "Mutfak": ["#4d6b5d", "#b98d5f"], "Yatak odası": ["#5d4b74", "#7a5238"], "Çalışma odası": ["#3f5c66", "#6e4a30"], "Banyo": ["#4a7486", "#c3ccd4"], "Antre": ["#75604a", "#5a3d28"], "Balkon": ["#4f7fa8", "#8d9a78"], "Kiler": ["#4e4b48", "#5f5247"] };

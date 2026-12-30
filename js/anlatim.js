@@ -2,8 +2,9 @@
 // Her hareketin iki karesi (başlangıç ve bitiş) sırayla gösterilir, altında kısa püf noktaları durur.
 // Fotoğraflar free-exercise-db deposundan sabit bir sürümle okunur; bizim depoya kopyalanmaz.
 // Telefon gördüğü fotoğrafı saklar (sw.js, "arslanlife-hareket").
-import { escapeHtml } from "./state.js?v=9.76.1";
-import { exerciseKey } from "./antrenor.js?v=9.76.1";
+import { escapeHtml } from "./state.js?v=9.77.0";
+import { recordAppError } from "./diagnostics.js?v=9.77.0";
+import { exerciseKey } from "./antrenor.js?v=9.77.0";
 
 const KOK = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/a304abf2afcf2d2e89db658431f2a1ae52b5ebf1/exercises/";
 const kare = (id, n) => `${KOK}${encodeURIComponent(id)}/${n}.jpg`;
@@ -168,4 +169,5 @@ export function anlatimAc(kod) {
       <a class="btn btn-ghost" style="margin-top:12px;text-decoration:none;" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ad.replace(/\(\d+ sn\)/, "") + " nasıl yapılır")}">YouTube'da videosuna bak</a>
     </div>`;
   document.body.appendChild(kutu);
+  kutu.querySelectorAll("img").forEach(i => i.addEventListener("error", () => recordAppError("anlatim", "Hareket fotoğrafı yüklenemedi", false, { yer: ad }), { once: true }));
 }
