@@ -63,6 +63,10 @@ yalnız YENİ dosya için: tam içerik
 - Gemini yeni stilleri `css/gemini.css` içine yazar, `css/style.css`'i değiştirmez.
 - Gemini görünüşü değiştirirken `id`, `onclick`, `data-*` niteliklerini ve JS'in kullandığı sınıf adlarını korur;
   işleyişi, veri alanlarını, Firebase'i ve `scripts/`i değiştirmez. Gerekiyorsa ortak tahtaya "Claude'dan istek" yazar.
+- **Akış yalnız Claude'da (Alperen, 30 Aralık 2026).** Gemini Akış'a dokunmaz: `js/akis*.js`, `tools/akis_testi.mjs`,
+  `scripts/fetch_feed.py` ve haber betikleri (`olay.py`, `metin.py`, `foto.py`, `ilgi.py`, `hayal.py`, `kanal_video.py`, `akis_takip.py`),
+  `.github/workflows/feed.yml` ve iki CSS dosyasındaki `ai-`, `ak-`, `az-` sınıfları. Alperen Gemini'den Akış için bir şey isterse,
+  Gemini bunu yapmaz, ortak tahtaya "Claude'dan istek" yazar.
 - **Aynı ekranda sırayla çalışılır.** İşe başlamadan PROJE_DURUMU.md başındaki **Ortak tahta**'yı oku.
   Ekran karşı tarafın adına yazılıysa dokunma, Alperen'e söyle.
 - Claude `css/gemini.css`'te kuralı olan bir ekranın HTML'ini ya da sınıflarını değiştirirse o kuralları da günceller.

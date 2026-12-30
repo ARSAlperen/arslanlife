@@ -1,19 +1,16 @@
-// Akış & Okuma Zekâsı (Dalga 4 — v9.57.0, Mevcut Ekranlara Gömülü):
+// Akış & Okuma Zekâsı (uçuş paketi, kelime defteri, vurgu, sesli özet, kitap ↔ film):
 // - 35/#11 + 100/#28: EN Kelime Defteri + SM-2 Aralıklı Tekrar (yalnızca günü gelen varsa 1 hap)
 // - 35/#12: Uçuş Öncesi Çevrimdışı Paket (kullanıcıya kaç kart istediğini sorar: 50/100/150/Özel + MB)
 // - 100/#21: Satır Vurgulama & Kenar Notu (mevcut Akış kart detayında)
-// - 100/#22: Günlük + Haftalık Biriken Vurucu Kartlar (3+ gün eskiyenler otomatik düşer)
-// - 100/#23: Kaynak/Konu Çeşitliliği — Yankı Odası ipucu (yalnızca >%65 tek konuysa 1 satır)
 // - 100/#27: Uzun Kart 5 dk Sesli Özet (mevcut kart detayında tek buton)
 // - 100/#29: Kitap ↔ Film Uyarlama Bağı (mevcut Kitap ve Film detay pencerelerinde 1 satır)
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.60.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.60.1";
-import { showToast, haptic } from "./ui.js?v=9.60.1";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.61.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.61.0";
+import { showToast, haptic } from "./ui.js?v=9.61.0";
 
 const UCUS_KEY = "arslanlife_ucus_paket_v1";
-const ESKIME_GUN = 3; // 3 günü aşan eski vurucu kartlar otomatik elenir
 
-let _kanca = { kartBul: () => null, tumKartlar: () => [], detayAc: () => {}, yenile: () => {}, ekranaGit: () => {} };
+let _kanca = { kartBul: () => null, tumKartlar: () => [], detayAc: () => {}, detayYukle: async () => {}, yenile: () => {}, ekranaGit: () => {} };
 
 export function azKancaKur(kanca = {}) {
   _kanca = { ..._kanca, ...kanca };
@@ -35,91 +32,6 @@ function azVeri() {
   if (!Array.isArray(z.vurucuArsiv)) z.vurucuArsiv = [];
   if (!Array.isArray(z.okunanlar)) z.okunanlar = [];
   return z;
-}
-
-// ================= 100/#22 GÜNLÜK + HAFTALIK BİRİKEN VURUCU KARTLAR =================
-export function azVurucuGuncelle(cards = []) {
-  if (!Array.isArray(cards) || !cards.length) return;
-  const z = azVeri();
-  const simdi = Date.now();
-  const limitMs = ESKIME_GUN * 86400000;
-  // Eskiyenleri otomatik temizle
-  z.vurucuArsiv = z.vurucuArsiv.filter(x => x && (simdi - (x.ts || 0)) <= limitMs);
-  const varIds = new Set(z.vurucuArsiv.map(x => x.id));
-  const bugun = todayISO();
-  const adaylar = cards
-    .filter(c => c?.id && c?.title && !varIds.has(c.id))
-    .map(c => ({
-      id: c.id,
-      title: c.title,
-      source: c.source || "",
-      category: c.category || "ilginc",
-      score: (Number(c.sourceCount) || 1) * 3 + (c.isNews ? 2 : 0) + (Array.isArray(c.highlights) ? c.highlights.length : 0),
-      gun: bugun,
-      ts: c.publishedAt ? new Date(c.publishedAt).getTime() || simdi : simdi
-    }))
-    .filter(x => (simdi - x.ts) <= limitMs)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 6);
-  if (adaylar.length) {
-    z.vurucuArsiv = [...adaylar, ...z.vurucuArsiv].slice(0, 24);
-    saveLocal();
-  }
-}
-
-export function azKacirilanVurucular(seenIds = []) {
-  const z = azVeri();
-  const gorulen = new Set(seenIds || []);
-  const simdi = Date.now();
-  const limitMs = ESKIME_GUN * 86400000;
-  const bugun = todayISO();
-  return z.vurucuArsiv
-    .filter(x => x && !gorulen.has(x.id) && (simdi - (x.ts || 0)) <= limitMs && x.gun !== bugun)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 8);
-}
-
-export function azVurucuAc() {
-  const seen = state.akis?.seenIds || [];
-  const liste = azKacirilanVurucular(seen);
-  if (!liste.length) return showToast("Kaçırdığın güncel vurucu kart kalmadı.");
-  azModalAc("🔥 Kaçırdığın Vurucu Kartlar", `
-    <div class="muted" style="font-size:12px;margin-bottom:8px;">Son ${ESKIME_GUN} günden okumadığın en önemli kartlar (eskiyenler otomatik düşer).</div>
-    ${liste.map(x => `<div class="az-list-row">
-      <div style="min-width:0;flex:1;">
-        <div style="font-weight:700;font-size:13px;">${escapeHtml(x.title)}</div>
-        <div class="muted" style="font-size:11.5px;">${escapeHtml(x.gun)} • ${escapeHtml(x.source || x.category)}</div>
-      </div>
-      <button type="button" class="btn btn-xs btn-cyan" onclick="azModalKapat();azVurucuOku('${escapeHtml(x.id)}')">Oku</button>
-    </div>`).join("")}
-  `);
-}
-
-export function azVurucuOku(cardId) {
-  _kanca.detayAc(cardId);
-}
-
-// ================= 100/#23 KAYNAK / KONU ÇEŞİTLİLİĞİ (YANKI ODASI) =================
-export function azOkumaKaydet(card) {
-  if (!card?.id) return;
-  const z = azVeri();
-  if (z.okunanlar[0]?.id === card.id) return;
-  z.okunanlar.unshift({ id: card.id, category: card.category || "ilginc", source: card.source || "", ts: Date.now() });
-  z.okunanlar = z.okunanlar.slice(0, 30);
-  saveLocal();
-}
-
-function azYankiUyari() {
-  const z = azVeri();
-  const son = z.okunanlar.slice(0, 15);
-  if (son.length < 8) return null;
-  const say = {};
-  son.forEach(x => { say[x.category] = (say[x.category] || 0) + 1; });
-  const top = Object.entries(say).sort((a, b) => b[1] - a[1])[0];
-  if (!top) return null;
-  const oran = Math.round((top[1] / son.length) * 100);
-  if (oran < 65) return null;
-  return { kat: top[0], oran };
 }
 
 // ================= 35/#12 UÇUŞ ÖNCESİ ÇEVRİMDIŞI PAKET =================
@@ -154,22 +66,19 @@ export function azUcusPaketAc() {
   `);
 }
 
-export function azUcusPaketIndir(adet = 100) {
+export async function azUcusPaketIndir(adet = 100) {
   const n = Math.max(10, Math.min(500, Number(adet) || 100));
-  const tum = _kanca.tumKartlar();
-  if (!tum.length) return showToast("İndirilecek kart henüz yüklenmedi.");
-  const secilen = tum.slice(0, n).map(c => ({
-    id: c.id, title: c.title, summary: c.summary || "", deep: c.deep || "",
-    highlights: c.highlights || [], category: c.category || "ilginc",
-    source: c.source || "", isNews: c.isNews, url: c.url || "",
-    publishedAt: c.publishedAt || "", glossary: c.glossary || null
-  }));
+  if (!_kanca.tumKartlar().length) return showToast("İndirilecek kart henüz yüklenmedi.");
+  showToast("✈️ İndiriliyor, ekranı açık tut.");
+  await _kanca.detayYukle(); // tam metin ayrı dosyada durur
+  const secilen = _kanca.tumKartlar().slice(0, n).map(({ en, _sharedMeta, ...c }) => c);
   let paket = { gun: todayISO(), ts: Date.now(), cards: secilen };
   while (paket.cards.length >= 10) {
     try {
       localStorage.setItem(UCUS_KEY, JSON.stringify(paket));
+      const foto = await azFotoIndir(paket.cards);
       haptic("success");
-      showToast(`✈️ ${paket.cards.length} kart çevrimdışı pakete kaydedildi!`, { type: "success" });
+      showToast(`✈️ ${paket.cards.length} kart ve ${foto} fotoğraf telefona indi.`, { type: "success" });
       azModalKapat();
       return;
     } catch {
@@ -179,14 +88,31 @@ export function azUcusPaketIndir(adet = 100) {
   showToast("Cihaz belleği dolu, daha az kart seçebilirsin.", { type: "error" });
 }
 
+// Fotoğraflar ayrı önbelleğe iner; sw.js internet yokken oradan verir.
+const FOTO = "arslanlife-ucus";
+async function azFotoIndir(kartlar) {
+  if (!("caches" in window)) return 0;
+  await caches.delete(FOTO);
+  const depo = await caches.open(FOTO), adresler = [...new Set(kartlar.map(c => c.image).filter(u => /^https:/.test(u || "")))];
+  let n = 0;
+  for (let i = 0; i < adresler.length; i += 6) {
+    await Promise.all(adresler.slice(i, i + 6).map(async (u) => {
+      try { await depo.put(u, await fetch(u, { mode: "no-cors", referrerPolicy: "no-referrer" })); n++; } catch {}
+    }));
+  }
+  return n;
+}
+
 export function azUcusPaketSil() {
   localStorage.removeItem(UCUS_KEY);
+  if ("caches" in window) caches.delete(FOTO);
   haptic("light");
   showToast("✈️ Çevrimdışı uçuş paketi silindi.");
   azModalKapat();
 }
 
 // ================= 35/#11 + 100/#28 EN KELİME DEFTERİ & SM-2 ARALIKLI TEKRAR =================
+export const azTekrarSayisi = () => azTekrarBekleyenler().length;
 function azTekrarBekleyenler() {
   const z = azVeri();
   const simdi = Date.now();
@@ -351,22 +277,7 @@ export function azFilmKitapBagHtml(film) {
 export function azFilmeGit(id) { _kanca.ekranaGit("film", id); }
 export function azKitabaGit(id) { _kanca.ekranaGit("kitap", id); }
 
-// ================= AKIŞ ÜST ŞERİDİ (YALNIZCA GEREKEN HAPLAR) =================
-export function azUstSeritHtml(cards = [], a = {}) {
-  azVurucuGuncelle(cards);
-  const vurucular = azKacirilanVurucular(a?.seenIds || []);
-  const tekrarlar = azTekrarBekleyenler();
-  const yanki = azYankiUyari();
-  const paket = azUcusPaketOku();
-  return `<div class="az-top-bar">
-    <button type="button" class="az-pill" onclick="azUcusPaketAc()" title="Uçuş öncesi çevrimdışı paket">✈️${paket ? ` ${paket.cards.length}` : ""}</button>
-    ${vurucular.length ? `<button type="button" class="az-pill az-pill-hot" onclick="azVurucuAc()">🔥 Kaçırdığın ${vurucular.length} vurucu</button>` : ""}
-    ${tekrarlar.length ? `<button type="button" class="az-pill az-pill-info" onclick="azKelimeTekrarAc()">📖 ${tekrarlar.length} kelime</button>` : ""}
-    ${yanki ? `<span class="az-pill az-pill-warn">🌐 %${yanki.oran} ${escapeHtml(yanki.kat)} — farklı açı?</span>` : ""}
-  </div>`;
-}
-
-// Ufak modal yardımcısı (yalnızca Uçuş Paketi, Vurucu Liste ve Kelime Tekrarı için)
+// Ufak modal yardımcısı (uçuş paketi ve kelime tekrarı için)
 function azModalAc(baslik, icerik) {
   let m = document.getElementById("azModal");
   if (!m) {
