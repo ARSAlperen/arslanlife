@@ -1,13 +1,14 @@
 // Oyun sayfası: durum, puan, al ya da bekle, sürümler, hedef fiyat, çıkış günü, incelemeler ve oyunun dünyası (seri sırası, gerçek yerler, müzik, kitap ve film).
-import { state, todayISO } from "./state.js?v=9.59.0";
-import { showToast, fetchWithTimeout, tutarOku } from "./ui.js?v=9.59.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.59.0";
-import { internetteAra } from "./internet.js?v=9.59.0";
-import { metinSuz } from "./suzgec.js?v=9.59.0";
-import { kestirmeHarcama } from "./ev.js?v=9.59.0";
-import { ps, kaydet, oyunAl, oyunYa, oyunBul, kayitYaz, DURUM, SAHIP, alinirMi, akilliHedef, indirimde, gercekDip, tl, tarih, kalanGun, gunSoz, sureSoz, uyum, kapak, psBag, psAdres, sonGunu, yetisir, paketli, seriKok, hepsi, oyunKod, kisaAd, oynadiMi } from "./ps-veri.js?v=9.59.0";
-import { kupaDugme } from "./ps-kupa.js?v=9.59.0";
-import { psAc, psTamCiz, psTamAd, tik, girdi, psIs, escapeHtml, satir } from "./ps-tam.js?v=9.59.0";
+import { state, todayISO } from "./state.js?v=9.60.0";
+import { showToast, fetchWithTimeout, tutarOku } from "./ui.js?v=9.60.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.0";
+import { internetteAra } from "./internet.js?v=9.60.0";
+import { metinSuz } from "./suzgec.js?v=9.60.0";
+import { kestirmeHarcama } from "./ev.js?v=9.60.0";
+import { ps, kaydet, oyunAl, oyunYa, oyunBul, kayitYaz, DURUM, SAHIP, alinirMi, akilliHedef, indirimde, gercekDip, tl, tarih, kalanGun, gunSoz, sureSoz, uyum, kapak, psBag, psAdres, sonGunu, yetisir, paketli, seriKok, hepsi, oyunKod, kisaAd, oynadiMi } from "./ps-veri.js?v=9.60.0";
+import { kupaDugme } from "./ps-kupa.js?v=9.60.0";
+import { psAc, psTamCiz, psTamAd, tik, girdi, psIs, escapeHtml, satir } from "./ps-tam.js?v=9.60.0";
+import { psFiyatGrafikHtml } from "./ps-deger.js?v=9.60.0";
 
 // ---------- telefonda saklanan ek bilgi ----------
 const DEPO = "arslanlife_ps_bilgi";
@@ -72,7 +73,7 @@ function fiyatKart(o) {
   const kayitlar = f ? [indirimde(o) ? `<b class="pg-f">${tl(f.fiyat)}</b> <s>${tl(f.taban)}</s> <i class="pg-y">%${f.yuzde}</i>` : `<b>${tl(f.taban)}</b>`, f.plusFiyat && f.plusFiyat < f.fiyat ? `<span class="pg-plus">+ Plus ile ${tl(f.plusFiyat)}</span>` : ""].filter(Boolean).join(" ") : "";
   const alt = f ? [indirimde(o) && f.bitis ? `İndirimin son günü ${tarih(sonGunu(f.bitis), { day: "numeric", month: "long", weekday: "long" })}` : "", o.plat?.dip ? `Şimdiye kadarki en düşük fiyat ${tl(o.plat.dip)}` : gercekDip(f) ? "Kaydımdaki en düşük fiyat" : f.dip && f.dip < f.fiyat ? `Gördüğüm en düşük ${tl(f.dip)}, ${tarih(f.dipGun)}` : ""].filter(Boolean) : [];
   const s = o.surumFiyat || (o.surumler?.length > 1 ? [...o.surumler].sort((x, y) => x.fiyat - y.fiyat).map(x => ({ ad: x.ad, id: x.id, f: tl(x.fiyat) })) : []);
-  return `<div class="fv-kart pg-karar k-${a.k}"><b>${escapeHtml(a.ad)}</b><p>${escapeHtml(a.soz)}</p>${kayitlar ? `<div class="pg-fiyat">${kayitlar}</div>` : ""}${alt.map(x => `<small>${escapeHtml(x)}.</small>`).join("")}
+  return `<div class="fv-kart pg-karar k-${a.k}"><b>${escapeHtml(a.ad)}</b><p>${escapeHtml(a.soz)}</p>${kayitlar ? `<div class="pg-fiyat">${kayitlar}</div>` : ""}${alt.map(x => `<small>${escapeHtml(x)}.</small>`).join("")}${f ? psFiyatGrafikHtml(o) : ""}
     ${s.length > 1 ? `<details><summary>Hangi sürüm? (${s.length})</summary>${s.map((x, i) => `<div class="pg-surum"><span>${escapeHtml(x.ad)}</span><b>${escapeHtml(x.f)}</b></div>${i ? "" : "<small>Oyunun kendisi için bu yeter, ötekiler ek içerik katar.</small>"}`).join("")}</details>` : ""}
     <div class="pg-hedef"><label>Hedef fiyat <input inputmode="numeric" placeholder="${akilliHedef(o) || "₺"}" value="${t?.targetPrice || ""}" onchange="${girdi("psHedef")}" /></label>${akilliHedef(o) && t?.targetPrice !== akilliHedef(o) ? `<button ${tik("psHedef", String(akilliHedef(o)))}>Önerim ${tl(akilliHedef(o))}</button>` : ""}</div>
     <small>${t ? `Fiyatını izliyorum${t.targetPrice ? "" : ", iyi bir indirim gelince haber veririm"}.` : "Hedef yazınca izlemeye başlarım, inince telefonuna haber gelir."}</small>

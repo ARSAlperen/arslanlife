@@ -14,6 +14,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Kaldığın ekrana dönme (v9.57.1) | `js/son-yer.js`, `js/app.js`, sekme okuyucular | PR açık |
 | Claude | Harita: sıradan araç noktası (v9.58.1) | `js/harita-sir.js` | PR açık |
 | Claude | Harita: gizli görevler, nadir araçlar, sır açıklamaları (v9.54.0) | `js/harita-sir.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |
+| Gemini | Dalga 6: PS5 Oturum Seçicisi, 6 Aylık Fiyat & Gerçek Dip, Müzik Isı Haritası, Konser Setlist, Minimal FB Maç Notu (v9.60.0) | `js/ps-deger.js`, `js/ps5.js`, `js/ps-oyun.js`, `js/muzik.js`, `js/gise-gece.js`, `js/mac.js`, `js/anaekran.js`, `js/app.js`, `css/gemini.css` | hazır |
 | Gemini | Dalga 5: JARVIS & Karar (Akıllı Model, /sabah /spor /kapanis, Arama & Sabitleme, .ics, Karar Matrisi, Resmî Belgeler, Hafıza Kapsülü) (v9.59.0) | `js/jarvis-zeka.js`, `js/gemini.js`, `js/jarvis.js`, `js/karar.js`, `js/araclar.js`, `js/ayarlar.js`, `index.html`, `js/app.js`, `css/gemini.css` | hazır |
 | Gemini | Dalga 4: Akış & Okuma (Uçuş Paketi, Vurucu Kartlar, SM-2 Kelime, Vurgu, 5dk Özet, Kitap↔Film) (v9.57.0) | `js/akis-zeka.js`, `js/akis.js`, `js/kitap.js`, `js/film.js`, `js/app.js`, `css/gemini.css` | hazır |
 | Claude | Harita ↔ eksik listesi bağlantısı: kart, çete, banka (v9.53.1) | `js/harita-bag.js`, `js/harita-veri.js`, `js/harita-yuz.js`, `tools/harita_testi.mjs` | PR açık |

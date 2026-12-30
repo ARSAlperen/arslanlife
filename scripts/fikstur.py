@@ -3,6 +3,7 @@
 Telefon bu dosyayı uygulamanın kendi adresinden okur: ESPN bazı tarayıcıları geri çeviriyor (403).
 Alınamayan takımın eski kaydı durur. Takım listesi js/mac.js ile aynı numaraları kullanır."""
 import datetime
+import html as htmllib
 import json
 import os
 import re
@@ -45,6 +46,71 @@ def cek(no, simdi):
         return no, None
 
 
+FB_ADRES = "https://www.fenerbahce.org/webmethods/fixtureresponse?month=0&league=0&br={}"
+TR_AY = {"ocak": 1, "şubat": 2, "mart": 3, "nisan": 4, "mayıs": 5, "haziran": 6, "temmuz": 7, "ağustos": 8, "eylül": 9, "ekim": 10, "kasım": 11, "aralık": 12}
+TR_TZ = datetime.timezone(datetime.timedelta(hours=3))
+
+
+def fb_brans_cek(br, simdi):
+    try:
+        req = urllib.request.Request(FB_ADRES.format(br), headers={"User-Agent": "Mozilla/5.0 (compatible; ArslanLife-Fikstur)"})
+        raw = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", errors="replace")
+    except Exception as e:
+        print(f"FB branş {br}: alınamadı ({getattr(e, 'code', type(e).__name__)})")
+        return None
+    sonuc = []
+    ust = raw.split('<li class="section-header', 1)[0]
+    cd = re.search(r'data-countdown="(\d{4})/(\d{2})/(\d{2})\s+(\d{2}):(\d{2})', ust)
+    teams = [htmllib.unescape(t).strip() for t in re.findall(r'<p class="name">([^<]+)</p>', ust)]
+    title = re.search(r'<p class="title">([^<]+)</p>', ust)
+    if cd and len(teams) >= 2:
+        dt_tr = datetime.datetime(int(cd.group(1)), int(cd.group(2)), int(cd.group(3)), int(cd.group(4)), int(cd.group(5)), tzinfo=TR_TZ)
+        dt_utc = dt_tr.astimezone(datetime.timezone.utc)
+        if dt_utc >= simdi - datetime.timedelta(hours=3):
+            sonuc.append({
+                "an": dt_utc.strftime("%Y-%m-%dT%H:%MZ"),
+                "saatli": not (int(cd.group(4)) == 0 and int(cd.group(5)) == 0),
+                "ev": ["fb" if "fenerbahçe" in teams[0].lower() else "0", teams[0][:40]],
+                "dep": ["fb" if "fenerbahçe" in teams[1].lower() else "0", teams[1][:40]],
+                "lig": htmllib.unescape(title.group(1)).strip()[:50] if title else "",
+                "yer": "",
+            })
+    for blk in re.findall(r'<li class="list-item">(.*?)</li>', raw, re.S):
+        gun_m = re.search(r'<span class="dayDigit">\s*(\d{1,2})\s*</span>', blk)
+        months = [htmllib.unescape(x).strip() for x in re.findall(r'<span class="month">([^<]+)</span>', blk)]
+        hr_m = re.search(r'<p class="hour">\s*(\d{1,2}):(\d{2})\s*</p>', blk)
+        teams = [htmllib.unescape(t).strip() for t in re.findall(r'<p class="name">([^<]+)</p>', blk)]
+        lig_m = re.search(r'<p class="league-name">([^<]+)</p>', blk)
+        if not (gun_m and len(months) >= 2 and len(teams) >= 2):
+            continue
+        ay = TR_AY.get(months[0].lower())
+        yil = int(months[1]) if months[1].isdigit() else None
+        if not ay or not yil:
+            continue
+        saat = int(hr_m.group(1)) if hr_m else 0
+        dk = int(hr_m.group(2)) if hr_m else 0
+        saatli = bool(hr_m) and not (saat == 0 and dk == 0)
+        dt_tr = datetime.datetime(yil, ay, int(gun_m.group(1)), saat, dk, tzinfo=TR_TZ)
+        dt_utc = dt_tr.astimezone(datetime.timezone.utc)
+        if dt_utc < simdi - datetime.timedelta(hours=3):
+            continue
+        sonuc.append({
+            "an": dt_utc.strftime("%Y-%m-%dT%H:%MZ"),
+            "saatli": saatli,
+            "ev": ["fb" if "fenerbahçe" in teams[0].lower() else "0", teams[0][:40]],
+            "dep": ["fb" if "fenerbahçe" in teams[1].lower() else "0", teams[1][:40]],
+            "lig": htmllib.unescape(lig_m.group(1)).strip()[:50] if lig_m else "",
+            "yer": "",
+        })
+    gor, temiz = set(), []
+    for x in sorted(sonuc, key=lambda m: m["an"]):
+        k = (x["an"][:10], x["ev"][1], x["dep"][1])
+        if k not in gor:
+            gor.add(k)
+            temiz.append(x)
+    return temiz[:KAC]
+
+
 def main():
     simdi = datetime.datetime.now(datetime.timezone.utc)
     try:
@@ -55,6 +121,10 @@ def main():
     with ThreadPoolExecutor(3) as p:
         sonuc = dict(p.map(lambda n: cek(n, simdi), takimlar()))
     gelen = {str(n): l for n, l in sonuc.items() if l is not None}
+    for anahtar, br in (("fb_basket", 2), ("fb_voleybol", 11)):
+        fb_l = fb_brans_cek(br, simdi)
+        if fb_l is not None:
+            gelen[anahtar] = fb_l
     if not gelen:
         print("Fikstür alınamadı, eski dosya duruyor")
         return 0

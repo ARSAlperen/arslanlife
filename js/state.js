@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.59.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.59.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.60.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.60.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.59.0 (30 Ara 14:05 — Dalga 5: JARVIS & Karar (Akıllı Model, Makrolar, Arama/Sabitleme, .ics, Karar Matrisi, Resmî Belgeler, Hafıza Kapsülü))";
+export const APP_VERSION = "9.60.0 (30 Ara 15:28 — Dalga 6: PS5 Oturum, 6 Aylık Fiyat & Dip, Müzik Isı Haritası, Konser Setlist, Minimal FB Maç Notu)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

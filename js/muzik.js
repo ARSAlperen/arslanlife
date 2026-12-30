@@ -1,15 +1,16 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId, tirnakKod } from "./state.js?v=9.59.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.59.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.59.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=9.59.0";
-import { eseHaber } from "./notify.js?v=9.59.0";
-import { getGunProgrami } from "./program.js?v=9.59.0";
-import { getHareketProgrami } from "./hareket.js?v=9.59.0";
-import { getProfileGoal } from "./beslenme.js?v=9.59.0";
-import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=9.59.0";
-import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, hataSozu } from "./dinle.js?v=9.59.0";
-import { telefonHtml, konserHtml } from "./kayit.js?v=9.59.0";
-import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=9.59.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId, tirnakKod } from "./state.js?v=9.60.0";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.60.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.0";
+import { showToast, preserveInputsDuring } from "./ui.js?v=9.60.0";
+import { eseHaber } from "./notify.js?v=9.60.0";
+import { getGunProgrami } from "./program.js?v=9.60.0";
+import { getHareketProgrami } from "./hareket.js?v=9.60.0";
+import { getProfileGoal } from "./beslenme.js?v=9.60.0";
+import { zevkIsaret, zevkIstemi, zevkHtml, engelliMi, sanatciEngelle, sonTur, eslesmeHtml, eslesmeSirada, yeniCikanHtml, sporIstemi } from "./dj.js?v=9.60.0";
+import { hazirHtml, bilinenAnahtarlar, duyulduYaz, favoriSuzgecleri, favoriUyar, enerjiUyar, djSozHtml, djSozTemizle, hataSozu } from "./dinle.js?v=9.60.0";
+import { telefonHtml, konserHtml } from "./kayit.js?v=9.60.0";
+import { tadimListesi, tadimTazele, ozSatir } from "./tanima.js?v=9.60.0";
+import { muzikOlayKaydet, muzikIsiHaritasiHtml } from "./ps-deger.js?v=9.60.0";
 
 let currentMuzikTab = "kesfet"; // "kesfet" | "favori" | "ortak"
 let selectedMood = "Enerjik";
@@ -401,7 +402,7 @@ function ensurePreviewAudio() {
   previewAudio.muted = false;
   previewAudio.addEventListener("ended", () => {
     // Tadımda kararı kaydırma verir, dinlemek ayrıca sayılmaz.
-    if (playingMode !== "tadim") zevkIsaret(getTracksForMode(playingMode)[playingIdx], "dinledi");
+    if (playingMode !== "tadim") { zevkIsaret(getTracksForMode(playingMode)[playingIdx], "dinledi"); muzikOlayKaydet(); }
     if (playingMode === "oyun" || playingMode === "tadim") stopPlaylistPreview();
     else sonrakineGec(1);
   });
@@ -2133,6 +2134,7 @@ function muzikCiz(box) {
 
       ${konserHtml()}
       ${yeniCikanHtml()}
+      ${muzikIsiHaritasiHtml()}
 
       ${hist.length ? `
         <div class="card">

@@ -1,6 +1,6 @@
 // Takımların sıradaki futbol maçları. scripts/fikstur.py günde birkaç kez data/fikstur.json dosyasını yazar, telefon yalnız onu okur:
 // ESPN bazı tarayıcıları geri çeviriyor, Google araması da kapalı olabiliyor. Bu dosya uygulamanın kendi adresinden gelir.
-import { fetchWithTimeout } from "./ui.js?v=9.59.0";
+import { fetchWithTimeout } from "./ui.js?v=9.60.0";
 
 const TAKIM = [
   [436, "Fenerbahçe", "fenerbahce|fener(?!li|ler)"], [432, "Galatasaray", "galatasaray|cimbom"], [1895, "Beşiktaş", "besiktas"], [997, "Trabzonspor", "trabzonspor"],
@@ -93,3 +93,44 @@ export function macAksami(simdi = Date.now(), hazir = () => {}) {
   const evde = m.ev === "Fenerbahçe";
   return { durum: simdi < m.an ? "once" : "oyun", rakip: evde ? m.dep : m.ev, evde, lig: m.lig, saat: new Date(m.an).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) };
 }
+
+// Dalga 6: Yalnızca maç gününde Fenerbahçe Futbol, Erkek Basketbol ve Kadın Voleybol saat + kanal notları.
+const FB_BRANS = [
+  [String(FB), "⚽", [[/Süper Lig/i, "beIN Sports 1"], [/Türkiye Kupası|Süper Kupa/i, "ATV"], [/Şampiyonlar Ligi|Avrupa Ligi|Konferans Ligi/i, "TRT 1 / tabii"]]],
+  ["fb_basket", "🏀", [[/EuroLeague/i, "S Sport"], [/Basketbol Süper Ligi|BSL|Türkiye Kupası/i, "beIN Sports 5"]]],
+  ["fb_voleybol", "🏐", [[/Sultanlar Ligi|Kupa Voley|Voley Cup/i, "TRT Spor Yıldız"], [/CEV|Şampiyonlar Ligi/i, "TRT Spor"]]]
+];
+const FB_GUN_KEY = "arslanlife_fb_bugun";
+const trGun = (ms) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
+function fbBransSec(key, simdi) {
+  const bugun = trGun(simdi);
+  const l = maclariCoz(dosya?.takim?.[key], simdi).filter(m => m.saatli && trGun(m.an) === bugun);
+  if (l[0]) {
+    try {
+      const k = JSON.parse(localStorage.getItem(FB_GUN_KEY) || "{}");
+      k[key] = { g: bugun, m: l[0] };
+      localStorage.setItem(FB_GUN_KEY, JSON.stringify(k));
+    } catch {}
+    return l[0];
+  }
+  try {
+    const k = JSON.parse(localStorage.getItem(FB_GUN_KEY) || "{}")[key];
+    if (k?.g === bugun && k.m?.an) return k.m;
+  } catch {}
+  return null;
+}
+export function fbBugunNotlari(simdi = Date.now(), hazir = () => {}) {
+  if (simdi - soruldu > 3 * SAAT) { soruldu = simdi; fikstur().then(() => { if (fbBugunNotlari().length) hazir(); }).catch(() => {}); }
+  const bugun = trGun(simdi), liste = [];
+  for (const [key, ikon, kanallar] of FB_BRANS) {
+    const m = fbBransSec(key, simdi);
+    if (!m?.an || !m.saatli || trGun(m.an) !== bugun || simdi > m.an + 2.5 * SAAT) continue;
+    const saat = new Date(m.an).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
+    const kanal = kanallar.find(([re]) => re.test(m.lig || ""))?.[1] || "";
+    const fbEv = /fenerbah[çc]e/i.test(m.ev || "");
+    const rakip = fbEv ? m.dep : m.ev;
+    liste.push({ an: m.an, ikon, saat, kanal, rakip, lig: m.lig || "", metin: kanal ? `${saat} · ${kanal}` : saat });
+  }
+  return liste.sort((a, b) => a.an - b.an);
+}
+export const fbBugunNotu = (simdi = Date.now(), hazir = () => {}) => fbBugunNotlari(simdi, hazir)[0] || null;

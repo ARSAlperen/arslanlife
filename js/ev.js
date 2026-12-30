@@ -1,14 +1,14 @@
-import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=9.59.0";
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.59.0";
-import { evKancasi } from "./akilliev.js?v=9.59.0";
+import { renderUstaBobPanelHtml, registerUstaBobHook } from "./ustabob.js?v=9.60.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.60.0";
+import { evKancasi } from "./akilliev.js?v=9.60.0";
 import {
-  state, saveLocal, butceYaz, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi, tirnakKod } from "./state.js?v=9.59.0";
-import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=9.59.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.59.0";
-import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=9.59.0";
-import { faturaVadesi, faturaTutari } from "./brifing.js?v=9.59.0";
-import { logOlay } from "./olaylar.js?v=9.59.0";
-import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=9.59.0";
+  state, saveLocal, butceYaz, todayISO, currentMonthKey, formatShortDate, daysUntil, escapeHtml, profileDisplayName, ayAdi, tirnakKod } from "./state.js?v=9.60.0";
+import { pushSharedToCloud, radarOku, ortakHazir } from "./firebase.js?v=9.60.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.60.0";
+import { showToast, sadeYazi, shareViaWhatsApp, WA_ICON_SVG, parseTrNumber, tutarOku } from "./ui.js?v=9.60.0";
+import { faturaVadesi, faturaTutari } from "./brifing.js?v=9.60.0";
+import { logOlay } from "./olaylar.js?v=9.60.0";
+import { aracHtml, aracKancasi, aracYerlestir, aracUyarilari } from "./arac.js?v=9.60.0";
 
 let currentEvTab = "fatura"; // "fatura" | "harcama" | "arac"
 let selectedExpenseMonth = currentMonthKey();
@@ -889,7 +889,7 @@ function renderSixMonthCashflowCard() {
 }
 
 // Akıllı ev kendi dosyasında.
-export * from "./akilliev.js?v=9.59.0";
+export * from "./akilliev.js?v=9.60.0";
 
 // Uygulama yeniden açılınca aynı sekmeye dönmek için (js/son-yer.js).
 export const evYeri = () => [["setEvTab", currentEvTab]];
