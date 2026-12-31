@@ -1,7 +1,7 @@
 // GTA VI haritasında gizli görevler, nadir araçlar ve sürprizler: kısa Türkçe açıklamalar.
 // Yerler nokta dosyasındaki adlı noktalardan alınır; açıklamalar kendi cümlelerimizdir.
 // Sürpriz bozulmaz: sürprizlerin ve görevlerin adı saklanır, açıklama yalnız oraya nasıl gidileceğini söyler. Kasa ve kapı kodu yazılmaz.
-import { GOZ, OLAY } from "./harita-goz.js?v=9.84.0";
+import { GOZ, OLAY } from "./harita-goz.js?v=9.85.0";
 
 const KUPA_YABANCI = " 🏆 Strangers & Freaks kupasına sayılır.";
 
