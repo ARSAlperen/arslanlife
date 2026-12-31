@@ -1,19 +1,20 @@
 // ArslanLife v8.2.3 — Network-First + Offline Fallback Service Worker
 // İnternet varken her zaman en güncel sürümü çeker; spor salonu gibi şebekenin koptuğu
 // veya 8 sn'den uzun takıldığı ortamlarda son çalışan sürümü önbellekten anında açar.
-const CACHE_NAME = "arslanlife-netfirst-v9.80.0";
+const CACHE_NAME = "arslanlife-netfirst-v9.80.1";
 const GEZI = "arslanlife-gezi"; // gezi rehberinin fotoğrafları; sürüm değişince silinmez
 const UCUS = "arslanlife-ucus"; // uçuş paketinin fotoğrafları
 const HAREKET = "arslanlife-hareket"; // spor hareketlerinin anlatım fotoğrafları; sürüm değişince silinmez
 const HAREKET_KOK = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/";
 const HARITA = "arslanlife-harita"; // oyun haritasının karoları ve noktaları; sürüm değişince silinmez
 const NETWORK_TIMEOUT_MS = 8000;
+const SAYFA_BEKLEME_MS = 3000; // sayfanın tamamı bu sürede inmezse telefondaki kopya açılır
 const SHELL_PRECACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=9.80.0",
-  "./css/gemini.css?v=9.80.0"
+  "./css/style.css?v=9.80.1",
+  "./css/gemini.css?v=9.80.1"
 ];
 
 // Yeni sürüm devreye girmeden uygulamanın bütün dosyaları iner: index.html'den başlayıp import ve url() izlenir.
@@ -135,6 +136,22 @@ async function matchFromCache(request) {
   return hit || null;
 }
 
+// Sayfa (index.html): yavaş ağda başlığı gelip gövdesi takılan cevap ekranı bembeyaz bırakıyordu; gövde tam inmeden verilmez.
+// Önbelleğe yalnız bu sürümün sayfası yazılır: yeni sayfa, dosyaları henüz inmemiş eski önbelleğe karışmasın.
+async function sayfaAc(event) {
+  const cache = await caches.open(CACHE_NAME), kopya = await matchFromCache(event.request);
+  const ag = fetch(event.request, { cache: "no-cache" }).then(async (res) => {
+    if (!res.ok || res.type !== "basic") return res;
+    const metin = await res.text(), basliklar = { "Content-Type": res.headers.get("Content-Type") || "text/html; charset=utf-8" };
+    const yap = () => new Response(metin, { status: res.status, headers: basliklar });
+    if (metin.includes(`style.css?v=${CACHE_NAME.split("-v")[1]}"`)) await cache.put("./index.html", yap()).catch(() => {});
+    return yap();
+  });
+  if (!kopya) return ag;
+  event.waitUntil(ag.catch(() => {}));
+  return Promise.race([ag.catch(() => kopya), new Promise((r) => setTimeout(() => r(kopya), SAYFA_BEKLEME_MS))]);
+}
+
 function isImmutableVersionedAsset(request) {
   const url = new URL(request.url);
   return url.searchParams.has("v") && /\.(js|css)$/i.test(url.pathname);
@@ -171,6 +188,11 @@ self.addEventListener("fetch", (event) => {
   }
   if (!isCacheableAppAsset(request)) return;
 
+  if (request.mode === "navigate") {
+    event.respondWith(sayfaAc(event));
+    return;
+  }
+
   event.respondWith((async () => {
     // Versiyonlu (?v=X.Y.Z) JS/CSS dosyaları değişmezdir: Cache-First ile iPhone açılış hızını ve kararlılığını koru
     if (isImmutableVersionedAsset(request)) {
@@ -195,9 +217,6 @@ self.addEventListener("fetch", (event) => {
       if (networkRes && networkRes.ok && networkRes.type === "basic") {
         const cache = await caches.open(CACHE_NAME);
         cache.put(request, networkRes.clone()).catch(() => {});
-        if (request.mode === "navigate") {
-          cache.put("./index.html", networkRes.clone()).catch(() => {});
-        }
       }
       return networkRes;
     } catch {

@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.80.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.80.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.80.1";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.80.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.80.0 (31 Ara 07:59 — Akış: video oynarken yazı çekilir, Sessiz moddaki video sesi, cevabı yazmayan haber özeti yok)";
+export const APP_VERSION = "9.80.1 (31 Ara 08:13 — Yavaş internette beyaz ekran yok: harita dosyaları açılışı bekletmez, sayfa takılırsa telefondaki kopya açılır)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
