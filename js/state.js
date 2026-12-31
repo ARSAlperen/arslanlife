@@ -3,7 +3,7 @@ import { ayikla, onbellekSuz } from "./suzgec.js?v=9.80.1";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.80.1 (31 Ara 08:04 — Harita: ilçe seçiminde boşluk kalmaz)";
+export const APP_VERSION = "9.80.1 (31 Ara 08:15 — Harita: ilçe seçiminde boşluk kalmaz)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
