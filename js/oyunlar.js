@@ -3,20 +3,21 @@
 // "yok-<oyun>" { t, acik }: kaldırılan oyun, t gününden sonra havuza girmez.
 // shared.oyun [{ id: "<gün no % 14>-<oyun>-<profil>", updatedAt, t: tarih, puan: 0-3, v }]. Halka kimlik: 14 günden eskisi üstüne yazılır, kayıt büyümez.
 // Çizimler ayrı durur: "cizim-<gün no % 2>-<profil>". Yarım kalan oyun yalnız bu telefonda durur (YARIM).
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.80.2";
-import { pushSharedToCloud } from "./firebase.js?v=9.80.2";
-import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.80.2";
-import { gunEkle } from "./brifing.js?v=9.80.2";
-import { gunNo, zar } from "./gizem-bulmaca.js?v=9.80.2";
-import { gizemDurumu } from "./gizem.js?v=9.80.2";
-import { TELEPATI, TELEPATI_YENI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.80.2";
-import { YENI, D } from "./oyun-kap.js?v=9.80.2";
-import "./oyun-bomba.js?v=9.80.2";
-import { yarimKur } from "./oyun-tahmin.js?v=9.80.2";
-import "./oyun-yaris.js?v=9.80.2";
-import { mamaPuani } from "./oyun-hafta.js?v=9.80.2";
-import { konuMu } from "./suzgec.js?v=9.80.2";
-import { labirentKur, labirentHtml } from "./labirent.js?v=9.80.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.81.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.81.0";
+import { panelEkle, kutuEkle, ORTAK_PANEL } from "./panel.js?v=9.81.0";
+import { gunEkle } from "./brifing.js?v=9.81.0";
+import { gunNo, zar } from "./gizem-bulmaca.js?v=9.81.0";
+import { gizemDurumu } from "./gizem.js?v=9.81.0";
+import { TELEPATI, TELEPATI_YENI, EMOJI, KELIME, CIZIM } from "./oyun-havuz.js?v=9.81.0";
+import { YENI, D } from "./oyun-kap.js?v=9.81.0";
+import "./oyun-bomba.js?v=9.81.0";
+import { yarimKur } from "./oyun-tahmin.js?v=9.81.0";
+import "./oyun-yaris.js?v=9.81.0";
+import { mamaPuani } from "./oyun-hafta.js?v=9.81.0";
+import { konuMu } from "./suzgec.js?v=9.81.0";
+import { masaKur, masaSuruyor } from "./masa.js?v=9.81.0";
+import { labirentKur, labirentHtml } from "./labirent.js?v=9.81.0";
 
 const ben = () => state.config.profile || "alperen", esId = () => partnerProfileId(), es = () => profileDisplayName(esId());
 const IKI = ["alperen", "zeynep"];
@@ -350,11 +351,13 @@ Object.assign(D, {
   gunFark: (a, b) => gunNo(b) - gunNo(a), hafta: (t) => Math.floor((gunNo(t) + 3) / 7),
   temiz: (s) => { if (!konuMu(s)) return true; window.showToast?.("Bunu kaydedemedim, başka türlü yaz."); return false; },
   // Kaydı olan günler, yeniden eskiye.
+  hepsi: () => state.shared.oyun || [],
   gunler: (oyun) => [...new Set((state.shared.oyun || []).filter(x => x?.id?.startsWith(`${oyun}-`)).map(x => x.t))].sort().reverse(),
   // Hareketli oyun sürerken eşten kayıt gelince panel yeniden çizilmesin.
   don: (panel, dur) => (dur ? ORTAK_PANEL.delete(panel) : ORTAK_PANEL.add(panel))
 });
 yarimKur();
+masaKur();
 
 // ---- paneller ----
 const bekle = (m) => `<div class="kk-tamam">${kod(m)}</div>`;
@@ -381,6 +384,7 @@ panelEkle("oyunlar", () => {
   const satir = (ikon, ad, alt, panel, sen) => `<button class="oy-satir ${sen ? "sen" : ""}" onclick="kkPanel('${panel}')"><span>${ikon}</span><div><b>${kod(ad)}</b><small>${kod(alt)}</small></div><em>${sen ? "Oyna" : "Bak"}</em></button>`;
   return { ad: "🎲 Günün oyunları", ic: `<div class="oy-tablo"><div><b>${p[0]}</b><span>Alperen</span></div><div><small>Bu hafta</small><i style="--a:${Math.round((p[0] / top) * 100)}%"></i><small>${kod(odul(bas))}</small></div><div><b>${p[1]}</b><span>Zeynep</span></div></div>
     ${q[0] + q[1] ? `<div class="oy-not">👑 Geçen hafta ${q[0] === q[1] ? `berabere bitti, ${q[0]} puan.` : `${q[0] > q[1] ? "Alperen" : "Zeynep"} kazandı (${Math.max(...q)} - ${Math.min(...q)}): ${kod(odul(onceki))}.`}</div>` : ""}
+    ${satir("🕯️", "Masa gecesi", masaSuruyor() ? "Gece sürüyor, kaldığınız yerden" : "Yan yana iki telefon: gülmek ve sohbet", "oy-masa", masaSuruyor())}
     ${satir("🕵️", "Günün gizemi", g.alt, "gizem", g.sen)}${l.map(o => satir(OYUN[o].ikon, OYUN[o].ad, durum(t, o), `oy-${o}`, oynanir(t, o))).join("")}
     ${suren.length ? `<div class="kk-alt">Günlere yayılan oyunlar</div>${suren.map(o => satir(OYUN[o].ikon, OYUN[o].ad, durum(t, o), `oy-${o}`, oynanir(t, o))).join("")}` : ""}
     <button class="oy-satir" onclick="kkPanel('kedikosesi')"><span>🐾</span><div><b>Kedilerin köşesi</b><small>Mahkeme, dublaj, atışma, fal, sepet</small></div><em>Bak</em></button>

@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.80.2";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.80.2";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.81.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.81.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.80.2 (31 Ara 08:15 — Harita: ilçe seçiminde boşluk kalmaz)";
+export const APP_VERSION = "9.81.0 (31 Ara 15:31 — Masa gecesi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
