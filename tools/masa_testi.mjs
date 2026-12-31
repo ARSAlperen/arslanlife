@@ -40,6 +40,7 @@ ok(I.ULKE_SORU.length >= 10 && I.FIYAT.flat().every(q => q[1].length === 3 && q[
 
 state.shared.oyun = []; kim("alperen"); M.masaYap("basla", "restoran");
 const git = (i) => { const y = D.kayit("masa-yer"); D.yaz("masa-yer", { ...y, i, d: y.d, h: y.h }); };
+const yk = (id, v) => D.yaz(`masa-c-${id}`, { t: D.bugun(), o: D.kayit("masa-yer").o, v });
 const bul = (tip) => t1.findIndex(k => k.tip === tip);
 // Her kartın ekranı iki kişide de çizilir.
 let bozuk = [];
@@ -69,7 +70,7 @@ const v = D.kayit(`masa-c-${t1[bul("yalan")].id}-alperen`).v;
 ok(v.l[v.u] === "ay yolculuğu" && v.l.length === 3, "uydurmanın yeri saklanır");
 
 git(bul("gorev"));
-kim("alperen"); M.masaYap("gorevGoster"); const g1 = M.masaHtml().match(/ms-gorev">([^<]+)/)?.[1];
+kim("alperen"); M.masaHtml(); M.masaYap("gorevGoster"); const g1 = M.masaHtml().match(/ms-gorev">([^<]+)/)?.[1];
 kim("zeynep"); const g2 = M.masaHtml().match(/ms-gorev">([^<]+)/)?.[1];
 ok(g1 && g2 && g1 !== g2, "iki telefonda ayrı gizli görev");
 
@@ -87,7 +88,20 @@ git(0); M.masaYap("atla"); ok(t1[D.kayit("masa-yer").i].bolum === 1, "aşama atl
 git(t1.length - 1); ok(M.masaHtml().includes("2. turu başlat") && M.masaHtml().includes("Anı defterine ekle"), "son kartta özet ve ikinci tur");
 M.masaYap("kupon", 0); ok(D.kayit(`masa-kupon-${o}`)?.ne === I.KUPON[0], "kupon kaydedilir");
 M.masaYap("kaydet"); ok(D.kayit(`masa-ozet-${o}`)?.v.at(-1).startsWith("Bir varmış"), "anı defterine masalıyla girer");
+// Firestore iç içe diziyi kabul etmez: tek bir tane bile oyun bölümünün eşitlenmesini durdurur.
+const icIce = (v, dizide) => (Array.isArray(v) ? dizide || v.some(x => icIce(x, true)) : v && typeof v === "object" ? Object.values(v).some(x => icIce(x, false)) : v === undefined);
+for (const tip of ["ciz", "zincir"]) { git(bul(tip)); for (const k of ["alperen", "zeynep"]) yk(`${t1[bul(tip)].id}-${k}`, "0AAKKUU"); }
+kim("alperen"); git(t1.length - 1); M.masaYap("kaydet");
+ok(D.kayit(`masa-ozet-${o}`).c.length === 2 && !state.shared.oyun.some(x => icIce(x, true)), "kayıtların hiçbirinde iç içe dizi ya da boş değer yok");
 M.masaYap("basla", "restoran");
 const y = D.kayit("masa-yer");
 ok(y.r === 2 && y.i === 0 && y.o >= o && M.masaHtml().includes("2. tur"), "ikinci tur baştan başlar");
+// Eş kartı ilerletince yarım seçim ve açık gizli görev yeni karta taşınmaz.
+M.masaYap("basla", "restoran"); git(bul("gorev")); M.masaHtml(); M.masaYap("gorevGoster");
+ok(M.masaHtml().includes("ms-gorev"), "gizli görev açılır");
+git(bul("gorev") + 1); M.masaHtml(); git(bul("gorev"));
+ok(!M.masaHtml().includes('class="ms-gorev"'), "eş ilerletince gizli görev kapanır");
+const iki = t1.map((k, i) => (k.tip === "sec" ? i : -1)).filter(i => i >= 0);
+git(iki[0]); M.masaHtml(); M.masaYap("sec", 1); git(iki[1]);
+ok(M.masaHtml().includes("Sen hangisini seçersin?"), "yarım seçim sonraki karta geçmez");
 process.exit(hata ? 1 : 0);

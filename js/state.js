@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.81.1";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.81.1";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.81.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.81.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.81.1 (31 Ara 16:12 — Neler Değişti düzeltmesi)";
+export const APP_VERSION = "9.81.2 (31 Ara 16:15 — Masa gecesi anı defteri düzeltmesi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

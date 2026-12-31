@@ -3,13 +3,13 @@
 // "masa-yer": { o: gece kimliği, i: kart sırası, d: {sıra: değiştirme}, h: {sıra: sıkıldık} } — iki telefon da yazar, yenisi geçer.
 // "masa-c-<kart>-<kişi>": { o, v } — herkes yalnız kendininkini yazar. "masa-kapsul-2027-<kişi>" ve "masa-ozet-<gün>" kalıcıdır.
 // Fotoğraflar buluta gitmez, çeken telefonda kalır.
-import { D } from "./oyun-kap.js?v=9.81.1";
-import { panelEkle } from "./panel.js?v=9.81.1";
-import { konuMu } from "./suzgec.js?v=9.81.1";
-import { BOLUM, DESTE, YEDEK, HIZLI, GOREV, CEZA, ODUL, LAF, TUR, SINEMA } from "./masa-kart.js?v=9.81.1";
-import { SURPRIZ, SIR, KELIME_AGI, KUPON, RA_KARAR, FIYAT, DEDEKTIF } from "./masa-icerik.js?v=9.81.1";
-import { oyunlarKur, ulkeBul } from "./masa-oyun.js?v=9.81.1";
-import { radarBak, radarYaz } from "./firebase.js?v=9.81.1";
+import { D } from "./oyun-kap.js?v=9.81.2";
+import { panelEkle } from "./panel.js?v=9.81.2";
+import { konuMu } from "./suzgec.js?v=9.81.2";
+import { BOLUM, DESTE, YEDEK, HIZLI, GOREV, CEZA, ODUL, LAF, TUR, SINEMA } from "./masa-kart.js?v=9.81.2";
+import { SURPRIZ, SIR, KELIME_AGI, KUPON, RA_KARAR, FIYAT, DEDEKTIF } from "./masa-icerik.js?v=9.81.2";
+import { oyunlarKur, ulkeBul } from "./masa-oyun.js?v=9.81.2";
+import { radarBak, radarYaz } from "./firebase.js?v=9.81.2";
 
 const DUZ = DESTE.flatMap((l, b) => l.map(k => ({ ...k, bolum: b })));
 export const YERLER = { restoran: "🍽️ Restoran ya da kafe", ev: "🏠 Evde", araba: "🚗 Arabada" };
@@ -73,7 +73,6 @@ function sayacKur() {
 function git(i) {
   const y = surenGece();
   if (!y) return;
-  sirSakli = null; gizliGorev = false; turYarim = ""; sinemaAcik = false; cizgiler = []; raAcik = false; sayacSon = 0;
   yerYaz({ i: Math.max(0, Math.min(desten(y).length - 1, i)) });
   ciz();
   document.querySelector("#kkPanel .kk-cek")?.scrollTo?.(0, 0);
@@ -136,6 +135,7 @@ const EYLEM = {
     ciz();
   },
   defter: (id) => { defterAcik = defterAcik === id ? "" : id; ciz(); },
+  serit: (ad, acik) => { if (acik) acikSerit.add(ad); else acikSerit.delete(ad); },
   cizGeri: (hepsi) => { if (hepsi) cizgiler = []; else cizgiler.pop(); ciz(); },
   cizGonder: () => { const y = surenGece(), k = kartAl(y); if (cizgiler.join("").length < 8) { D.toast("Önce bir şeyler çiz."); return; } yazBen(y.o, k.id, cizgiler.join(" ")); cizgiler = []; ciz(); },
   yalan: () => {
@@ -180,7 +180,7 @@ const EYLEM = {
   odul: (n, x) => { const y = surenGece(), v = { ...(benim(y.o, "k3") || {}) }; v[n] = x ? "zeynep" : "alperen"; yazBen(y.o, "k3", v); ciz(); },
   kaydet: () => {
     const y = surenGece();
-    const c = desten(y).filter(k => k.tip === "ciz" || k.tip === "zincir").map(k => [oku(y.o, k.id, "alperen"), oku(y.o, k.id, "zeynep")].filter(Boolean)).filter(x => x.length);
+    const c = desten(y).filter(k => k.tip === "ciz" || k.tip === "zincir").map(k => [oku(y.o, k.id, "alperen"), oku(y.o, k.id, "zeynep")].filter(Boolean).join(" ")).filter(Boolean);
     D.yaz(`masa-ozet-${y.o}`, { t: D.bugun(), v: [...ozetSatirlari(y), masal(y)], f: geceFotolari(y), c });
     D.toast("Anı defterine eklendi.");
     ciz();
@@ -410,13 +410,13 @@ function agiSeridi(y, simdi) {
   const k = desten(y).slice(0, simdi).find(x => x.tip === "agi");
   if (!k || benim(y.o, k.id) !== undefined) return "";
   const w = KELIME_AGI[(((y.r || 1) - 1) * 2 + (D.ben() === "alperen" ? 0 : 1)) % KELIME_AGI.length];
-  return `<details class="ms-serit"><summary>🕸️ Gizli kelimem</summary><p>${kod(w)}</p><div class="ms-ikili">${dugme("agiTamam", "Söylettim ✓", `'${k.id}',1`, "dolu")}${dugme("agiTamam", "Olmadı", `'${k.id}',0`, "")}</div></details>`;
+  return `<details ${serit("agi")}><summary>🕸️ Gizli kelimem</summary><p>${kod(w)}</p><div class="ms-ikili">${dugme("agiTamam", "Söylettim ✓", `'${k.id}',1`, "dolu")}${dugme("agiTamam", "Olmadı", `'${k.id}',0`, "")}</div></details>`;
 }
 function gorevSeridi(y, simdi) {
   const acik = desten(y).slice(0, simdi).filter(k => k.tip === "gorev" && benim(y.o, k.id) === undefined).at(-1);
   if (!acik) return "";
   const g = GOREV[gorevNo(y, acik.id, D.ben())];
-  return `<details class="ms-serit"><summary>🤫 Gizli görevim</summary><p>${kod(g)}</p><div class="ms-ikili">${dugme("gorevSonuc", "Başardım", `'${acik.id}',1`, "dolu")}${dugme("gorevSonuc", "Yakalandım", `'${acik.id}',0`, "")}</div></details>`;
+  return `<details ${serit("gorev")}><summary>🤫 Gizli görevim</summary><p>${kod(g)}</p><div class="ms-ikili">${dugme("gorevSonuc", "Başardım", `'${acik.id}',1`, "dolu")}${dugme("gorevSonuc", "Yakalandım", `'${acik.id}',0`, "")}</div></details>`;
 }
 
 const baslaDugmeleri = (bastan) => Object.entries(YERLER).map(([id, ad], i) => `<button class="kk-d ${i ? "" : "dolu"} tam" onclick="masaYap('basla','${id}'${bastan ? ",1" : ""})">${ad}</button>`).join("");
@@ -425,7 +425,7 @@ const kuponlar = () => (D.hepsi?.() || []).filter(x => x?.id?.startsWith("masa-k
 let defterAcik = "";
 const defter = () => {
   const l = (D.hepsi?.() || []).filter(x => x?.id?.startsWith("masa-ozet-")).sort((a, b) => (a.id < b.id ? 1 : -1));
-  return l.length ? `<div class="kk-alt">📖 Anı defteri</div>${l.map(x => `<button class="ms-secenek" onclick="masaYap('defter','${x.id}')">${new Date(`${x.t}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}</button>${defterAcik === x.id ? `<div class="ms-serit">${x.v.map(s => `<div class="ms-satir">${kod(s)}</div>`).join("")}${(x.f || []).map(a => fotoResim(a, "ms-foto")).join("")}${(x.c || []).map(c => D.tuval(D.cizgiSvg(D.guvenliResim(c.join(" "))))).join("")}</div>` : ""}`).join("")}` : "";
+  return l.length ? `<div class="kk-alt">📖 Anı defteri</div>${l.map(x => `<button class="ms-secenek" onclick="masaYap('defter','${x.id}')">${new Date(`${x.t}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}</button>${defterAcik === x.id ? `<div class="ms-serit">${x.v.map(s => `<div class="ms-satir">${kod(s)}</div>`).join("")}${(x.f || []).map(a => fotoResim(a, "ms-foto")).join("")}${(x.c || []).map(c => D.tuval(D.cizgiSvg(D.guvenliResim(c)))).join("")}</div>` : ""}`).join("")}` : "";
 };
 // Skor şeridi.
 const skor = (y) => { const p = puanlar(y.o), t = (k) => p[k].tahmin + p[k].gorev; return `<div class="ms-skor"><span>🤝 Uyum ${p.uyum}</span><span>Sen ${t(D.ben())}</span><span>${kod(D.es())} ${t(D.esId())}</span></div>`; };
@@ -444,6 +444,20 @@ function ekler(y, i, k) {
 // Arabada kart yalnız okunur; yanda oturan okur, sürücü telefona bakmaz.
 const sesli = (k) => `<p class="ms-metin">${k.tip === "sec" ? `${kod(k.s[0])} mı, ${kod(k.s[1])} mı? Önce karşındakinin cevabını tahmin et.` : k.tip === "kim" ? "Üç deyince ikiniz de bir ad söyleyin." : k.tip === "yerine" ? "Önce onun cevabını sen tahmin et, sonra o söylesin." : kod(k.s || "Sırayla cevaplayın.")}</p>`;
 
+// Kart eşin dokunuşuyla da değişebilir: yarım kalan seçim, çizim, yazı ve açık gizli görev yeni karta taşınmaz.
+let sonKart = "";
+function kartDegistiyse(ad) {
+  if (ad === sonKart) return;
+  sonKart = ad;
+  sirSakli = null; gizliGorev = false; turYarim = ""; sinemaAcik = false; cizgiler = []; raAcik = false; sayacSon = 0;
+  bosalt("msYazi", "msBen", "msTahmin", "msCumle", "msKelime", "msH1", "msH2", "msU", "msKap1", "msKap2", "msKap3", "msT0", "msT1", "msT2", "msT3", "msAd", "msE", "msC", "msG");
+  acikSerit.clear();
+  if (typeof setTimeout === "function") setTimeout(() => document.querySelector("#kkPanel .kk-cek")?.scrollTo?.(0, 0), 0);
+}
+// Açılan bölümler, eşten kayıt gelip ekran yeniden çizilince kapanmasın.
+const acikSerit = new Set();
+const serit = (ad) => `class="ms-serit" ${acikSerit.has(ad) ? "open" : ""} ontoggle="masaYap('serit','${ad}',this.open)"`;
+
 export function masaHtml() {
   const y = surenGece();
   if (!y) {
@@ -451,6 +465,7 @@ export function masaHtml() {
     return `<div class="ms"><p class="ms-metin">İkiniz yan yana, iki telefon. Gülmek ve sohbet. Nerede oynuyorsunuz? Biriniz seçsin, ötekinde kendiliğinden açılır.</p>${r > 1 ? `<div class="ms-no">${r}. tur</div>` : ""}${baslaDugmeleri()}${r > 1 ? `<details class="ms-serit"><summary>1. turdan başla</summary>${baslaDugmeleri(true)}</details>` : ""}<small class="muted">Başlamadan ikiniz de uygulamayı bir kez kapatıp açın. Arabada sürücü telefona bakmaz: yandaki okur.</small>${kuponlar()}${defter()}</div>`;
   }
   const deste = desten(y), i = Math.max(0, Math.min(deste.length - 1, y.i)), k = kartAl(y, i), asil = deste[i], son = deste.length - 1, araba = y.yer === "araba";
+  kartDegistiyse(`${y.o}:${i}:${k.id}`);
   const cevapli = ["sec", "kim", "gizli", "yerine", "tur", "ciz", "yalan", "fiyat", "dedektif", "diz", "ulke", "artirma", "evren", "icat", "manset", "zincir", "sifre", "yakin", "sirala", "fragman"].includes(k.tip), bekliyor = !araba && cevapli && onun(y.o, k.id) === undefined;
   const ciziyor = !araba && (k.tip === "ciz" || k.tip === "zincir") && benim(y.o, k.id) === undefined;
   const icerik = () => (araba ? sesli(k) : (HTML[k.tip] || OYUN.HTML[k.tip])(k, y, i));
@@ -465,7 +480,7 @@ export function masaHtml() {
     ${araba || k.tip === "gorev" || k.tip === "agi" ? "" : gorevSeridi(y, i) + agiSeridi(y, i)}
     ${i < son ? dugme("ileri", bekliyor ? "Beklemeden geç ›" : "Sıradaki ›", "", bekliyor ? "tam ms-ileri" : "dolu tam ms-ileri") : ""}
     <div class="ms-alt">${i ? dugme("geri", "‹ Önceki", "", "") : ""}${i < son ? dugme("ileri", "Pas", "", "") : ""}${degisir(asil) || y.h?.[i] ? dugme("degis", "Değiştir", "", "") : ""}${araba ? "" : dugme("sikildik", "Sıkıldık", "", "")}${asil.bolum < BOLUM.length - 1 ? dugme("atla", "Aşamayı atla ⏭", "", "") : ""}${y.h?.[i] ? dugme("asil", "Eski karta dön", "", "") : ""}</div>
-    <details class="ms-serit"><summary>Bütün oyunlar</summary>${deste.map((x, n) => `${n === 0 || x.bolum !== deste[n - 1].bolum ? `<div class="kk-alt">${BOLUM[x.bolum]}</div>` : ""}<button class="ms-secenek ${n === i ? "dogru" : ""}" onclick="masaYap('git',${n})">${kod(x.b === "Hangisi?" ? `${x.s[0]} / ${x.s[1]}` : x.b)}</button>`).join("")}</details>
+    <details ${serit("oyunlar")}><summary>Bütün oyunlar</summary>${deste.map((x, n) => `${n === 0 || x.bolum !== deste[n - 1].bolum ? `<div class="kk-alt">${BOLUM[x.bolum]}</div>` : ""}<button class="ms-secenek ${n === i ? "dogru" : ""}" onclick="masaYap('git',${n})">${kod(x.b === "Hangisi?" ? `${x.s[0]} / ${x.s[1]}` : x.b)}</button>`).join("")}</details>
     ${i === son ? dugme("basla", `🔁 ${(y.r || 1) + 1}. turu başlat`, `'${y.yer || "restoran"}'`) : ""}
   </div>`;
 }
