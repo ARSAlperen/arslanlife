@@ -1034,8 +1034,8 @@ body[data-ekran="home"] #kkGok, body:not([data-ekran]) #kkGok { display: block; 
 .yu-balon button { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 0; border-radius: var(--r-pill); background: #1e2a5c; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .yu-balon.ra { flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
 .yu-yuz { flex: none; align-self: center; width: 46px; height: 46px; border-radius: 50%; background: #f6c98a no-repeat; display: grid; place-items: center; font-size: 25px; font-style: normal; }
-.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.84.0"); background-size: 50px auto; background-position: 50% 4px; }
-.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.84.0"); background-size: 50px auto; background-position: 50% 0; }
+.yu-yuz.luna { background-image: url("../kedi/luna-bakan-0.webp?v=9.85.0"); background-size: 50px auto; background-position: 50% 4px; }
+.yu-yuz.ra { background-color: #b7c9e6; background-image: url("../kedi/ra-bakan-0.webp?v=9.85.0"); background-size: 50px auto; background-position: 50% 0; }
 @keyframes yuBalon { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .yu-svg g:not(.yu-yer), .yu-svg rect, .yu-svg image { transform-box: fill-box; }
 .yu-nefes { transform-origin: 50% 100%; animation: yuNefes 3.4s ease-in-out infinite; }
@@ -4513,3 +4513,16 @@ header.ai-ust .ai-sayac ~ .ai-sure { order: 3; }
 .br-satir input { width: 110px; margin: 3px 0; }
 .ms > .kk-d.ms-macera { width: 100%; margin: 0 0 6px; background: #0f766e; color: #fff; }
 .ms > .kk-d.ms-program { background: #9d174d; }
+.ms > .kk-d.ms-kacis { background: #92400e; }
+.kc-izgara { display: grid; gap: 4px; margin: 8px 0; }
+.kc-tus, .kc-kare { min-height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255,255,255,.18); border-radius: 8px; background: rgba(255,255,255,.08); color: #fff; font-size: 1.3rem; }
+.kc-tus.genis { width: 100%; margin: 4px 0; font-size: 1.1rem; }
+.kc-tus.kucuk { font-size: .82rem; padding: 4px; }
+.kc-tus.secili { background: #2563eb; }
+.kc-kare.iyi { background: #15803d; }
+.kc-rakam { font-size: 2rem; font-weight: 700; }
+.kc-buyuk { font-size: 1.7rem; text-align: center; line-height: 1.7; margin: 8px 0; }
+.kc-anahtar { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 1.15rem; margin-top: 6px; }
+.kc-liste { text-align: left; padding-left: 20px; margin: 6px 0 0; }
+.kc-yon { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; grid-template-areas: ". u ." "l d r"; }
+.kc-yon .u { grid-area: u; } .kc-yon .l { grid-area: l; } .kc-yon .d { grid-area: d; } .kc-yon .r { grid-area: r; }

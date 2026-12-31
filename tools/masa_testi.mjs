@@ -144,4 +144,39 @@ kim("alperen");
 ok(gorulen.size === 7 && sorgu && G.prHtml().includes("Program bitti"), `yedi bölüm sonuna kadar yürür (${gorulen.size} bölüm, ${D.kayit("masa-pr").b}. bölüm, ${adim} adım)`);
 ok(!state.shared.oyun.some(x => icIce(x, true)), "program kayıtlarında da iç içe dizi yok");
 globalThis.document.getElementById = eskiBul;
+// Kaçış hikâyesi: her adımda doğru cevap iki telefonun ekranından çıkarılan bilgiyle verilince 12 bölüm biter.
+const KC = await al("masa-kacis.js"), BL = await al("masa-kacis-bulmaca.js");
+const zaman = globalThis.setTimeout; globalThis.setTimeout = (f, ms) => (ms > 1000 ? 0 : zaman(f, ms));
+kim("alperen"); KC.kcYap("basla");
+let n = 0;
+for (; n < 200; n++) {
+  const p = D.kayit("masa-kac"); if (p.b >= BL.BOLUMLER.length) break;
+  const b = BL.BOLUMLER[p.b];
+  for (const k of ["alperen", "zeynep"]) { kim(k); const h = KC.kcHtml(); if (/undefined|NaN|\[object/.test(h)) throw new Error(`bozuk ekran: bölüm ${p.b} adım ${p.r}`); }
+  if (p.r >= b.adim) { KC.kcYap("bolum", p.b + 1); continue; }
+  coz(p, b);
+  const s = D.kayit("masa-kac"); if (s.b === p.b && s.r === p.r) { ok(false, `bölüm ${p.b + 1} adım ${p.r + 1} geçilemedi (deneme ${s.d})`); break; }
+}
+function coz(p, b) {
+  const SON = [0, 2, 1, 7, 4, 5];
+  const i = p.b === 11 ? SON[p.r] : p.b, asil = p.b === 11 ? SON[p.r] : p.b;
+  const r = p.b === 11 ? [5, 5, 3, 3, 5, 5][p.r] : p.r;
+  const q = p.b === 11 ? b.kur(null, p.r, p) : b.kur(BL.tohum(p.o, p.b, p.r, b.yenile ? p.d : 0), p.r, p);
+  const okuyan = ["alperen", "zeynep"][(p.b + p.r) % 2], yapan = okuyan === "alperen" ? "zeynep" : "alperen";
+  const y = (...a) => { kim(yapan); KC.kcYap(...a); };
+  if (asil === 0) for (const x of q.kod) y("tus", q.liste[x][1]);
+  if (asil === 1) { const onceki = new Map([[0, null]]), sira = [0]; while (sira.length) { const u = sira.shift(); [[u - q.n, u >= q.n, 0], [u + 1, u % q.n < q.n - 1, 1], [u + q.n, u < q.n * (q.n - 1), 2], [u - 1, u % q.n > 0, 3]].forEach(([v, ic, d]) => { if (ic && !q.duvar.has(q.ad(u, v)) && !onceki.has(v)) { onceki.set(v, [u, d]); sira.push(v); } }); } const yol = []; for (let u = q.n * q.n - 1; u; u = onceki.get(u)[0]) yol.unshift(onceki.get(u)[1]); for (const d of yol) y("yon", d); }
+  if (asil === 2) y("kes", q.dogru);
+  if (i === 3) for (const k of q.yol) y("bas", k);
+  if (asil === 4 || asil === 5) for (const k of ["alperen", "zeynep"]) { kim(k); KC.kcYap("sec", asil === 4 ? q.dogru : q.duzen[k].indexOf(q.dogru)); }
+  if (asil === 6) for (const k of ["alperen", "zeynep"]) { kim(k); KC.kcHtml(); q[k].forEach((x, j) => { for (let t = 0; t < x[0]; t++) KC.kcYap("cevir", j, 1); }); KC.kcYap("yayin"); }
+  if (asil === 7) for (const x of q.sira) y("yak", x);
+  if (asil === 8) { kim(yapan); KC.kcHtml(); q.d.forEach((v, j) => { for (let t = 0; t < v; t++) KC.kcYap("boya", j); }); KC.kcYap("bitir"); }
+  if (asil === 9) { for (const x of q.sec) for (let t = 0; t < x.n; t++) y("dokun", x.e); y("soyle"); }
+  if (asil === 10) for (const k of ["alperen", "zeynep"]) { kim(k); KC.kcHtml(); const h = q[k]; let bul; for (let m = 1; m < 32 && !bul; m++) { const s = [0, 1, 2, 3, 4].filter(j => m >> j & 1); if (s.reduce((t, j) => t + h.a[j], 0) === h.hedef) bul = s; } bul.forEach(j => KC.kcYap("koy", j)); KC.kcYap("tart"); }
+}
+kim("alperen");
+ok(D.kayit("masa-kac").b === 12 && KC.kcHtml().includes("çıktınız"), `kaçış hikâyesi 12 bölüm iki telefonla bitiyor (${n} adım)`);
+ok(!state.shared.oyun.some(x => icIce(x, true)), "kaçış kayıtlarında da iç içe dizi yok");
+globalThis.setTimeout = zaman;
 process.exit(hata ? 1 : 0);
