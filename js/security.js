@@ -1,5 +1,5 @@
-import { state, saveLocal } from "./state.js?v=9.79.2";
-import { showToast } from "./ui.js?v=9.79.2";
+import { state, saveLocal } from "./state.js?v=9.80.0";
+import { showToast } from "./ui.js?v=9.80.0";
 
 let pinBuffer = "";
 let isUnlocked = false;

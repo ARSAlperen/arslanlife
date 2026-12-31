@@ -1,10 +1,10 @@
 // Türkiye'de vizyondaki filmler: Film bölümünün tam ekranında açılır, TMDB'den gelir.
-import { state, saveLocal, formatShortDate, escapeHtml } from "./state.js?v=9.79.2";
-import { pushPersonalToCloud } from "./firebase.js?v=9.79.2";
-import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=9.79.2";
-import { tamAc, tamCiz, tamKapat, tamAd, tamBaslik } from "./film-tam.js?v=9.79.2";
-import { filmIs, tmdb, tik, anahtar, filmBul, filmEkle } from "./film-veri.js?v=9.79.2";
-import { formDoldur } from "./etkinlik.js?v=9.79.2";
+import { state, saveLocal, formatShortDate, escapeHtml } from "./state.js?v=9.80.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.80.0";
+import { showToast, odakKoruyarak, sadeYazi } from "./ui.js?v=9.80.0";
+import { tamAc, tamCiz, tamKapat, tamAd, tamBaslik } from "./film-tam.js?v=9.80.0";
+import { filmIs, tmdb, tik, anahtar, filmBul, filmEkle } from "./film-veri.js?v=9.80.0";
+import { formDoldur } from "./etkinlik.js?v=9.80.0";
 
 const VIZYON_CACHE_KEY = "arslanlife_vizyon_tr_v2", VIZYON_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat önbellek
 let vizyonMovies = [], vizyonUpdatedAt = 0, vizyonLoading = false, vizyonError = "", vizyonSearch = "";
