@@ -36,6 +36,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 31 Aralık 2026, Claude (v9.81.0, Masa gecesi 2. paket): Atölye ve Gizem aşamaları (`js/masa-oyun.js`, içerik `js/masa-icerik.js`), ülke testi, açık artırma, fiyat soruları, mekân seçimi (restoran/ev/araba), aşama atlama, skor şeridi, kupon, anı defteri. Fotoğrafların küçültülmüş hâli `rooms/{oda}/radar/masa_foto_*` belgelerinde. İki gerçek telefonda denenmedi.
 - 31 Aralık 2026, Claude (v9.81.0): Masa gecesi (Oyunlar'da ilk satır; yılbaşında ana ekranda da). 49 kart, 6 bölüm; biter bitmez 2. tur başlar, sabit olmayan kartlar havuzdan yenilenir. Kayıtlar `shared.oyun` içinde `masa-` ile başlar; fotoğraflar yalnız çeken telefonda. Kartlar `js/masa-kart.js` (geçmişi soran kart ekleme). İki telefonda denenmedi.
 - 31 Aralık 2026, Claude (v9.79.1): yeni oyun soruları 1 Ocak yerine 31 Aralık'tan başlar (Alperen aynı soruyu görüyordu); eskilere benzeyen 8 yeni Telepati sorusu çıkarıldı. `js/oyunlar.js`, `js/oyun-havuz.js`.
 - 31 Aralık 2026, Claude (v9.79.0): oyun soruları dört günde bir değişiyordu; artık oyun her geldiğinde sıradaki sorular verilir (1 Ocak'tan itibaren), Telepati'ye 133 yeni soru eklendi. Yarım resimde iki yarıyı Gemini puanlar (yaratıcılık + doğruluk), yüksek alan 3 puan.

@@ -4453,3 +4453,21 @@ header.ai-ust .ai-sayac ~ .ai-sure { order: 3; }
 .ms-karanlik .ms-kart h3 { font-size: 26px; }
 .ms-karanlik .ms-metin { color: var(--muted); font-size: 13px; }
 .ms-ciz .oy-tuval[id] { width: 100%; max-height: 42vh; }
+.ms-skor { display: flex; justify-content: space-between; margin-bottom: 6px; padding: 6px 12px; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.07); font-size: 12.5px; }
+.ms-luna, .ms-surpriz { margin-top: 8px; padding: 10px 12px; border-radius: var(--r-md); background: rgba(245, 158, 11, 0.18); font-size: 14px; }
+.ms-surpriz { text-align: center; background: rgba(225, 29, 72, 0.22); }
+.ms-sayac { font-size: 26px; font-weight: 700; text-align: center; }
+.ms-ra .ms-kart { background: #c2410c; }
+.ms-teklif { display: grid; grid-template-columns: 1fr 76px; align-items: center; gap: 8px; text-align: left; font-size: 14px; }
+.ms-afis { margin: 10px 0; padding: 16px; border: 3px double #f59e0b; border-radius: var(--r-md); background: #111827; }
+.ms-afis b { display: block; font-size: 22px; }
+.ms-gazete { padding: 12px; border-radius: 6px; background: #f5f0e1; color: #111827; font-family: Georgia, serif; }
+.ms-gazete > div { border-bottom: 3px double #111827; font-size: 20px; font-weight: 700; }
+.ms-gazete h4 { margin: 12px 0 2px; font-size: 19px; line-height: 1.25; text-transform: uppercase; overflow-wrap: anywhere; }
+.ms-yakin { overflow: hidden; aspect-ratio: 1; margin: 8px 0; border-radius: var(--r-md); }
+.ms-yakin img { width: 100%; height: 100%; object-fit: cover; transform: scale(5); }
+.ms-fragman { position: relative; overflow: hidden; aspect-ratio: 3 / 4; border-radius: var(--r-md); background: #000; }
+.ms-fragman img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; animation: ms-kare calc(var(--n) * 2.5s) infinite; }
+.ms-fragman > div:last-child { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 10px 12px; background: linear-gradient(transparent, #000 45%); }
+.ms-fragman > div b, .ms-fragman > div small { display: block; }
+@keyframes ms-kare { 0% { opacity: 0; transform: scale(1); } 3%, 20% { opacity: 1; } 34%, 100% { opacity: 0; transform: scale(1.15); } }

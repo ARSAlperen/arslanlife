@@ -5,7 +5,7 @@
 // kedi: kartın üstünde Ra ya da Luna laf atar. sabit: sonraki turlarda da aynı kalır. l: tura göre sırayla değişen metinler.
 const K = (id, tip, b, ek = {}) => ({ id, tip, b, ...ek });
 
-export const BOLUM = ["Isınma", "Sipariş", "Telefonlar masaya", "Oyun", "2027", "Kapanış"];
+export const BOLUM = ["Isınma", "Sipariş", "Atölye", "Telefonlar masaya", "Gizem", "Oyun", "Hayal ve 2027", "Kapanış"];
 
 export const DESTE = [
   [
@@ -23,15 +23,25 @@ export const DESTE = [
     K("i8", "foto", "Poz: en ciddi film afişi", { s: "İkiniz aynı karede. Gülen kaybeder." })
   ],
   [
-    K("s1", "gizli", "Onun yerine sipariş: sıradaki içeceği ne olsun?", { s: "Menüye bak, gizlice seç. Açınca seçilen gerçekten söylenecek.", sabit: true }),
+    K("s1", "gizli", "Onun yerine sipariş: sıradaki içeceği ne olsun?", { s: "Menüye bak, gizlice seç. Açınca seçilen gerçekten söylenecek.", sabit: true, yer: "r" }),
     K("s2", "yerine", "Ömür boyu tek bir yemek yiyecek olsan?"),
-    K("s3", "gizli", "Bu mekâna bir isim ver.", { kedi: "ra|Ben olsam adını Mama Sarayı koyardım." }),
-    K("s4", "kim", "Kim menüye en uzun bakar?"),
-    K("s5", "gizli", "Garsonun gizli hayatı: gizlice kimdir, geceleri ne yapar?", { s: "Masadan gördüğünüz biri için ayrı ayrı uydurun. Kibar olun, duyurmayın." }),
-    K("s6", "gizli", "Onun için tatlı ya da atıştırmalık seç.", { sabit: true }),
-    K("s7", "cark", "Ceza çarkı", { s: "Az önceki garson hikâyesi daha sönük kalan çevirsin." }),
+    K("s3", "gizli", "Bu mekâna bir isim ver.", { kedi: "ra|Ben olsam adını Mama Sarayı koyardım.", yer: "r" }),
+    K("s4", "kim", "Kim menüye en uzun bakar?", { yer: "r" }),
+    K("s5", "gizli", "Garsonun gizli hayatı: gizlice kimdir, geceleri ne yapar?", { s: "Masadan gördüğünüz biri için ayrı ayrı uydurun. Kibar olun, duyurmayın.", yer: "r" }),
+    K("s6", "gizli", "Onun için tatlı ya da atıştırmalık seç.", { sabit: true, yer: "r" }),
+    K("s7", "cark", "Ceza çarkı", { s: "Az önceki garson hikâyesi daha sönük kalan çevirsin.", yer: "r" }),
     K("s8", "sec", "Hangisi?", { s: ["Yemeği sen yap, bulaşık onda", "Yemek onda, bulaşık sende"] }),
     K("g2", "gorev", "Yeni gizli görev")
+  ],
+  [
+    K("a1", "icat", "İcat fabrikası"),
+    K("a2", "manset", "Ünlü oldunuz: magazin manşeti"),
+    K("a3", "zincir", "Zincir çizim"),
+    K("a4", "fiyat", "Gerçekte kaça satıldı?"),
+    K("a5", "sifre", "Şifreli mesaj"),
+    K("a6", "yakin", "Yakın çekim: bu ne?"),
+    K("a7", "artirma", "Açık artırma"),
+    K("a8", "sirala", "Onun gözünden sırala")
   ],
   [
     K("t1", "karanlik", "Şu an hayatında küçücük ama seni mutlu eden şey ne?"),
@@ -39,6 +49,11 @@ export const DESTE = [
     K("t3", "karanlik", "Benim hangi huyum seni gizlice güldürüyor?"),
     K("t4", "karanlik", "Senin için “iyi bir akşam” tam olarak nasıl bir şey?"),
     K("t5", "karanlik", "Bir günlüğüne kedi olsak Ra ve Luna bize ne öğretirdi?")
+  ],
+  [
+    K("d1", "dedektif", "Dedektif: mutfakta suç var"),
+    K("d2", "diz", "Yarım bilgi"),
+    K("d3", "agi", "Gizli kelime ağı", { s: "Sana gizli bir kelime düştü. Gece bitmeden ona söyletmeye çalış. Sorarak, anlatarak, kurnazlıkla." })
   ],
   [
     K("o1", "hikaye", "Üç kelimeyle masal", { s: "Sırayla, her seferde en fazla üç kelime. Kahraman masadaki bir eşya olsun. Saçmaladıkça iyi." }),
@@ -50,11 +65,14 @@ export const DESTE = [
     K("p1", "ciz", "Portre: onu 30 saniyede çiz", { l: ["Karşına bak ve parmağınla çiz. Güzel olması yasak değil ama beklenmiyor."] }),
     K("p2", "yalan", "İki hayal, bir uydurma", { s: "İki gerçek hayalini ve bir tane uydurma yaz. O uydurmayı bulacak." }),
     K("g3", "gorev", "Son gizli görev", { kedi: "luna|Bu sefer yakalanan tatlıyı kaptırır." }),
+    K("r1", "ra", "Ra telefonu ele geçirdi"),
     K("o7", "gizli", "Masadaki bir eşyayı satacaksın: reklam sloganın ne?"),
     K("o8", "kim", "Kim uzaylılara dünyayı daha iyi anlatır?"),
     K("o9", "cark", "Ceza çarkı", { s: "Portresi daha az benzeyen çevirsin." })
   ],
   [
+    K("u1", "ulke", "Sizin ülkeniz hangisi?"),
+    K("u2", "evren", "Alternatif evren"),
     K("y1", "gizli", "2027'de birlikte gideceğimiz bir yer yaz.", { sabit: true }),
     K("y2", "gizli", "2027'de birlikte izleyeceğimiz bir film ya da dizi.", { sabit: true }),
     K("y3", "gizli", "2027'de birlikte ilk kez deneyeceğimiz bir şey.", { kedi: "ra|Yeni mama denemek de sayılır.", sabit: true }),
@@ -66,6 +84,8 @@ export const DESTE = [
   [
     K("k1", "gizli", "Ona 2027 için tek cümlelik güzel bir dilek yaz.", { sabit: true }),
     K("k2", "foto", "Gecenin son karesi", { s: "Bu sefer poz yok." }),
+    K("x1", "sir", "Luna'nın sırrı"),
+    K("x2", "fragman", "Gecenin film fragmanı"),
     K("k3", "odul", "Gece sonu ödülleri"),
     K("k4", "ozet", "Gecenin özeti", { kedi: "luna|İyi oynadınız. Şimdi eve, mama vakti." })
   ]

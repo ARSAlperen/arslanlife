@@ -3,7 +3,7 @@ import { ayikla, onbellekSuz } from "./suzgec.js?v=9.81.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.81.0 (31 Ara 15:31 — Masa gecesi)";
+export const APP_VERSION = "9.81.0 (31 Ara 15:55 — Masa gecesi)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
