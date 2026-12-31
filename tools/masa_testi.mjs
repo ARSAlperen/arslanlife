@@ -1,0 +1,93 @@
+// Masa gecesi testi: iki telefon aynı desteyi görür mü, cevaplar karşılıklı açılır mı, ikinci tur yeni mi?
+// Çalıştırma: node --import ./tools/bolum_testi/reg.mjs tools/masa_testi.mjs
+import "./bolum_testi/stub.mjs";
+import { readFileSync } from "node:fs";
+const KOK = new URL("../js/", import.meta.url).href, V = "?v=" + readFileSync(new URL("state.js", KOK), "utf8").match(/APP_VERSION = "([\d.]+)/)[1];
+document.addEventListener ||= () => {};
+const kutular = {};
+globalThis.document = { getElementById: (id) => kutular[id] || null, querySelector: () => null, addEventListener() {}, hidden: false };
+const al = (ad) => import(KOK + ad + V), { state } = await al("state.js");
+await al("oyunlar.js");
+const M = await al("masa.js"), K = await al("masa-kart.js"), { D } = await al("oyun-kap.js"), { konuMu } = await al("suzgec.js");
+let hata = 0;
+const ok = (k, ad) => { console.log(k ? "TAMAM" : "HATA ", ad); if (!k) hata++; };
+const kim = (k) => { state.config.profile = k; };
+const yaz = (...l) => l.forEach(([id, v]) => { kutular[id] = { value: v, focus() {}, blur() {} }; });
+D.ciz = () => {}; D.toast = () => {};
+
+const I = await al("masa-icerik.js"), { ulkeBul } = await al("masa-oyun.js");
+const t1 = M.sira(1), t2 = M.sira(2), t3 = M.sira(3);
+ok([t1, t2, t3, M.sira(1, "ev"), M.sira(1, "araba"), M.sira(4)].every(l => new Set(l.map(k => k.id)).size === l.length && l.length > 20), `turlarda kart yinelenmiyor (${t1.length}, ${t2.length}, ${t3.length}; evde ${M.sira(1, "ev").length}, arabada ${M.sira(1, "araba").length})`);
+const eski = new Set(t1.map(k => `${k.id}|${k.s}`)), yeni = t2.filter(k => !eski.has(`${k.id}|${k.s}`)).length;
+ok(yeni >= 10, `ikinci turda ${yeni} kart yeni, oyunların içeriği de döner`);
+const turler = ["fiyat", "dedektif", "diz", "agi", "ulke", "evren", "artirma", "icat", "manset", "zincir", "sifre", "yakin", "sirala", "ra", "sir", "fragman"];
+ok([t1, t2].every(l => turler.every(t => l.some(k => k.tip === t))), "seçilen bütün oyunlar her turda var");
+ok(M.sira(1, "ev").every(k => k.yer !== "r") && M.sira(1, "araba").every(k => !["ciz", "foto", "zincir", "yakin", "gorev"].includes(k.tip)), "evde restoran kartı, arabada ekran işi yok");
+ok(!konuMu(JSON.stringify([K, I])), "metinler süzgeçten temiz geçiyor");
+// Yarım bilgi: iki kişinin ipuçları birlikte tek cevap bırakır, tek başına bırakmaz.
+const diziler = (n) => (n.length === 4 ? [n] : [0, 1, 2, 3].filter(x => !n.includes(x)).flatMap(x => diziler([...n, x])));
+const sol = (d, a, b) => d.indexOf(a) + 1 === d.indexOf(b), yan = (d, a, b) => Math.abs(d.indexOf(a) - d.indexOf(b)) === 1, uc = (d, a) => d[0] === a || d[3] === a;
+const kural = [
+  { alperen: [(d) => uc(d, 3), (d) => sol(d, 0, 1)], zeynep: [(d) => yan(d, 2, 3), (d) => d[0] !== 3] },
+  { alperen: [(d) => d[0] === 3, (d) => !yan(d, 0, 1)], zeynep: [(d) => sol(d, 1, 2), (d) => d[3] === 0] }
+];
+ok(I.DIZ.every((z, n) => { const cozum = (l) => diziler([]).filter(d => l.every(f => f(d))); const t = cozum([...kural[n].alperen, ...kural[n].zeynep]); return t.length === 1 && t[0].join() === z.cevap.join() && cozum(kural[n].alperen).length > 1 && cozum(kural[n].zeynep).length > 1; }), "yarım bilgi bulmacalarının tek cevabı var, ikisi de gerekiyor");
+// Ülke: cevaplar değiştikçe ülke de değişir.
+const z = (n) => { let x = n * 2654435761 % 4294967296; return () => (x = (x * 1103515245 + 12345) % 4294967296) >>> 16; };
+const cikan = {}; for (let i = 0; i < 2000; i++) { const r = z(i + 1), v = () => I.ULKE_SORU.map(() => r() % 3).join(""); const u = ulkeBul(v(), v()).ad; cikan[u] = (cikan[u] || 0) + 1; }
+ok(Object.keys(cikan).length >= 14 && Math.max(...Object.values(cikan)) < 400, `ülke dağılımı: ${Object.keys(cikan).length} ülke, en sık ${Math.max(...Object.values(cikan))}/2000`);
+ok(I.ULKE_SORU.length >= 10 && I.FIYAT.flat().every(q => q[1].length === 3 && q[2] >= 0 && q[2] < 3), "en az on ülke sorusu, fiyat soruları düzgün");
+
+state.shared.oyun = []; kim("alperen"); M.masaYap("basla", "restoran");
+const git = (i) => { const y = D.kayit("masa-yer"); D.yaz("masa-yer", { ...y, i, d: y.d, h: y.h }); };
+const bul = (tip) => t1.findIndex(k => k.tip === tip);
+// Her kartın ekranı iki kişide de çizilir.
+let bozuk = [];
+for (let i = 0; i < t1.length; i++) { git(i); for (const k of ["alperen", "zeynep"]) { kim(k); const s = M.masaHtml(); if (/undefined|NaN|\[object/.test(s)) bozuk.push(`${t1[i].id}:${k}`); } }
+ok(!bozuk.length, `bütün kartlar çiziliyor ${bozuk.join(" ")}`);
+
+// Gizli cevap: biri yazınca öteki göremez, ikisi yazınca açılır.
+git(bul("gizli"));
+kim("alperen"); yaz(["msYazi", "mavi şemsiye"]); M.masaYap("yaz");
+kim("zeynep"); ok(!M.masaHtml().includes("mavi şemsiye"), "eşin cevabı ben yazmadan görünmez");
+yaz(["msYazi", "dev tuzluk"]); M.masaYap("yaz");
+ok(M.masaHtml().includes("mavi şemsiye") && M.masaHtml().includes("dev tuzluk"), "ikisi de yazınca birlikte açılır");
+
+git(bul("sec"));
+kim("alperen"); M.masaYap("sec", 0); M.masaYap("sec", 1);
+kim("zeynep"); M.masaYap("sec", 1); M.masaYap("sec", 0);
+const o = D.kayit("masa-yer").o;
+ok(M.puanlar(o).alperen.tahmin === 1 && M.puanlar(o).zeynep.tahmin === 1, "tahmin puanı");
+
+git(bul("tur"));
+for (const k of ["alperen", "zeynep"]) { kim(k); for (let i = 0; i < 10; i++) M.masaYap("tur", k === "alperen" || i < 7 ? 0 : 1); }
+ok(M.masaHtml().includes("%70"), "hızlı tur uyum yüzdesi");
+
+git(bul("yalan"));
+kim("alperen"); yaz(["msH1", "balon turu"], ["msH2", "karavan"], ["msU", "ay yolculuğu"]); M.masaYap("yalan");
+const v = D.kayit(`masa-c-${t1[bul("yalan")].id}-alperen`).v;
+ok(v.l[v.u] === "ay yolculuğu" && v.l.length === 3, "uydurmanın yeri saklanır");
+
+git(bul("gorev"));
+kim("alperen"); M.masaYap("gorevGoster"); const g1 = M.masaHtml().match(/ms-gorev">([^<]+)/)?.[1];
+kim("zeynep"); const g2 = M.masaHtml().match(/ms-gorev">([^<]+)/)?.[1];
+ok(g1 && g2 && g1 !== g2, "iki telefonda ayrı gizli görev");
+
+git(bul("kim")); const once = M.kartAl(D.kayit("masa-yer")).b; M.masaYap("degis");
+const sonra = M.kartAl(D.kayit("masa-yer"));
+ok(sonra.b !== once && !t1.some(k => k.id === sonra.id), "Değiştir destede olmayan kart getirir");
+M.masaYap("sikildik"); ok(K.HIZLI.some(k => k.id === M.kartAl(D.kayit("masa-yer")).id), "Sıkıldık hızlı kart getirir");
+
+git(bul("fiyat")); for (const k of ["alperen", "zeynep"]) { kim(k); for (let i = 0; i < 6; i++) M.masaYap("fiyat", I.FIYAT[0][i][2]); }
+ok(M.masaHtml().includes("Sen 6"), "doğru fiyat tahmini puan olur");
+git(bul("dedektif")); kim("alperen"); M.masaYap("oyla", 1); ok(!M.masaHtml().includes(I.DEDEKTIF[0].cozum.slice(0, 20)), "çözüm ikisi de oylamadan görünmez");
+kim("zeynep"); M.masaYap("oyla", 0); ok(M.masaHtml().includes("Bıyığındaki"), "iki oy gelince çözüm açılır");
+git(bul("artirma")); yaz(["msT0", "70"], ["msT1", "50"]); M.masaYap("artirma"); ok(D.kayit(`masa-c-${t1[bul("artirma")].id}-zeynep`) === undefined, "açık artırmada 100 lira aşılamaz");
+git(0); M.masaYap("atla"); ok(t1[D.kayit("masa-yer").i].bolum === 1, "aşama atlama sonraki bölüme gider");
+git(t1.length - 1); ok(M.masaHtml().includes("2. turu başlat") && M.masaHtml().includes("Anı defterine ekle"), "son kartta özet ve ikinci tur");
+M.masaYap("kupon", 0); ok(D.kayit(`masa-kupon-${o}`)?.ne === I.KUPON[0], "kupon kaydedilir");
+M.masaYap("kaydet"); ok(D.kayit(`masa-ozet-${o}`)?.v.at(-1).startsWith("Bir varmış"), "anı defterine masalıyla girer");
+M.masaYap("basla", "restoran");
+const y = D.kayit("masa-yer");
+ok(y.r === 2 && y.i === 0 && y.o >= o && M.masaHtml().includes("2. tur"), "ikinci tur baştan başlar");
+process.exit(hata ? 1 : 0);
