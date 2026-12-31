@@ -53,7 +53,7 @@ jobs:
       - name: Oyun testi (havuz, bomba, puanlar)
         run: node --import ./tools/bolum_testi/reg.mjs tools/oyun_testi.mjs
 
-      - name: Masa gecesi testi (iki telefon, turlar)
+      - name: Masa gecesi testi (iki telefon, turlar, macera)
         run: node --import ./tools/bolum_testi/reg.mjs tools/masa_testi.mjs
 
       - name: Bar testi (dolap, öneri, okul)

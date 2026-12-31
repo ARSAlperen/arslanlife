@@ -3,13 +3,13 @@
 // "masa-yer": { o: gece kimliği, i: kart sırası, d: {sıra: değiştirme}, h: {sıra: sıkıldık} } — iki telefon da yazar, yenisi geçer.
 // "masa-c-<kart>-<kişi>": { o, v } — herkes yalnız kendininkini yazar. "masa-kapsul-2027-<kişi>" ve "masa-ozet-<gün>" kalıcıdır.
 // Fotoğraflar buluta gitmez, çeken telefonda kalır.
-import { D } from "./oyun-kap.js?v=9.82.0";
-import { panelEkle } from "./panel.js?v=9.82.0";
-import { konuMu } from "./suzgec.js?v=9.82.0";
-import { BOLUM, DESTE, YEDEK, HIZLI, GOREV, CEZA, ODUL, LAF, TUR, SINEMA } from "./masa-kart.js?v=9.82.0";
-import { SURPRIZ, SIR, KELIME_AGI, KUPON, RA_KARAR, FIYAT, DEDEKTIF } from "./masa-icerik.js?v=9.82.0";
-import { oyunlarKur, ulkeBul } from "./masa-oyun.js?v=9.82.0";
-import { radarBak, radarYaz } from "./firebase.js?v=9.82.0";
+import { D } from "./oyun-kap.js?v=9.84.0";
+import { panelEkle } from "./panel.js?v=9.84.0";
+import { konuMu } from "./suzgec.js?v=9.84.0";
+import { BOLUM, DESTE, YEDEK, HIZLI, GOREV, CEZA, ODUL, LAF, TUR, SINEMA } from "./masa-kart.js?v=9.84.0";
+import { SURPRIZ, SIR, KELIME_AGI, KUPON, RA_KARAR, FIYAT, DEDEKTIF } from "./masa-icerik.js?v=9.84.0";
+import { oyunlarKur, ulkeBul } from "./masa-oyun.js?v=9.84.0";
+import { radarBak, radarYaz } from "./firebase.js?v=9.84.0";
 
 const DUZ = DESTE.flatMap((l, b) => l.map(k => ({ ...k, bolum: b })));
 export const YERLER = { restoran: "🍽️ Restoran ya da kafe", ev: "🏠 Evde", araba: "🚗 Arabada" };
@@ -458,11 +458,13 @@ function kartDegistiyse(ad) {
 const acikSerit = new Set();
 const serit = (ad) => `class="ms-serit" ${acikSerit.has(ad) ? "open" : ""} ontoggle="masaYap('serit','${ad}',this.open)"`;
 
+const macDugme = () => `<button class="kk-d tam ms-macera ms-program" onclick="kkPanel('oy-program')">🎬 Gece programı (7 bölüm)</button><button class="kk-d tam ms-macera" onclick="kkPanel('oy-macera')">🗺️ Canlı macera${D.kayit("masa-mac")?.s?.length ? " (sürüyor)" : " (yapay zekâ anlatır)"}</button>`;
+
 export function masaHtml() {
   const y = surenGece();
   if (!y) {
     const r = (yerKaydi()?.r || 0) + 1;
-    return `<div class="ms"><p class="ms-metin">İkiniz yan yana, iki telefon. Gülmek ve sohbet. Nerede oynuyorsunuz? Biriniz seçsin, ötekinde kendiliğinden açılır.</p>${r > 1 ? `<div class="ms-no">${r}. tur</div>` : ""}${baslaDugmeleri()}${r > 1 ? `<details class="ms-serit"><summary>1. turdan başla</summary>${baslaDugmeleri(true)}</details>` : ""}<small class="muted">Başlamadan ikiniz de uygulamayı bir kez kapatıp açın. Arabada sürücü telefona bakmaz: yandaki okur.</small>${kuponlar()}${defter()}</div>`;
+    return `<div class="ms"><p class="ms-metin">İkiniz yan yana, iki telefon. Gülmek ve sohbet. Nerede oynuyorsunuz? Biriniz seçsin, ötekinde kendiliğinden açılır.</p>${r > 1 ? `<div class="ms-no">${r}. tur</div>` : ""}${macDugme()}${baslaDugmeleri()}${r > 1 ? `<details class="ms-serit"><summary>1. turdan başla</summary>${baslaDugmeleri(true)}</details>` : ""}<small class="muted">Başlamadan ikiniz de uygulamayı bir kez kapatıp açın. Arabada sürücü telefona bakmaz: yandaki okur.</small>${kuponlar()}${defter()}</div>`;
   }
   const deste = desten(y), i = Math.max(0, Math.min(deste.length - 1, y.i)), k = kartAl(y, i), asil = deste[i], son = deste.length - 1, araba = y.yer === "araba";
   kartDegistiyse(`${y.o}:${i}:${k.id}`);
@@ -474,6 +476,7 @@ export function masaHtml() {
   const bolumler = [...new Set(deste.map(x => x.bolum))];
   return `<div class="ms ${k.tip === "karanlik" ? "ms-karanlik" : ""} ${k.tip === "ra" ? "ms-ra" : ""}">
     <div class="ms-bolum">${bolumler.map(n => `<button class="${n === asil.bolum ? "sec" : ""}" onclick="masaYap('bolum',${n})">${BOLUM[n]}</button>`).join("")}</div>
+    ${macDugme()}
     ${araba ? "" : skor(y)}
     <div class="ms-kart">${kedi(k.kedi)}<div class="ms-no">${y.r > 1 ? `${y.r}. tur, ` : ""}${i + 1} / ${deste.length}</div><h3>${kod(k.b)}</h3>${icerik()}</div>
     ${ekler(y, i, k)}
