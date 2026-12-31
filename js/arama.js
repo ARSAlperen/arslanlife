@@ -1,10 +1,10 @@
 // Uygulama içi arama: harf farkına bakmaz, bulunan kayda götürür, ekranları da bulur.
-import { rehberOku } from "./gezi-rehber.js?v=9.81.2";
-import { ozelKapali } from "./security.js?v=9.81.2";
-import { tekil } from "./tekrar.js?v=9.81.2";
-import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=9.81.2";
-import { sadeYazi } from "./ui.js?v=9.81.2";
-import { isPs5EnabledForProfile, hepsi as psOyunlari } from "./ps-veri.js?v=9.81.2";
+import { rehberOku } from "./gezi-rehber.js?v=9.82.0";
+import { ozelKapali } from "./security.js?v=9.82.0";
+import { tekil } from "./tekrar.js?v=9.82.0";
+import { state, escapeHtml, NAV_MODULES, formatShortDate } from "./state.js?v=9.82.0";
+import { sadeYazi } from "./ui.js?v=9.82.0";
+import { isPs5EnabledForProfile, hepsi as psOyunlari } from "./ps-veri.js?v=9.82.0";
 
 let sonuclar = [];
 let git = null; // app.js verir: { ekran, kayda, sor }

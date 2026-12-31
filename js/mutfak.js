@@ -1,12 +1,12 @@
 // Mutfak: haftalık yemek planı + ortak alışveriş listesi, dolap fotoğrafından öneri, menü fotoğrafından seçim.
 // Tek yemek pişer, porsiyon kişiye göre değişir. Plan ortak kayıttadır (shared.yemekPlani), son değiştiren geçerlidir.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.81.2";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.81.2";
-import { pushSharedToCloud } from "./firebase.js?v=9.81.2";
-import { showToast, fotoKucult } from "./ui.js?v=9.81.2";
-import { getProfileGoal, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=9.81.2";
-import { haftaMikro, mikroEksikleri, katla } from "./mikro.js?v=9.81.2";
-import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=9.81.2";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.82.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.82.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.82.0";
+import { showToast, fotoKucult } from "./ui.js?v=9.82.0";
+import { getProfileGoal, gunHedefi, ogunEkle, kutuyaKoy } from "./beslenme.js?v=9.82.0";
+import { haftaMikro, mikroEksikleri, katla } from "./mikro.js?v=9.82.0";
+import { alisveriseEkle, alisverisDevret, AISLES } from "./liste.js?v=9.82.0";
 
 let yenile = () => {};
 export function registerMutfakHook(cb) { yenile = cb; }
@@ -474,6 +474,7 @@ export function mutfakHtml() {
     <div style="display:flex;gap:6px;">${dugme("plan", "📅 Yemek planı")}${dugme("dolap", "🧊 Dolap")}${dugme("menu", "📖 Menü")}${tarifler().length ? dugme("tarif", "📒 Tarifler") : ""}</div>
     ${panel ? `<div style="margin-top:10px;">${panel === "plan" ? planHtml() : (panel === "dolap" ? dolapHtml() : panel === "tarif" ? tarifHtml() : menuHtml())}</div>`
     : `${bugun.length ? `<div style="margin-top:6px;">${bugun.map(o => yemekSatir(o, "plan")).join("")}</div>` : ""}${durumHtml("*")}`}
+    <button class="btn btn-sm btn-ghost" style="width:100%;margin-top:6px;" onclick="kkPanel('bar')">🍸 Bar: evdekilerle içki</button>
     ${window.ocakHtml?.() || ""}
   </div>`;
 }

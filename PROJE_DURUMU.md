@@ -11,6 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
+| Claude | **Bar** (Keyif kutusu ve Mutfak kartı): evdekilerle içki, adım adım tarif, okul, puan (v9.82.0) | `js/bar.js`, `js/bar-icerik.js`, `js/app.js`, `js/anaekran.js`, `js/mutfak.js`, `js/state.js`, `js/firebase.js`, `css/style.css` sonu, `tools/bar_testi.mjs` | PR açık |
 | Claude | "Neler Değişti?" penceresi açılışta çıkmaz, yalnız Ayarlar'dan; notlar güncellendi (v9.81.1) | `js/yenilik.js`, `js/app.js`, `AI_KURALLARI.md` | PR açık |
 | Claude | Oyunlar > **Masa gecesi**: iki telefonla kart kart akşam, tur sistemi (v9.81.0) | `js/masa.js`, `js/masa-kart.js`, `js/oyunlar.js`, `js/app.js`, `css/style.css` sonu, `tools/masa_testi.mjs` | PR açık |
 | Claude | Açılış: yavaş internette beyaz ekran. Başka siteden dosya `<head>`de ekranı bekletmesin (leaflet artık bekletmiyor); `sw.js` sayfayı 3 sn içinde tam inmezse telefondan açar, yeni sürümün sayfasını eski önbelleğe yazmaz (v9.80.1) | `index.html`, `sw.js` | PR açık |
@@ -37,6 +38,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 31 Aralık 2026, Claude (v9.82.0): Alperen istedi: **Bar** bölümü. Üç sekme (Bu Akşam, Dolap, Okul), ortak tarif ve adım ekranı, iki kişinin puanı, "daha ekşi/tatlı" ile kendi ölçünüz, eksikler alışveriş listesine, tariflerin alkolsüz hali. Kayıtlar `shared.bar` (düz kayıtlar, iç içe dizi yok). Fotoğraftan şişe tanıma gerçek Gemini ile ve ekranlar gerçek iPhone'da denenmedi.
 - 31 Aralık 2026, Claude (v9.81.2): Masa gecesi "Anı defterine ekle" çizimleri iç içe dizi olarak yazıyordu; Firestore bunu reddeder, oyun bölümü eşitlenmez olurdu; ayrıca eş kartı ilerletince yarım yazı/çizim ve açık gizli görev yeni karta taşınıyordu (`js/masa.js`). Ortak veriye iç içe dizi koymayın.
 - 31 Aralık 2026, Claude (v9.81.1): Alperen istedi: "Neler Değişti?" artık her güncellemede kendiliğinden açılmaz (`yenilikKontrol` kaldırıldı), yalnız Ayarlar'dan açılır. Notlar eskiydi (v9.49); güncellendi. Gemini'ye istek: kullanıcıya görünen değişiklikte `js/yenilik.js` `SURUM_NOTLARI` başına satır ekle, otomatik açılışı geri getirme.
 - 31 Aralık 2026, Claude (v9.81.0, Masa gecesi 2. paket): Atölye ve Gizem aşamaları (`js/masa-oyun.js`, içerik `js/masa-icerik.js`), ülke testi, açık artırma, fiyat soruları, mekân seçimi (restoran/ev/araba), aşama atlama, skor şeridi, kupon, anı defteri. Fotoğrafların küçültülmüş hâli `rooms/{oda}/radar/masa_foto_*` belgelerinde. İki gerçek telefonda denenmedi.
