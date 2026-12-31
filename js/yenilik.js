@@ -1,9 +1,8 @@
 // Tema Motoru (100/#94) & Güncelleme Günlüğü (100/#100) — Dalga 1
-import { APP_VERSION, escapeHtml } from "./state.js?v=9.81.0";
-import { showToast, haptic, hapticAcik } from "./ui.js?v=9.81.0";
+import { APP_VERSION, escapeHtml } from "./state.js?v=9.81.1";
+import { showToast, haptic, hapticAcik } from "./ui.js?v=9.81.1";
 
 const TEMA_KEY = "arslanlife_tema_modu";
-const SURUM_KEY = "arslanlife_gorulen_surum";
 
 const TEMALAR = [
   ["klasik", "🌌 Klasik", "Varsayılan derin gece"],
@@ -12,24 +11,36 @@ const TEMALAR = [
   ["kontrast", "⚡ Yüksek Kontrast", "Keskin kenar & okunaklık"]
 ];
 
+// Yeni sürümde kullanıcının göreceği bir şey değiştiyse en üste bir grup ekle (AI_KURALLARI.md §5).
 const SURUM_NOTLARI = [
   {
-    baslik: "Dalga 1 — Güvenlik Ağı & Veri Kasası",
+    baslik: "Masa gecesi (9.81)",
     maddeler: [
-      "Tarihli yerel anlık yedekler (son 5 gün) ve tek tıkla geri yükleme.",
-      "Çevrimdışı bekleyen kayıtlar için canlı bulut çubuğu ve çakışma çözücü.",
-      "Yalnızca senin onayınla çalışan localStorage önbellek denetçisi.",
-      "Spor, Harcama, Kitap, Film ve Mekanlar için tek tık CSV / Markdown ihracat.",
-      "OLED Saf Siyah, Gece Sepia ve Yüksek Kontrast tema motoru + Haptic ayarı.",
-      "Kişisel ekran kullanım istatistiği ve bu 'Neler Değişti?' penceresi."
+      "Oyunlar'da iki telefonla kart kart oynanan akşam: Atölye, Gizem, açık artırma, skor, kupon ve anı defteri."
     ]
   },
   {
-    baslik: "Önceki Güncellemeler (v9.49.x)",
+    baslik: "Oyunlar ve açılış (9.79 – 9.80)",
     maddeler: [
-      "Spor Koç müzik dostu erkek ses ve kilit ekranı bildirimleri.",
-      "Akış sekme yer hafızası ve 45 dakikalık oturum sıra kilidi.",
-      "GTA VI haritasında Kupalık süzgeci ve karavan iyileştirmeleri."
+      "Oyun her geldiğinde yeni soru; yarım resme yapay zekâ puan veriyor.",
+      "Yavaş internette beyaz ekranda kalma düzeltildi.",
+      "Akış'ta video oynarken yazı çekiliyor."
+    ]
+  },
+  {
+    baslik: "Spor (9.76 – 9.78)",
+    maddeler: [
+      "Hareket ve ısınmaların yanında \"Nasıl?\" anlatımı.",
+      "Koç telefonun robot sesini kullanmıyor; zil daha yüksek.",
+      "Koç uygun hareketlere drop set ekliyor; süpersette set düzeltme düzeldi."
+    ]
+  },
+  {
+    baslik: "Akış (9.62 – 9.75)",
+    maddeler: [
+      "Gazete görünümü, altta Gazete / Kaydır / Benim çubuğu.",
+      "En gerekli 50 haber, okunanlar katlı; sola kaydır sakla, sağa kaydır okundu.",
+      "Video özeti artık konuyu değil cevabı yazıyor."
     ]
   }
 ];
@@ -77,7 +88,7 @@ export function temaPanelCiz() {
 
 export function yenilikSatirHtml() {
   const kisa = String(APP_VERSION || "").split(" ")[0];
-  return `<div class="card mk-liste"><div class="mk-satir"><div class="mk-bas" onclick="yenilikAc()"><span>✨</span><div><b>Bu sürümde neler değişti?</b><small>Sürüm ${escapeHtml(kisa)} yenilik özeti</small></div><span class="muted">›</span></div></div></div>`;
+  return `<div class="card mk-liste"><div class="mk-satir"><div class="mk-bas" onclick="yenilikAc()"><span>✨</span><div><b>Neler değişti?</b><small>Son yenilikler · sürüm ${escapeHtml(kisa)}</small></div><span class="muted">›</span></div></div></div>`;
 }
 
 export function yenilikAc() {
@@ -102,23 +113,11 @@ export function yenilikAc() {
         <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">${escapeHtml(s.baslik)}</div>
         <ul class="yn-liste">${s.maddeler.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
       </div>`).join("")}
-    <button type="button" class="btn btn-cyan" style="width:100%;" onclick="yenilikKapat()">Harika, devam edelim</button>
+    <button type="button" class="btn btn-cyan" style="width:100%;" onclick="yenilikKapat()">Tamam</button>
   </div>`;
 }
 
 export function yenilikKapat() {
-  try { localStorage.setItem(SURUM_KEY, String(APP_VERSION || "")); } catch {}
   const m = document.getElementById("yenilikModal");
   if (m) m.classList.add("hidden");
-}
-
-export function yenilikKontrol() {
-  try {
-    const gorulen = localStorage.getItem(SURUM_KEY);
-    if (!gorulen) {
-      localStorage.setItem(SURUM_KEY, String(APP_VERSION || ""));
-      return;
-    }
-    if (gorulen !== String(APP_VERSION || "")) yenilikAc();
-  } catch {}
 }
