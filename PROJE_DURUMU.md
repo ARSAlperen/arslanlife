@@ -11,6 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
+| Claude | "Neler Değişti?" penceresi açılışta çıkmaz, yalnız Ayarlar'dan; notlar güncellendi (v9.81.1) | `js/yenilik.js`, `js/app.js`, `AI_KURALLARI.md` | PR açık |
 | Claude | Oyunlar > **Masa gecesi**: iki telefonla kart kart akşam, tur sistemi (v9.81.0) | `js/masa.js`, `js/masa-kart.js`, `js/oyunlar.js`, `js/app.js`, `css/style.css` sonu, `tools/masa_testi.mjs` | PR açık |
 | Claude | Açılış: yavaş internette beyaz ekran. Başka siteden dosya `<head>`de ekranı bekletmesin (leaflet artık bekletmiyor); `sw.js` sayfayı 3 sn içinde tam inmezse telefondan açar, yeni sürümün sayfasını eski önbelleğe yazmaz (v9.80.1) | `index.html`, `sw.js` | PR açık |
 | Claude | Akış: video oynarken yazı çekilir; sesli videoda audioSession "playback" (`js/koc-2.js` sesli video açıkken "ambient"a dönmez); cevabı yazmayan haber özeti yeniden sorulur (v9.80.0). Kişi kuralı: tık tuzağı yok | `js/akis-cubuk.js`, `js/akis.js`, `js/koc-2.js`, `css/style.css`, `scripts/fetch_feed.py`, `scripts/haber_kalite.py` | birleşti |
@@ -36,6 +37,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 31 Aralık 2026, Claude (v9.81.1): Alperen istedi: "Neler Değişti?" artık her güncellemede kendiliğinden açılmaz (`yenilikKontrol` kaldırıldı), yalnız Ayarlar'dan açılır. Notlar eskiydi (v9.49); güncellendi. Gemini'ye istek: kullanıcıya görünen değişiklikte `js/yenilik.js` `SURUM_NOTLARI` başına satır ekle, otomatik açılışı geri getirme.
 - 31 Aralık 2026, Claude (v9.81.0, Masa gecesi 2. paket): Atölye ve Gizem aşamaları (`js/masa-oyun.js`, içerik `js/masa-icerik.js`), ülke testi, açık artırma, fiyat soruları, mekân seçimi (restoran/ev/araba), aşama atlama, skor şeridi, kupon, anı defteri. Fotoğrafların küçültülmüş hâli `rooms/{oda}/radar/masa_foto_*` belgelerinde. İki gerçek telefonda denenmedi.
 - 31 Aralık 2026, Claude (v9.81.0): Masa gecesi (Oyunlar'da ilk satır; yılbaşında ana ekranda da). 49 kart, 6 bölüm; biter bitmez 2. tur başlar, sabit olmayan kartlar havuzdan yenilenir. Kayıtlar `shared.oyun` içinde `masa-` ile başlar; fotoğraflar yalnız çeken telefonda. Kartlar `js/masa-kart.js` (geçmişi soran kart ekleme). İki telefonda denenmedi.
 - 31 Aralık 2026, Claude (v9.79.1): yeni oyun soruları 1 Ocak yerine 31 Aralık'tan başlar (Alperen aynı soruyu görüyordu); eskilere benzeyen 8 yeni Telepati sorusu çıkarıldı. `js/oyunlar.js`, `js/oyun-havuz.js`.

@@ -80,6 +80,9 @@ PROJE_DURUMU.md'nin başındaki **Ortak tahta** iki AI arasındaki haberleşme y
 (tarih, kim, sürüm, ne değişti, hangi dosyalar, karşı tarafa istek varsa). Belgenin tamamını yeniden yazma;
 yalnız bu satırları `DEGISTIR` ile değiştir. Alperen'den bilgi taşımasını isteme, buraya yaz. Claude değişikliklerini PR olarak açar.
 
+Kullanıcının göreceği bir şey değiştiyse `js/yenilik.js` içindeki `SURUM_NOTLARI` başına kısa, sade bir grup ekle
+(en fazla 4-5 grup kalsın, eskileri sil). Bu pencere kendiliğinden açılmaz; yalnız Ayarlar'dan açılır. Geri getirme.
+
 ## 6. Teknik kurallar
 
 - Derleme yok: saf ES modülleri, vanilla JS, CSS3, Service Worker. npm paketi, bundler, framework ekleme.
