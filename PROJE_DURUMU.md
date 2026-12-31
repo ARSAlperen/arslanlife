@@ -38,6 +38,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 31 Aralık 2026, Claude (v9.84.0): Masa gecesi > Gece programı (`js/masa-program.js`, hazır içerik `js/masa-program-icerik.js`): yedi bölüm uç uca. Kayıtlar `masa-pr`, `masa-pm-*`. Gerçek Gemini ile denenmedi.
 - 31 Aralık 2026, Claude (v9.83.0): Masa gecesi > Canlı macera (`js/masa-macera.js`): anlatıcısı Gemini olan iki kişilik hikâye; yapay zekâ yoksa hazır olaylarla sürer. Kayıtlar `masa-mac`, `masa-mc-*`. Gerçek Gemini ile denenmedi.
 - 31 Aralık 2026, Claude (v9.82.0): Alperen istedi: **Bar** bölümü. Üç sekme (Bu Akşam, Dolap, Okul), ortak tarif ve adım ekranı, iki kişinin puanı, "daha ekşi/tatlı" ile kendi ölçünüz, eksikler alışveriş listesine, tariflerin alkolsüz hali. Kayıtlar `shared.bar` (düz kayıtlar, iç içe dizi yok). Fotoğraftan şişe tanıma gerçek Gemini ile ve ekranlar gerçek iPhone'da denenmedi.
 - 31 Aralık 2026, Claude (v9.81.2): Masa gecesi "Anı defterine ekle" çizimleri iç içe dizi olarak yazıyordu; Firestore bunu reddeder, oyun bölümü eşitlenmez olurdu; ayrıca eş kartı ilerletince yarım yazı/çizim ve açık gizli görev yeni karta taşınıyordu (`js/masa.js`). Ortak veriye iç içe dizi koymayın.

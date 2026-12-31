@@ -3,13 +3,13 @@
 // "masa-yer": { o: gece kimliği, i: kart sırası, d: {sıra: değiştirme}, h: {sıra: sıkıldık} } — iki telefon da yazar, yenisi geçer.
 // "masa-c-<kart>-<kişi>": { o, v } — herkes yalnız kendininkini yazar. "masa-kapsul-2027-<kişi>" ve "masa-ozet-<gün>" kalıcıdır.
 // Fotoğraflar buluta gitmez, çeken telefonda kalır.
-import { D } from "./oyun-kap.js?v=9.83.0";
-import { panelEkle } from "./panel.js?v=9.83.0";
-import { konuMu } from "./suzgec.js?v=9.83.0";
-import { BOLUM, DESTE, YEDEK, HIZLI, GOREV, CEZA, ODUL, LAF, TUR, SINEMA } from "./masa-kart.js?v=9.83.0";
-import { SURPRIZ, SIR, KELIME_AGI, KUPON, RA_KARAR, FIYAT, DEDEKTIF } from "./masa-icerik.js?v=9.83.0";
-import { oyunlarKur, ulkeBul } from "./masa-oyun.js?v=9.83.0";
-import { radarBak, radarYaz } from "./firebase.js?v=9.83.0";
+import { D } from "./oyun-kap.js?v=9.84.0";
+import { panelEkle } from "./panel.js?v=9.84.0";
+import { konuMu } from "./suzgec.js?v=9.84.0";
+import { BOLUM, DESTE, YEDEK, HIZLI, GOREV, CEZA, ODUL, LAF, TUR, SINEMA } from "./masa-kart.js?v=9.84.0";
+import { SURPRIZ, SIR, KELIME_AGI, KUPON, RA_KARAR, FIYAT, DEDEKTIF } from "./masa-icerik.js?v=9.84.0";
+import { oyunlarKur, ulkeBul } from "./masa-oyun.js?v=9.84.0";
+import { radarBak, radarYaz } from "./firebase.js?v=9.84.0";
 
 const DUZ = DESTE.flatMap((l, b) => l.map(k => ({ ...k, bolum: b })));
 export const YERLER = { restoran: "🍽️ Restoran ya da kafe", ev: "🏠 Evde", araba: "🚗 Arabada" };
@@ -458,7 +458,7 @@ function kartDegistiyse(ad) {
 const acikSerit = new Set();
 const serit = (ad) => `class="ms-serit" ${acikSerit.has(ad) ? "open" : ""} ontoggle="masaYap('serit','${ad}',this.open)"`;
 
-const macDugme = () => `<button class="kk-d tam ms-macera" onclick="kkPanel('oy-macera')">🗺️ Canlı macera${D.kayit("masa-mac")?.s?.length ? " (sürüyor)" : " (yapay zekâ anlatır)"}</button>`;
+const macDugme = () => `<button class="kk-d tam ms-macera ms-program" onclick="kkPanel('oy-program')">🎬 Gece programı (7 bölüm)</button><button class="kk-d tam ms-macera" onclick="kkPanel('oy-macera')">🗺️ Canlı macera${D.kayit("masa-mac")?.s?.length ? " (sürüyor)" : " (yapay zekâ anlatır)"}</button>`;
 
 export function masaHtml() {
   const y = surenGece();

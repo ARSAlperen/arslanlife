@@ -115,4 +115,33 @@ ok(C.macHtml().includes("Yapay zekâsız devam et"), "anahtar yoksa yedek yol ç
 C.macYap("yedek"); const mac = D.kayit("masa-mac");
 ok(mac.s.length === 2 && mac.s[0].h.alperen === "a" && mac.s[0].h.zeynep === "e", "hamleler hikâyeye yazılır, sahne ilerler");
 ok(!state.shared.oyun.some(x => icIce(x, true)), "macera kayıtlarında da iç içe dizi yok");
+// Gece programı: yapay zekâ yokken her bölüm hazır içerikle iki telefondan sonuna kadar yürür (sorgu soruları hariç).
+const G = await al("masa-program.js");
+const eskiBul = globalThis.document.getElementById;
+globalThis.document.getElementById = () => ({ value: "elma", focus() {} });
+state.config.geminiKey = "";
+const bekle2 = () => new Promise(r => setTimeout(r, 15));
+kim("alperen"); G.prYap("bastan");
+let adim = 0, gorulen = new Set(), sorgu = false;
+while (adim++ < 600) {
+  const p = D.kayit("masa-pr"); gorulen.add(p.b);
+  let ilerledi = false;
+  for (const k of ["alperen", "zeynep"]) {
+    kim(k); const h = G.prHtml();
+    if (/undefined|\[object/.test(h)) throw new Error("bozuk ekran: bölüm " + p.b);
+    const d = [...h.matchAll(/onclick="prYap\('(\w+)'(?:,([^)]*))?\)"/g)].map(m => [m[1], m[2]]).filter(([e, x]) => !["bastan", "joker"].includes(e) && !(e === "bolum" && +x <= p.b));
+    let s = d.find(([e]) => e !== "bolum" && e !== "sorgula");
+    if (p.b === 0 && !p.a && p.vaka) { s = ["sucla"]; sorgu = true; }
+    if (!s && h.includes("Sıradaki:")) s = d.find(([e]) => e === "bolum");
+    if (!s) continue;
+    const once = JSON.stringify(state.shared.oyun);
+    G.prYap(s[0], ...(s[1] === undefined ? [] : [s[1].startsWith("'") ? s[1].slice(1, -1) : +s[1]])); await bekle2();
+    if (JSON.stringify(state.shared.oyun) !== once) ilerledi = true;
+  }
+  if (!ilerledi) break;
+}
+kim("alperen");
+ok(gorulen.size === 7 && sorgu && G.prHtml().includes("Program bitti"), `yedi bölüm sonuna kadar yürür (${gorulen.size} bölüm, ${D.kayit("masa-pr").b}. bölüm, ${adim} adım)`);
+ok(!state.shared.oyun.some(x => icIce(x, true)), "program kayıtlarında da iç içe dizi yok");
+globalThis.document.getElementById = eskiBul;
 process.exit(hata ? 1 : 0);
