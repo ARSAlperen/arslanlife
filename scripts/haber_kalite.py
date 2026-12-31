@@ -7,6 +7,16 @@ TEK_KAYNAK_TAVANI, ONEMLI, GUNLUK_ONEMLI = 8, 7, 15
 DURAK = {"bir", "ile", "için", "olan", "oldu", "daha", "sonra", "göre", "yeni", "son", "ilk", "çok", "kadar", "dedi", "açıkl", "veril", "etti", "ediyo", "olara"}
 
 
+# "Yanıt verdi" diyip ne dediğini yazmayan özet tık tuzağıdır. Sözün kendisi tırnakla gelmediyse bir kez daha sorulur.
+TEPKI = re.compile(r"(?:yanıt|cevap) verdi|yanıtladı|tepki gösterdi|açıklama yaptı|sert (?:çıktı|eleştirdi)", re.I)
+TIRNAK = re.compile(r"""["“”«»]|(?:^|[\s(:])['‘][^'’]{3,}""")
+
+
+def cevapsiz_mi(baslik, ozet):
+    metin = f"{baslik or ''}. {ozet or ''}"
+    return bool(TEPKI.search(metin)) and not TIRNAK.search(metin)
+
+
 def taze_mi(c, simdi, hobi=(), seyahat=()):
     if c.get("source") in seyahat:
         return True  # seyahat haberinin ömrü ayrı (fetch_feed)

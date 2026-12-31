@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.79.1";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.79.1";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.80.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.80.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.79.1 (30 Ara 21:46 — Yeni sorular bugünden)";
+export const APP_VERSION = "9.80.0 (31 Ara 07:59 — Akış: video oynarken yazı çekilir, Sessiz moddaki video sesi, cevabı yazmayan haber özeti yok)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

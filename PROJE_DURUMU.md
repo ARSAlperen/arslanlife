@@ -11,6 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
+| Claude | Akış: video oynarken yazı çekilir; sesli videoda audioSession "playback" (`js/koc-2.js` sesli video açıkken "ambient"a dönmez); cevabı yazmayan haber özeti yeniden sorulur (v9.80.0). Kişi kuralı: tık tuzağı yok | `js/akis-cubuk.js`, `js/akis.js`, `js/koc-2.js`, `css/style.css`, `scripts/fetch_feed.py`, `scripts/haber_kalite.py` | PR açık |
 | Claude | Oyunlar: her gelişte yeni soru, yarım resme yapay zekâ puanı (v9.79.0) | `js/oyunlar.js`, `js/oyun-havuz.js`, `js/oyun-tahmin.js`, `tools/oyun_testi.mjs` | PR açık |
 | Claude | Hata kayıtları: su hatırlatması, Akış taraması, yarım güncelleme, soğuma sesi (v9.78.3) | `js/beslenme-zeka.js`, `js/tarama.js`, `js/app.js`, `js/koc-2.js`, `scripts/koc_ses.py` | PR açık |
 | Claude | Spor: hareket ve ısınmalara "Nasıl?" anlatımı (v9.76.0) | `js/anlatim.js`, `js/odak.js`, `js/spor.js`, `js/app.js`, `sw.js`, `css/style.css` sonu | PR açık |

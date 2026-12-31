@@ -1,7 +1,7 @@
 // PS Plus rafı: ayın oyunları ve son gün, ayrılacaklar, yeni gelenler, denemeler, klasikler, kaçan aylar, üyelik ve katalogda arama.
-import { showToast, sadeYazi } from "./ui.js?v=9.79.1";
-import { V, ps, kaydet, hepsi, oyunBul, aylikDurum, plusEkle, yetisir, tarih, kalanGun, gunSoz, uyum, enUyan, oynadiMi, ilgisiz, uygun, psBag, kapak, bildirAcik, paketli, oyunKod, sonrakiIndirim } from "./ps-veri.js?v=9.79.1";
-import { psAc, psTamCiz, psBas, raf, satir, tik, cagir, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.79.1";
+import { showToast, sadeYazi } from "./ui.js?v=9.80.0";
+import { V, ps, kaydet, hepsi, oyunBul, aylikDurum, plusEkle, yetisir, tarih, kalanGun, gunSoz, uyum, enUyan, oynadiMi, ilgisiz, uygun, psBag, kapak, bildirAcik, paketli, oyunKod, sonrakiIndirim } from "./ps-veri.js?v=9.80.0";
+import { psAc, psTamCiz, psBas, raf, satir, tik, cagir, girdi, psIs, escapeHtml } from "./ps-tam.js?v=9.80.0";
 
 const AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 const ayAd = (a) => AY[Number(String(a).slice(5)) - 1] || "";

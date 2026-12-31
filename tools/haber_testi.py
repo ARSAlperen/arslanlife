@@ -42,3 +42,10 @@ haber = lambda i, onem, saat=1: {**kart(i, f"başlık {i}", onem=onem, saat=saat
 assert [c["id"] for c in kacanlar([haber("a", 4), haber("b", 8), haber("c", 9), haber("d", 9, saat=30)], ["c"], t)] == ["b", "a"]
 assert ozet([haber(str(i), 5) for i in range(5)])[1].endswith("ve 2 haber daha")
 print("Haber kalitesi testi geçti.")
+
+from haber_kalite import cevapsiz_mi
+assert cevapsiz_mi("Pedro Pascal gişe eleştirilerine sert yanıt verdi", "Oyuncu, filmin başarısızlığına gelen eleştirileri yanıtladı.")
+assert not cevapsiz_mi("Oyuncu eleştirilere yanıt verdi", "Oyuncu \"Gişe bizim işimiz değil\" dedi.")
+assert not cevapsiz_mi("Oyuncu yanıt verdi: 'Umurumda değil'", "")
+assert cevapsiz_mi("Variety'ye Pascal'dan cevap: yanıt verdi", "Filmin stüdyosu Legendary'nin zararı konuşuluyor.")
+assert not cevapsiz_mi("Merkez Bankası faizi indirdi", "Faiz yüzde 38'e indi.")

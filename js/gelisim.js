@@ -1,11 +1,11 @@
 // Sporun oyun tarafı: dağ rotası, aylık kart, sıradaki rekor, takılma noktaları, bir yıl önceki sen, rekorun şarkısı, paslanan kaslar.
 // Veri hesabı burada, ekran spor.js içindedir. Hafif düzende hiçbiri görünmez (spor.js çağırmaz).
-import { state, saveLocal, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.79.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.79.1";
-import { showToast } from "./ui.js?v=9.79.1";
-import { panelEkle } from "./panel.js?v=9.79.1";
-import { calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, isStrengthEntry, kgStep, muscleOf, addDaysISO, daysSinceISO, ensureCoach, getMuscleMap, haftalikSet } from "./antrenor.js?v=9.79.1";
-import { isTum } from "./tum-vucut.js?v=9.79.1";
+import { state, saveLocal, todayISO, escapeHtml, formatShortDate, profileDisplayName } from "./state.js?v=9.80.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.80.0";
+import { showToast } from "./ui.js?v=9.80.0";
+import { panelEkle } from "./panel.js?v=9.80.0";
+import { calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight, isStrengthEntry, kgStep, muscleOf, addDaysISO, daysSinceISO, ensureCoach, getMuscleMap, haftalikSet } from "./antrenor.js?v=9.80.0";
+import { isTum } from "./tum-vucut.js?v=9.80.0";
 
 const num = (v) => parseFloat(v) || 0;
 const sayi = (n) => Number(n).toLocaleString("tr-TR", { maximumFractionDigits: 1 }), kilo = (n) => Number(n).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
