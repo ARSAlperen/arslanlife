@@ -104,4 +104,15 @@ ok(!M.masaHtml().includes('class="ms-gorev"'), "eş ilerletince gizli görev kap
 const iki = t1.map((k, i) => (k.tip === "sec" ? i : -1)).filter(i => i >= 0);
 git(iki[0]); M.masaHtml(); M.masaYap("sec", 1); git(iki[1]);
 ok(M.masaHtml().includes("Sen hangisini seçersin?"), "yarım seçim sonraki karta geçmez");
+// Canlı macera: iki hamle gelince sahne ilerler; yapay zekâ yoksa hikâye durmaz.
+const C = await al("masa-macera.js");
+const cevap = JSON.stringify({ metin: "Müzede bir heykel göz kırptı.", gizli: { alperen: "anahtar sende", zeynep: "heykeli tanıyorsun" }, secenek: { alperen: ["a", "b", "c"], zeynep: ["d", "e", "f"] } });
+ok(C.sahneOku(cevap)?.secenek.zeynep.length === 3 && C.sahneOku("bozuk") === null && C.sahneOku('{"metin":"x"}') === null, "anlatıcı cevabı okunur, eksiği alınmaz");
+D.yaz("masa-mac", { t: "2026-12-31", o: 5, tema: "müze", s: [C.sahneOku(cevap)] });
+kim("alperen"); ok(C.macHtml().includes("anahtar sende") && !C.macHtml().includes("heykeli tanıyorsun"), "gizli bilgi yalnız sahibine");
+C.macYap("sec", 0); kim("zeynep"); state.config.geminiKey = ""; C.macYap("sec", 1); await new Promise(r => setTimeout(r, 20));
+ok(C.macHtml().includes("Yapay zekâsız devam et"), "anahtar yoksa yedek yol çıkar");
+C.macYap("yedek"); const mac = D.kayit("masa-mac");
+ok(mac.s.length === 2 && mac.s[0].h.alperen === "a" && mac.s[0].h.zeynep === "e", "hamleler hikâyeye yazılır, sahne ilerler");
+ok(!state.shared.oyun.some(x => icIce(x, true)), "macera kayıtlarında da iç içe dizi yok");
 process.exit(hata ? 1 : 0);
