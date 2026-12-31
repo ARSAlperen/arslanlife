@@ -17,6 +17,12 @@ function hataVer(kod) {
 
 export const sureYaz = (s) => `${s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}` : Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 export const komut = (f, func, args = []) => f?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+// Spor koçu ses oturumunu "ambient" bırakır; iPhone Sessiz moddayken video da duyulmaz. Sesi açılan videoda "playback" olur.
+let oturumBizde = false;
+export function videoSesi(acik) {
+  if (!navigator.audioSession || (!acik && !oturumBizde)) return;
+  try { navigator.audioSession.type = acik ? "playback" : "auto"; oturumBizde = acik; } catch {}
+}
 export const cubukHtml = () => `<div class="ai-cubuk" data-akis-no-dbl="1" onclick="event.stopPropagation()"><button onclick="akisDurdur()" aria-label="Durdur">${simge(true)}</button><span>0:00</span><div class="ai-ray" role="slider" tabindex="0" aria-label="Videoda ileri geri sar" aria-valuemin="0"><i></i></div><span>0:00</span></div>`;
 function simge(calar) { return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${calar ? "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" : "M7 4.5v15L20 12z"}"/></svg>`; }
 
@@ -68,6 +74,7 @@ export function cubukKur(kart) {
   calarYaz(true); ciz();
 }
 export function cubukSok() {
+  videoSesi(false);
   if (!v) return;
   clearInterval(v.selam); clearTimeout(v.bekle); v.kart?.classList.remove("elle-baslat"); v.sure = v.an = 0; v.el.classList.remove("tut"); ciz(); calarYaz(true); v = null;
 }
@@ -93,7 +100,7 @@ window.addEventListener("message", (o) => {
     v.basladi = true; clearTimeout(v.bekle); v.kart?.classList.remove("elle-baslat"); calarYaz(true);
     if (elle && v.kart?.classList.contains("izliyor")) {
       komut(v.f, "unMute"); komut(v.f, "setVolume", [100]);
-      v.kart.classList.add("sesli");
+      v.kart.classList.add("sesli"); videoSesi(true);
       const sb = v.kart.querySelector(".ai-mini-is button");
       if (sb) sb.textContent = "Sesi kapat";
     }
@@ -101,7 +108,7 @@ window.addEventListener("message", (o) => {
   else if (durum === 2) calarYaz(false);
   else if (!v.basladi && b.duration > 0 && (durum === -1 || durum === 5)) { v.kart?.classList.add("elle-baslat"); calarYaz(false); }
   if (typeof b.muted === "boolean" && v.kart?.classList.contains("izliyor")) {
-    v.kart.classList.toggle("sesli", !b.muted);
+    v.kart.classList.toggle("sesli", !b.muted); videoSesi(!b.muted);
     const sb = v.kart.querySelector(".ai-mini-is button");
     if (sb) sb.textContent = b.muted ? "Sesi aç" : "Sesi kapat";
   }

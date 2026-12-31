@@ -1,12 +1,12 @@
 // Gezi Bütçesi, Rota Kısaltma, Check-in Alarmı, Yurt Dışı Hazırlık & Dönüş Karnesi (Dalga 7)
 // İzole modül: seyahat.js ve gezi-gor.js içine ince kancalarla bağlanır.
-import { state, saveLocal, todayISO, daysUntil, escapeHtml, formatShortDate } from "./state.js?v=9.79.1";
-import { pushSharedToCloud } from "./firebase.js?v=9.79.1";
-import { showToast } from "./ui.js?v=9.79.1";
-import { metre } from "./yer.js?v=9.79.1";
-import { yurume, ilerlet } from "./gezi-plan.js?v=9.79.1";
-import { liraya, tlYaz } from "./para.js?v=9.79.1";
-import { rehberOku, yerBul } from "./gezi-rehber.js?v=9.79.1";
+import { state, saveLocal, todayISO, daysUntil, escapeHtml, formatShortDate } from "./state.js?v=9.80.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.80.0";
+import { showToast } from "./ui.js?v=9.80.0";
+import { metre } from "./yer.js?v=9.80.0";
+import { yurume, ilerlet } from "./gezi-plan.js?v=9.80.0";
+import { liraya, tlYaz } from "./para.js?v=9.80.0";
+import { rehberOku, yerBul } from "./gezi-rehber.js?v=9.80.0";
 
 let cizCb = () => {};
 export function geziButceKancasi(cb) { cizCb = cb || (() => {}); }

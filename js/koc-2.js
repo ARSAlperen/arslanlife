@@ -1,17 +1,17 @@
 // ================= SPOR KOÇ 2.0: HİBRİT ERKEK SES, KİLİT EKRANI, DİNLENME ÖĞRENİMİ, RAPOR & SOĞUMA =================
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.79.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.79.1";
-import { callGemini } from "./gemini.js?v=9.79.1";
-import { kotaSay } from "./kota.js?v=9.79.1";
-import { showToast } from "./ui.js?v=9.79.1";
-import { hazirSesBul, hazirSesKismi } from "./koc-ses.js?v=9.79.1";
-import { anlatimDugme } from "./anlatim.js?v=9.79.1";
-import { recordAppError } from "./diagnostics.js?v=9.79.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.80.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.80.0";
+import { callGemini } from "./gemini.js?v=9.80.0";
+import { kotaSay } from "./kota.js?v=9.80.0";
+import { showToast } from "./ui.js?v=9.80.0";
+import { hazirSesBul, hazirSesKismi } from "./koc-ses.js?v=9.80.0";
+import { anlatimDugme } from "./anlatim.js?v=9.80.0";
+import { recordAppError } from "./diagnostics.js?v=9.80.0";
 import {
   PHASES, PAIN_AREAS, calcEpley1RM, exerciseKey, getExerciseLogs, getPhase, ensureCoach,
   getMuscleMap, muscleOf, isStrengthEntry, isAssisted, donemOlcu
-} from "./antrenor.js?v=9.79.1";
-import { getDayNutrition } from "./beslenme.js?v=9.79.1";
+} from "./antrenor.js?v=9.80.0";
+import { getDayNutrition } from "./beslenme.js?v=9.80.0";
 
 const TTS_VARSAYILAN = [
   "gemini-3.8-flash-lite-tts",
@@ -72,6 +72,8 @@ const GEC_SOZ_MS = 20000; // ses motoru kapalıyken gelen cümle, ilk dokunuşta
 let bekleyenSes = null; // { kayit, ts }
 
 function sesOturumAyarla(tip = "ambient") {
+  // Akış'ta sesli video açıkken "ambient"a dönülmez; Sessiz moddaki telefonda video susardı.
+  if (tip === "ambient" && typeof document !== "undefined" && document.querySelector?.(".ai-kart.sesli")) return;
   try {
     if (navigator.audioSession) navigator.audioSession.type = tip;
   } catch {}
