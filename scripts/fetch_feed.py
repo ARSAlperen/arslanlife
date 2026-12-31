@@ -603,6 +603,7 @@ def polish_batch_with_gemini(batch, api_key):
         "'X sitesi derledi, listeledi, masaya yatırdı' gibi haberin kendisini anlatan boş cümle yazma. Sıralama haberinde yalnız birinciyi değil, metindeki ikinci, üçüncü, dördüncü ve sonrakileri de yaz.\n"
         "RÖPORTAJ, OYUNCU, YÖNETMEN, SPORCU VE KİŞİ HABERİ: 'karakteri hakkında konuştu', 'detayları paylaştı', 'açıklamalarda bulundu', 'derinlik kattı' YASAK; anlattığı şeyin kendisini yaz: ne dedi, hangi sahne, kiminle, nasıl çekildi, ne hissetti, neden. Başlıkta adı geçen kişi ya da karakter haberin merkezidir: kim olduğu, kiminle ilişkisi ve bu haberde onun için yeni olan şey mutlaka yazılsın. summary için kötü örnek: 'Oyuncu, karakterinin kıskançlığı ve saç modeli hakkında konuştu.' İyi örnek: 'Yeni dizideki Petunia Teyze 30'larının başında: 11 yaşında Hogwarts'a girmek için Dumbledore'a mektup yazmış, reddedilince ablası Lily'ye öfkesini Harry'den çıkarıyor.'\n"
         "kotu_ozet verilen haberde o özet boş laf olduğu için geri çevrildi; anlatılanın kendisiyle yeniden yaz.\n"
+        "TIK TUZAĞI YASAK: 'yanıt verdi', 'tepki gösterdi', 'eleştirdi', 'açıklama yaptı', 'karar verdi', 'uyardı' diyorsan NE dediğini, neye karar verdiğini ya da neye karşı uyardığını summary içinde yaz (en iyi söz tırnak içinde Türkçe). Kötü: 'Oyuncu, gişe eleştirilerine sert yanıt verdi.' İyi: 'Oyuncu eleştirilere \"...\" diye yanıt verdi.' (tırnağın içi metindeki sözün kendisi). body içinde sözün kendisi yoksa 'yanıt verdi' diye merak ettirme: başlığı bilinen olgu üzerine kur.\n"
         "RAKAM: Metindeki tutar, puan, yüzde, tarih, süre, adet ve karşılaştırmaları çekinmeden yaz; yuvarlak söz ('büyük artış') yerine sayıyı ver. Metinde olmayan sayı, ad, sıra ya da sıfat UYDURMA; metni abartma (21 yaşında anne olan için 'çocuk yaşta' deme).\n"
         "Her haber için:\n"
         "- title: Maks 11 kelime, tık tuzağı olmayan net Türkçe başlık (İngilizce ise Türkçeye çevir; film, dizi, oyun ve kişi adları özgün haliyle kalsın, akrabalık ve unvan Türkçe olsun: Aunt Petunia değil Petunia Teyze). 'Detaylar', 'açıklamalar' gibi boş söz yerine en ilginç bilgi başlıkta olsun\n"
@@ -667,7 +668,7 @@ def polish_with_gemini(cards, api_key):
             p = by_id.get(c["id"])
             if not p or ingilizce_mi(f"{p.get('title') or ''} {p.get('summary') or ''}") or (c.get("dil") == "en" and not (p.get("title") and p.get("summary") and p.get("deep"))):
                 continue
-            if tur == 1 and (BOS_LAF.search(f"{p.get('title')} {p.get('summary')}") or len(INGILIZCE.findall(str(p.get("title") or ""))) > 1 or KARISIK.search(json.dumps(p, ensure_ascii=False))):  # ne anlattığını söylemeyen özet ya da çevrilmemiş başlık ikinci turda bir kez daha sorulur
+            if tur == 1 and (BOS_LAF.search(f"{p.get('title')} {p.get('summary')}") or haber_kalite.cevapsiz_mi(p.get("title"), p.get("summary")) or len(INGILIZCE.findall(str(p.get("title") or ""))) > 1 or KARISIK.search(json.dumps(p, ensure_ascii=False))):  # ne anlattığını söylemeyen özet ya da çevrilmemiş başlık ikinci turda bir kez daha sorulur
                 c["_bos_laf"] = str(p["summary"])
                 continue
             polished_total += 1
