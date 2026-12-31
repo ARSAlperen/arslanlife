@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.80.1";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.80.1";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.80.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.80.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.80.1 (31 Ara 08:13 — Yavaş internette beyaz ekran yok: harita dosyaları açılışı bekletmez, sayfa takılırsa telefondaki kopya açılır)";
+export const APP_VERSION = "9.80.2 (31 Ara 08:15 — Harita: ilçe seçiminde boşluk kalmaz)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
