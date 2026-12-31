@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.81.2";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.81.2";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.82.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.82.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.81.2 (31 Ara 16:15 — Masa gecesi anı defteri düzeltmesi)";
+export const APP_VERSION = "9.82.0 (31 Ara 19:40 — Bar)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 
@@ -128,6 +128,7 @@ export const DEFAULT_STATE = {
   jarvis: { memory: "", messages: [], notlar: [], autoSpeak: false },
   akis: { weights: { ilginc: 1.2, turkiye: 1.1, dunya: 1.0, ekonomi: 1.0, teknoloji: 1.0, bilim: 1.1, tarih: 1.0, spor: 1.0 }, tagWeights: {}, seenIds: [], saved: [], likedIds: [], aiCards: [], pinnedTopics: [], mutedWords: [], dismissedShareIds: [], nightMode: true, weeklyStats: { weekKey: "", readCount: 0, byCat: {}, countedIds: [] }, panelOpacity: 28, interactions: 0 },
   shared: {
+    bar: [],
     alisveris: {},
     gorev: {},
     backlog: [],
@@ -234,6 +235,7 @@ export function normalizeState(saved) {
       // Önce kayıttaki her şey: listede adı geçmeyen alanlar (barkod hafızası, öğün kutusu...) yeniden açılışta kaybolmasın.
       ...savedShared,
       ghControlPat: "",
+      bar: Array.isArray(savedShared.bar) ? savedShared.bar : [],
       alisveris: savedShared.alisveris && typeof savedShared.alisveris === "object" ? savedShared.alisveris : {},
       gorev: savedShared.gorev && typeof savedShared.gorev === "object" ? savedShared.gorev : {},
       backlog: Array.isArray(savedShared.backlog) ? savedShared.backlog : [],

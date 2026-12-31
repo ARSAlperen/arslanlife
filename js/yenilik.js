@@ -1,6 +1,6 @@
 // Tema Motoru (100/#94) & Güncelleme Günlüğü (100/#100) — Dalga 1
-import { APP_VERSION, escapeHtml } from "./state.js?v=9.81.2";
-import { showToast, haptic, hapticAcik } from "./ui.js?v=9.81.2";
+import { APP_VERSION, escapeHtml } from "./state.js?v=9.82.0";
+import { showToast, haptic, hapticAcik } from "./ui.js?v=9.82.0";
 
 const TEMA_KEY = "arslanlife_tema_modu";
 
@@ -13,6 +13,13 @@ const TEMALAR = [
 
 // Yeni sürümde kullanıcının göreceği bir şey değiştiyse en üste bir grup ekle (AI_KURALLARI.md §5).
 const SURUM_NOTLARI = [
+  {
+    baslik: "Bar (9.82)",
+    maddeler: [
+      "Ana ekranda Keyif altında Bar: evdekileri işaretle ya da fotoğrafla, yalnız onlarla yapılanlar çıksın.",
+      "Adım adım tarif, 7 derslik okul, ikinizin puanı ve sizin ölçünüz. Tariflerin alkolsüz hali de var."
+    ]
+  },
   {
     baslik: "Masa gecesi (9.81)",
     maddeler: [
