@@ -54,6 +54,8 @@ function coz(basla) {
   }
   return null;
 }
+// İlk adım cömert olmalı: lamba yukarıdayken (yakın ya da orta) zeminden korkuluğun gölgesine çıkılır.
+ok([1, 2, 3, 4].every((x) => yol(-1, 0, x, 3, 1)), "ilk basamak: lamba yukarı ve orta iken fenercinin çoğu yerinden çıkılır");
 const r = coz([1, 2, 1]);
 ok(!!r, `bulmaca çözülüyor ${r ? `(${r.c} lamba ayarı, ${r.ustte} tanesi gölge basamaktayken)` : ""}`);
 ok(r && r.c >= 5 && r.ustte >= 2, "en az beş ayar, ikisi gölge üstündeyken: iki kişi birlikte çalışmalı");
