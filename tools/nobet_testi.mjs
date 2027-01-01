@@ -34,6 +34,12 @@ for (let x = 60; x <= 250; x += 38) for (const z of [0.2, 0.6, 1]) {
 }
 ok(kolay >= 13, `ilk basamak cömert: fenercinin 18 yerinden ${kolay}'inde çıkılıyor`);
 
+// Süzülme: daha uzağa götürür ama daha yükseğe çıkarmaz ve sınırlıdır.
+const ucus = (suzul) => { let o = F.yeniGolge(0), n = 0, tepe = o.y; o.x = 60; for (; n < 600; n++) { o = F.adim(o, { yon: 1, zipla: n === 0, suzul }, DT, [], [], true); tepe = Math.min(tepe, o.y); if (n > 3 && o.vy === 0) break; } return { x: o.x, sure: n * DT, tepe, suz: o.suz }; };
+const duz = ucus(false), suzen = ucus(true);
+ok(suzen.x > duz.x + 80 && suzen.sure < duz.sure + F.SUZULME + 0.1, "basılı tutunca sınırlı süre süzülüyor");
+ok(Math.abs(suzen.tepe - duz.tepe) < 1 && suzen.suz === F.SUZULME, "süzülme yükseltmiyor, yere basınca yenileniyor");
+
 // Kanca: ışık sabitlenir.
 f = yurutSure({ ...f }, { x: 1, y: 0 }, sifir, 0.3);
 ok(F.kancada(f), "fenerci kancaya ulaşıyor");

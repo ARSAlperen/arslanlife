@@ -3,6 +3,7 @@
 // gölge = lamba + S * (nesne - lamba). Lamba yükselince gölgeler alçalır; fenerci duvara yaklaşınca büyür.
 export const EN = 756, BOY = 1344, ZEMIN_Y = 1040;
 export const HAVA_HIZ = 190; // havadayken öne kayış: uzun atlama gibi görünmesin
+export const SUZULME = 0.9, SUZ_HIZ = 65; // Zıpla basılıyken en çok bu kadar saniye yavaş iner; basınca yenilenir
 export const ZIPLAMA = 165, HIZ = 230, YERCEKIMI = 2200;
 export const X_MIN = 60, X_SOL = 255, X_SAG = 690, KAPI_X = 640;
 // Kaptanın omzu (ayaklarından), kolunun erişimi ve fenerin sapından alevine uzaklık.
@@ -68,7 +69,7 @@ export const zemin = (koprulu) => ({ x1: 0, x2: koprulu ? EN : 330, y: ZEMIN_Y }
 
 export const yeniGolge = (kx = 130) => ({ x: kx > 150 ? kx - 100 : kx + 120, y: ZEMIN_Y, vy: 0, on: -1, yon: 1, yurur: false });
 
-// giris: { yon: -1..1, zipla: bool }. onceki: bir önceki karedeki basamaklar (üstünde durulan gölge kayınca taşır).
+// giris: { yon: -1..1, zipla: bool, suzul: bool }. onceki: bir önceki karedeki basamaklar (üstünde durulan gölge kayınca taşır).
 export function adim(g, giris, dt, simdi, onceki, koprulu) {
   const o = { ...g }, z = zemin(koprulu);
   let yer = null; // üstünde durulan yüzey
@@ -87,11 +88,17 @@ export function adim(g, giris, dt, simdi, onceki, koprulu) {
   if (yer) {
     if (giris.zipla) { o.vy = -Math.sqrt(2 * YERCEKIMI * ZIPLAMA); o.on = -1; yer = null; }
     else if (o.x < yer.x1 - 18 || o.x > yer.x2 + 18) { o.on = -1; yer = null; }
-    else o.vy = 0;
+    else { o.vy = 0; o.suz = SUZULME; o.suzuyor = false; }
   }
   if (!yer) {
     const y0 = o.y;
     o.vy += YERCEKIMI * dt;
+    o.suzuyor = false;
+    if (giris.suzul && o.vy > 0 && (o.suz ?? SUZULME) > 0) {
+      o.vy = Math.min(o.vy, SUZ_HIZ);
+      o.suz = (o.suz ?? SUZULME) - dt;
+      o.suzuyor = true;
+    }
     o.y += o.vy * dt;
     if (o.vy > 0) {
       let en = null;
@@ -99,7 +106,7 @@ export function adim(g, giris, dt, simdi, onceki, koprulu) {
         if (gecerli(b) && y0 <= b.y + 2 && o.y >= b.y && o.x >= b.x1 - 15 && o.x <= b.x2 + 15 && (!en || b.y < en.y)) en = { y: b.y, i };
       });
       if (!en && y0 <= ZEMIN_Y + 2 && o.y >= ZEMIN_Y && o.x <= z.x2 + 10) en = { y: ZEMIN_Y, i: -1 };
-      if (en) { o.y = en.y; o.vy = 0; o.on = en.i; }
+      if (en) { o.y = en.y; o.vy = 0; o.on = en.i; o.suz = SUZULME; o.suzuyor = false; }
     }
   }
   return o;

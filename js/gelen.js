@@ -1,12 +1,12 @@
 // Uygulamanın tepesindeki zil. Kırmızı sayı ana ekrandaki simgenin sayısıdır (js/simge.js, bugün kalan işler); mavi nokta görülmemiş bildirimdir.
 // Dokununca ikisi tek listede açılır. Gelenler sunucudan okunur (bildirim/worker.js "gelen"): iPhone bildirimi bu koda uğratmadan gösterir.
-import { state, todayISO, escapeHtml } from "./state.js?v=9.89.3";
-import { sunucu, pushAcik } from "./bildirim.js?v=9.89.3";
-import { kalanIs } from "./simge.js?v=9.89.3";
-import { getPendingTasks } from "./liste.js?v=9.89.3";
-import { benimMi, isSatiri, kkPanelAdi, kkPanelKapat, ortakPanelCiz } from "./anaekran.js?v=9.89.3";
-import { konuMu } from "./suzgec.js?v=9.89.3";
-import { panelEkle } from "./panel.js?v=9.89.3";
+import { state, todayISO, escapeHtml } from "./state.js?v=9.90.0";
+import { sunucu, pushAcik } from "./bildirim.js?v=9.90.0";
+import { kalanIs } from "./simge.js?v=9.90.0";
+import { getPendingTasks } from "./liste.js?v=9.90.0";
+import { benimMi, isSatiri, kkPanelAdi, kkPanelKapat, ortakPanelCiz } from "./anaekran.js?v=9.90.0";
+import { konuMu } from "./suzgec.js?v=9.90.0";
+import { panelEkle } from "./panel.js?v=9.90.0";
 
 const DEPO = "arslanlife_gelen", ben = () => state.config?.profile || "alperen";
 const oku = () => { try { const d = JSON.parse(localStorage.getItem(DEPO)); return d?.kisi === ben() ? d : {}; } catch { return {}; } };
