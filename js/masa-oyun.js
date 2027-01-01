@@ -1,5 +1,5 @@
 // Masa gecesinin büyük oyunları. masa.js yardımcıları M ile verir; burada yalnız ekran (HTML) ve eylem (EYLEM) vardır.
-import { FIYAT, DEDEKTIF, DIZ, SIR, ULKE_SORU, ULKE, ARTIRMA, ESYA, SIRALA, EVREN, RA_KURAL } from "./masa-icerik.js?v=9.89.2";
+import { FIYAT, DEDEKTIF, DIZ, SIR, ULKE_SORU, ULKE, ARTIRMA, ESYA, SIRALA, EVREN, RA_KURAL } from "./masa-icerik.js?v=9.89.3";
 
 const AD = { alperen: "Alperen", zeynep: "Zeynep" };
 const tur = (l, y) => l[((y.r || 1) - 1) % l.length];

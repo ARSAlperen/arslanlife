@@ -52,7 +52,7 @@ export const KAPTAN = {
   fener: {"x": 210, "y": 329, "w": 41, "h": 90, "px": 20.5, "py": 1.3, "qx": 20.5, "qy": 55.1}
 };
 
-// Gölge kadının yürüyüşü (nobet/golge.webp). ax: başlığın altındaki gövde ekseni. Duruşta yur7 kullanılır.
+// Gölge kadının yürüyüşü ve zıplaması (nobet/golge.webp). ax: başlığın altındaki gövde ekseni. Duruşta yur7 kullanılır.
 export const GOLGE = {
   yur0: {"x": 0, "y": 0, "w": 137, "h": 259, "ax": 71.5},
   yur1: {"x": 141, "y": 0, "w": 90, "h": 264, "ax": 54.0},
@@ -61,5 +61,11 @@ export const GOLGE = {
   yur4: {"x": 424, "y": 0, "w": 132, "h": 259, "ax": 66.5},
   yur5: {"x": 560, "y": 0, "w": 88, "h": 264, "ax": 53.0},
   yur6: {"x": 652, "y": 0, "w": 91, "h": 265, "ax": 52.0},
-  yur7: {"x": 747, "y": 0, "w": 92, "h": 265, "ax": 52.0}
+  yur7: {"x": 747, "y": 0, "w": 92, "h": 265, "ax": 52.0},
+  zip0: {"x": 847, "y": 0, "w": 110, "h": 243, "ax": 65.5},
+  zip1: {"x": 961, "y": 0, "w": 106, "h": 268, "ax": 64.5},
+  zip2: {"x": 1071, "y": 0, "w": 115, "h": 273, "ax": 65.5},
+  zip3: {"x": 1190, "y": 0, "w": 112, "h": 277, "ax": 63.5},
+  zip4: {"x": 1306, "y": 0, "w": 112, "h": 274, "ax": 63.5},
+  zip5: {"x": 1422, "y": 0, "w": 112, "h": 243, "ax": 66.5}
 };

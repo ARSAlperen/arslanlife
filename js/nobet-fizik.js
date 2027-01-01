@@ -2,6 +2,7 @@
 // Dünya 756x1344 (arka plan görseli). Duvardaki gölge, gerçek nesnenin lambadan dışarı büyütülmüş kopyasıdır:
 // gölge = lamba + S * (nesne - lamba). Lamba yükselince gölgeler alçalır; fenerci duvara yaklaşınca büyür.
 export const EN = 756, BOY = 1344, ZEMIN_Y = 1040;
+export const HAVA_HIZ = 190; // havadayken öne kayış: uzun atlama gibi görünmesin
 export const ZIPLAMA = 165, HIZ = 230, YERCEKIMI = 2200;
 export const X_MIN = 60, X_SOL = 255, X_SAG = 690, KAPI_X = 640;
 // Kaptanın omzu (ayaklarından), kolunun erişimi ve fenerin sapından alevine uzaklık.
@@ -82,7 +83,7 @@ export function adim(g, giris, dt, simdi, onceki, koprulu) {
   } else if (o.vy === 0 && o.y === ZEMIN_Y && o.x <= z.x2 + 10) yer = z;
   o.yurur = Math.abs(giris.yon) > 0.15;
   if (o.yurur) o.yon = Math.sign(giris.yon);
-  o.x = sinirla(o.x + (o.yurur ? giris.yon : 0) * HIZ * dt, 20, EN - 20);
+  o.x = sinirla(o.x + (o.yurur ? giris.yon : 0) * (yer && !giris.zipla ? HIZ : HAVA_HIZ) * dt, 20, EN - 20);
   if (yer) {
     if (giris.zipla) { o.vy = -Math.sqrt(2 * YERCEKIMI * ZIPLAMA); o.on = -1; yer = null; }
     else if (o.x < yer.x1 - 18 || o.x > yer.x2 + 18) { o.on = -1; yer = null; }

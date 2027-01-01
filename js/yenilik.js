@@ -1,6 +1,6 @@
 // Tema Motoru (100/#94) & Güncelleme Günlüğü (100/#100) — Dalga 1
-import { APP_VERSION, escapeHtml } from "./state.js?v=9.89.2";
-import { showToast, haptic, hapticAcik } from "./ui.js?v=9.89.2";
+import { APP_VERSION, escapeHtml } from "./state.js?v=9.89.3";
+import { showToast, haptic, hapticAcik } from "./ui.js?v=9.89.3";
 
 const TEMA_KEY = "arslanlife_tema_modu";
 
@@ -13,6 +13,10 @@ const TEMALAR = [
 
 // Yeni sürümde kullanıcının göreceği bir şey değiştiyse en üste bir grup ekle (AI_KURALLARI.md §5).
 const SURUM_NOTLARI = [
+  {
+    baslik: "Son Nöbet: gölgenin zıplaması (9.89.3)",
+    maddeler: ["Gölge kadın artık dik ve hafif zıplıyor, yere yumuşak konuyor."]
+  },
   {
     baslik: "Son Nöbet: gölgenin yürüyüşü (9.89.2)",
     maddeler: ["Gölge kadın yeni çizimlerle dik ve sakin yürüyor, adımları gidişine uyuyor."]
