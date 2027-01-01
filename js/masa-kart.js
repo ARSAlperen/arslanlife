@@ -37,7 +37,7 @@ export const DESTE = [
     K("a1", "icat", "İcat fabrikası"),
     K("a2", "manset", "Ünlü oldunuz: magazin manşeti"),
     K("a3", "zincir", "Zincir çizim"),
-    K("a4", "fiyat", "Gerçekte kaça satıldı?"),
+    K("a4", "fiyat", "Kaça patlar?"),
     K("a5", "sifre", "Şifreli mesaj"),
     K("a6", "yakin", "Yakın çekim: bu ne?"),
     K("a7", "artirma", "Açık artırma"),

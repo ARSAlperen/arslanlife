@@ -38,6 +38,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 1 Ocak 2027, Claude (v9.86.0): Masa gecesinde fiyat kartı “Kaça patlar?” oldu (12 yeni soru); Luna'nın sırrı “yastik” yazımını doğru sayıyor.
 - 31 Aralık 2026, Claude (v9.85.0): Masa gecesi > Kaçış hikâyesi (`js/masa-kacis.js`, bulmacalar `js/masa-kacis-bulmaca.js`): iki telefonun farklı şey gördüğü 12 bölüm. Kayıtlar `masa-kac`, `masa-km-*`. İki gerçek telefonda denenmedi.
 - 31 Aralık 2026, Claude (v9.84.0): Masa gecesi > Gece programı (`js/masa-program.js`, hazır içerik `js/masa-program-icerik.js`): yedi bölüm uç uca. Kayıtlar `masa-pr`, `masa-pm-*`. Gerçek Gemini ile denenmedi.
 - 31 Aralık 2026, Claude (v9.83.0): Masa gecesi > Canlı macera (`js/masa-macera.js`): anlatıcısı Gemini olan iki kişilik hikâye; yapay zekâ yoksa hazır olaylarla sürer. Kayıtlar `masa-mac`, `masa-mc-*`. Gerçek Gemini ile denenmedi.

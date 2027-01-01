@@ -1,5 +1,5 @@
 // Masa gecesinin büyük oyunları. masa.js yardımcıları M ile verir; burada yalnız ekran (HTML) ve eylem (EYLEM) vardır.
-import { FIYAT, DEDEKTIF, DIZ, SIR, ULKE_SORU, ULKE, ARTIRMA, ESYA, SIRALA, EVREN, RA_KURAL } from "./masa-icerik.js?v=9.85.0";
+import { FIYAT, DEDEKTIF, DIZ, SIR, ULKE_SORU, ULKE, ARTIRMA, ESYA, SIRALA, EVREN, RA_KURAL } from "./masa-icerik.js?v=9.86.0";
 
 const AD = { alperen: "Alperen", zeynep: "Zeynep" };
 const tur = (l, y) => l[((y.r || 1) - 1) % l.length];
@@ -11,11 +11,14 @@ export const oyunlarKur = (M) => {
   // İki kişinin kaydı da varsa [ben, eş], yoksa null.
   const ikisi = (y, id) => { const a = benim(y.o, id), z = onun(y.o, id); return a === undefined || z === undefined ? null : [a, z]; };
 
+  // Telefon klavyesinde "ı" yerine "i" yazılması yanlış sayılmaz (YASTIK / yastik).
+  const ayniKelime = (a, b) => { const d = (s) => String(s).trim().toLocaleUpperCase("tr-TR").replace(/İ/g, "I"); return d(a) === d(b); };
+
   const HTML = {
-    // ---- gerçek fiyat: v "012..." ----
+    // ---- kaça patlar: v "012..." ----
     fiyat: (k, y) => {
       const l = tur(FIYAT, y), a = benim(y.o, k.id) || "", z = onun(y.o, k.id) || "";
-      if (a.length < l.length) { const [s, sec] = l[a.length]; return `<div class="ms-no">${a.length + 1} / ${l.length}</div><p class="ms-metin">${kod(s)} kaça satıldı?</p>${secenek("fiyat", sec)}`; }
+      if (a.length < l.length) { const [s, sec] = l[a.length]; return `<div class="ms-no">${a.length + 1} / ${l.length}</div><p class="ms-metin">${kod(s)}: kaça patlar?</p>${secenek("fiyat", sec)}`; }
       if (z.length < l.length) return bekle();
       const puan = (v) => l.filter((q, i) => Number(v[i]) === q[2]).length;
       return `<div class="ms-diploma">Sen ${puan(a)}, ${es()} ${puan(z)}</div>${l.map(([s, sec, d, not], i) => `<div class="ms-satir">${kod(s)}: <b>${kod(sec[d])}</b><br><small>${kod(not)} Sen ${Number(a[i]) === d ? "✓" : "✕"}, ${es()} ${Number(z[i]) === d ? "✓" : "✕"}</small></div>`).join("")}`;
@@ -103,7 +106,7 @@ export const oyunlarKur = (M) => {
     ra: (k, y, i) => `<p class="ms-metin">Ra telefonu ele geçirdi. 90 saniye onun kuralı:</p><div class="ms-gorev">🐾 ${kod(RA_KURAL[((y.r || 1) + i) % RA_KURAL.length])}</div>${M.sayacDugme(90, "Başlat")}`,
     sir: (k, y) => {
       const [kelime, soru] = tur(SIR, y), a = benim(y.o, k.id);
-      return `<p class="ms-metin">${kod(soru)} Gece boyunca topladığınız harfleri birleştirin.</p><details class="ms-serit"><summary>Notları kaçırdım, harflerimi göster</summary>${[...kelime].map((h, i) => ((i % 2 === 0) === (D.ben() === "alperen") ? `<div class="ms-satir">${i + 1}. harf: <b>${h}</b></div>` : "")).join("")}</details>${a === undefined ? `${girdi("msG", "Cevap", "sirCoz")}${dugme("sirCoz", "Çöz")}` : `<div class="ms-diploma">${a.toLocaleUpperCase("tr-TR") === kelime ? `🎉 Doğru: ${kelime}. Luna inkâr ediyor.` : `“${kod(a)}” değil. Cevap ${kelime}.`}</div>`}`;
+      return `<p class="ms-metin">${kod(soru)} Gece boyunca topladığınız harfleri birleştirin.</p><details class="ms-serit"><summary>Notları kaçırdım, harflerimi göster</summary>${[...kelime].map((h, i) => ((i % 2 === 0) === (D.ben() === "alperen") ? `<div class="ms-satir">${i + 1}. harf: <b>${h}</b></div>` : "")).join("")}</details>${a === undefined ? `${girdi("msG", "Cevap", "sirCoz")}${dugme("sirCoz", "Çöz")}` : `<div class="ms-diploma">${ayniKelime(a, kelime) ? `🎉 Doğru: ${kelime}. Luna inkâr ediyor.` : `“${kod(a)}” değil. Cevap ${kelime}.`}</div>`}`;
     },
     fragman: (k, y) => {
       const s = ikisi(y, k.id), a = benim(y.o, k.id);

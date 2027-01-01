@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.85.0";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.85.0";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.86.0";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.86.0";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.85.0 (31 Ara 18:12 — Kaçış hikâyesi)";
+export const APP_VERSION = "9.86.0 (1 Oca 08:51 — Kaça patlar soruları)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

@@ -3,13 +3,13 @@
 // "masa-yer": { o: gece kimliği, i: kart sırası, d: {sıra: değiştirme}, h: {sıra: sıkıldık} } — iki telefon da yazar, yenisi geçer.
 // "masa-c-<kart>-<kişi>": { o, v } — herkes yalnız kendininkini yazar. "masa-kapsul-2027-<kişi>" ve "masa-ozet-<gün>" kalıcıdır.
 // Fotoğraflar buluta gitmez, çeken telefonda kalır.
-import { D } from "./oyun-kap.js?v=9.85.0";
-import { panelEkle } from "./panel.js?v=9.85.0";
-import { konuMu } from "./suzgec.js?v=9.85.0";
-import { BOLUM, DESTE, YEDEK, HIZLI, GOREV, CEZA, ODUL, LAF, TUR, SINEMA } from "./masa-kart.js?v=9.85.0";
-import { SURPRIZ, SIR, KELIME_AGI, KUPON, RA_KARAR, FIYAT, DEDEKTIF } from "./masa-icerik.js?v=9.85.0";
-import { oyunlarKur, ulkeBul } from "./masa-oyun.js?v=9.85.0";
-import { radarBak, radarYaz } from "./firebase.js?v=9.85.0";
+import { D } from "./oyun-kap.js?v=9.86.0";
+import { panelEkle } from "./panel.js?v=9.86.0";
+import { konuMu } from "./suzgec.js?v=9.86.0";
+import { BOLUM, DESTE, YEDEK, HIZLI, GOREV, CEZA, ODUL, LAF, TUR, SINEMA } from "./masa-kart.js?v=9.86.0";
+import { SURPRIZ, SIR, KELIME_AGI, KUPON, RA_KARAR, FIYAT, DEDEKTIF } from "./masa-icerik.js?v=9.86.0";
+import { oyunlarKur, ulkeBul } from "./masa-oyun.js?v=9.86.0";
+import { radarBak, radarYaz } from "./firebase.js?v=9.86.0";
 
 const DUZ = DESTE.flatMap((l, b) => l.map(k => ({ ...k, bolum: b })));
 export const YERLER = { restoran: "🍽️ Restoran ya da kafe", ev: "🏠 Evde", araba: "🚗 Arabada" };
@@ -297,7 +297,7 @@ function ozetSatirlari(y) {
 
 // ---- çizim ----
 const dugme = (eylem, yazi, x = "", ek = "dolu tam") => `<button class="kk-d ${ek}" onclick="masaYap('${eylem}'${x === "" ? "" : `,${x}`})">${yazi}</button>`;
-const sade = (s) => String(s || "").toLocaleLowerCase("tr-TR").replace(/[^a-zçğıöşü0-9]/g, "");
+const sade = (s) => String(s || "").toLocaleLowerCase("tr-TR").replace(/ı/g, "i").replace(/[^a-zçğöşü0-9i]/g, "");
 const iki = (a, b) => `<div class="ms-yan"><div><small>Sen</small><b>${a}</b></div><div><small>${kod(D.es())}</small><b>${b}</b></div></div>`;
 const bekle = () => `<div class="ms-bekle">Seninki kayıtlı. ${kod(D.es())} yazınca ikisi birden açılır. Gelmezse telefonları çevirip sesli söyleyin.</div>`;
 const laf = (tuttu, n) => `<div class="ms-laf">${(tuttu ? LAF.uyum : LAF.ayri)[n % 2]}</div>`;

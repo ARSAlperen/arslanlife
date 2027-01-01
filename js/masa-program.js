@@ -1,11 +1,11 @@
 // Gece programı: birbirine benzemeyen yedi bölüm uç uca. Her bölüm atlanabilir.
 // Kayıtlar shared.oyun içinde: "masa-pr" { o, b: bölüm, a: adım, p: puan, ...bölüm verisi } ve "masa-pm-<kişi>" { o, k: adım adı, v }.
 // Yapay zekâ cevap vermezse hazır içerik kullanılır (sorgu odası hariç). Dizi içinde dizi yazılmaz.
-import { D } from "./oyun-kap.js?v=9.85.0";
-import { panelEkle } from "./panel.js?v=9.85.0";
-import { konuMu } from "./suzgec.js?v=9.85.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.85.0";
-import { VAKA, DAVA, SORU, SARKI, KRIZ, KALK, ZIHIN } from "./masa-program-icerik.js?v=9.85.0";
+import { D } from "./oyun-kap.js?v=9.86.0";
+import { panelEkle } from "./panel.js?v=9.86.0";
+import { konuMu } from "./suzgec.js?v=9.86.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.86.0";
+import { VAKA, DAVA, SORU, SARKI, KRIZ, KALK, ZIHIN } from "./masa-program-icerik.js?v=9.86.0";
 
 const AD = { alperen: "Alperen", zeynep: "Zeynep" }, KISI = ["alperen", "zeynep"];
 export const BOLUM = [
@@ -207,7 +207,7 @@ const ZIH = {
   sec: (p, i) => oyna(`z${p.a}`, ZIHIN[p.a].s[i]),
   sonraki: (p) => ikisi(`z${p.a}`) && yaz({ a: p.a + 1, tutan: (p.tutan || 0) + (ayniMi(`z${p.a}`) ? 1 : 0) })
 };
-function ayniMi(k) { const [a, z] = KISI.map(x => String(hamle(k, x)).trim().toLocaleLowerCase("tr")); return a === z; }
+function ayniMi(k) { const [a, z] = KISI.map(x => String(hamle(k, x)).trim().toLocaleLowerCase("tr").replace(/ı/g, "i")); return a === z; }
 
 const MOTOR = [SORGU, STUDYO, RESTORAN, JURI, MUZIK, KALKIN, ZIH];
 const EYLEM = {
