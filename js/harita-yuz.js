@@ -1,8 +1,8 @@
 // GTA VI %100 listesi ve kupa etiketleri. Ekran çizmez.
 // Sayılar: powerpyx.com/gta-6-100-completion-checklist-guide ve stealthygaming.com/gta-6-100-percent-checklist (29 Aralık 2026, ikisi aynı).
 // %100 tamamlamak ayrı bir kupadır (A Long Road), yani listedeki her satır platin için de gerekir.
-import { kk } from "./ps-kupa-veri.js?v=9.87.1";
-import { kaydet } from "./ps-veri.js?v=9.87.1";
+import { kk } from "./ps-kupa-veri.js?v=9.88.0";
+import { kaydet } from "./ps-veri.js?v=9.88.0";
 
 // hedef: gereken, toplam: oyunda olan (bilinmiyorsa yok), turler: haritada gösterilecek türler,
 // oto: haritadaki işaretler sayıya kendiliğinden girer (nokta ile iş bire bir olduğunda)

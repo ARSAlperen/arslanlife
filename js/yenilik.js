@@ -1,6 +1,6 @@
 // Tema Motoru (100/#94) & Güncelleme Günlüğü (100/#100) — Dalga 1
-import { APP_VERSION, escapeHtml } from "./state.js?v=9.87.1";
-import { showToast, haptic, hapticAcik } from "./ui.js?v=9.87.1";
+import { APP_VERSION, escapeHtml } from "./state.js?v=9.88.0";
+import { showToast, haptic, hapticAcik } from "./ui.js?v=9.88.0";
 
 const TEMA_KEY = "arslanlife_tema_modu";
 
@@ -13,6 +13,13 @@ const TEMALAR = [
 
 // Yeni sürümde kullanıcının göreceği bir şey değiştiyse en üste bir grup ekle (AI_KURALLARI.md §5).
 const SURUM_NOTLARI = [
+  {
+    baslik: "Son Nöbet (9.88)",
+    maddeler: [
+      "Oyunlar'da yeni: iki telefonla oynanan ışık ve gölge bulmacası (deneme turu, İskele odası).",
+      "Biriniz fenerci, biriniz gölge. Yan yana oturup konuşarak çözülür."
+    ]
+  },
   {
     baslik: "Kalori hesabı (9.87)",
     maddeler: [
