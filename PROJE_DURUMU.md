@@ -11,7 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Claude | Oyunlar > **Son Nöbet**: iki telefonla gerçek zamanlı ışık ve gölge oyunu, deneme odası (v9.88.0) | `js/nobet*.js`, `nobet/`, `tools/nobet_testi.mjs`, `js/app.js`, `js/oyunlar.js` | PR açık |
+| Claude | Oyunlar > **Son Nöbet**: iki telefonla gerçek zamanlı ışık ve gölge oyunu, İskele odası, yeni konsept (v9.89.0) | `js/nobet*.js`, `nobet/`, `tools/nobet_testi.mjs` | PR açık |
 | Claude | Beslenme: her öğünde porsiyon düğmesi, yarımşar (v9.87.1) | `js/beslenme.js`, `tools/porsiyon_testi.mjs` | PR açık |
 | Claude | Beslenme: kaynaklı yiyecek listesi, ölçüler, düzeltme hafızası (v9.87.0) | `js/yiyecek-listesi.js`, `js/mikro.js`, `js/beslenme.js`, `js/beslenme-zeka.js`, `js/disari-ogun.js`, `tools/yiyecek_testi.mjs` | PR açık |
 | Claude | **Bar** (Keyif kutusu ve Mutfak kartı): evdekilerle içki, adım adım tarif, okul, puan (v9.82.0) | `js/bar.js`, `js/bar-icerik.js`, `js/app.js`, `js/anaekran.js`, `js/mutfak.js`, `js/state.js`, `js/firebase.js`, `css/style.css` sonu, `tools/bar_testi.mjs` | PR açık |
@@ -41,6 +41,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 2 Ocak 2027, Claude (v9.89.0): Son Nöbet İskele odası yeniden kuruldu (onaylı konsept): serbest yürüme ve derinlik, lamba eli, kanca, çark ve vinç, mandal, gölge dondurma, ışık çizgileri, zıplama yayı, saydam çubuklar. Yalnız İskele; diğer bölümler Alperen onaylayınca.
 - 2 Ocak 2027, Claude (v9.88.1): Son Nöbet ilk oyunda takıldılar: ilk basamağa tek ayarla çıkılıyordu ve gölge kadın fenercinin arkasında kayboluyordu. Zıplama 140→165, gölge önde çizilir ve yanına döner, ilk ipucu açık (`js/nobet.js`, `js/nobet-fizik.js`).
 - 1 Ocak 2027, Claude (v9.88.0): **Son Nöbet** deneme turu (İskele odası). Alperen ileride ayrı uygulama yapabilir: `js/nobet*.js` uygulamadan yalnız `{ ben, bulut }` alır. Telefonlar WebRTC ile doğrudan bağlanır (STUN: Google), olmazsa `rooms/{oda}/radar/nobet_*` üzerinden yavaş yedek. Görseller `nobet/` (Gemini ile çizildi). Oda düzeni `tools/nobet_testi.mjs` ile sınanır; nesne yeri değişirse testi çalıştır. İki gerçek iPhone'da denenmedi. Gemini'ye istek: bu ekranın işleyişine dokunma.
 - 1 Ocak 2027, Claude (v9.87.1): Öğün satırındaki − / + artık her öğünde var ve yarım adım değiştirir; sayısı anlaşılmayan ya da karışık öğün "1 porsiyon" sayılır. Tek ısırık toplamında yok (parçalarından hesaplanır).
