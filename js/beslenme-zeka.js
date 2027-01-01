@@ -5,11 +5,12 @@
 // - Mevcut barkod ekranında "Karşılaştır" butonu ile 2 ürün yan yana kıyaslama
 // - Mevcut su barında dinamik hedef + yalnızca gerideysen sessizce uyaran "Hadi su iç" bildirimi
 // - Mevcut günlük özet satırında tek hap: haftalık kalori bankası & aç/kapa 16:8 oruç
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.86.0";
-import { pushPersonalToCloud } from "./firebase.js?v=9.86.0";
-import { showToast, haptic } from "./ui.js?v=9.86.0";
-import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.86.0";
-import { DISARI_OGUNLER } from "./disari-ogun.js?v=9.86.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.87.0";
+import { pushPersonalToCloud } from "./firebase.js?v=9.87.0";
+import { showToast, haptic } from "./ui.js?v=9.87.0";
+import { gecHaberEkle, gecHaberSil } from "./notify.js?v=9.87.0";
+import { ogunDuzeltmeleri, duzeltmeAnahtari } from "./mikro.js?v=9.87.0";
+import { DISARI_OGUNLER } from "./disari-ogun.js?v=9.87.0";
 
 let _kanca = { ogunEkle: () => {}, addWater: () => {}, render: () => {}, gunHedefi: () => ({ kcal: 2100 }) };
 let _disariReddedilen = "";
@@ -216,7 +217,8 @@ function sikOgunHavuzu() {
     if (!key) continue;
     map.set(key, { name: fav.name, kcal: Math.round(fav.kcal || 0), protein: Math.round(fav.protein || 0), carbs: Math.round(fav.carbs || 0), fat: Math.round(fav.fat || 0), sayi: 5, kaynak: "Favori" });
   }
-  const gunler = Object.keys(days).sort().slice(-30);
+  // En yeni gün önce: öneride en son yazılan değer çıkar, eski yanlış değer geri gelmez.
+  const gunler = Object.keys(days).sort().slice(-30).reverse();
   for (const iso of gunler) {
     for (const m of (days[iso]?.meals || [])) {
       const key = normTr(m?.name);
@@ -226,6 +228,11 @@ function sikOgunHavuzu() {
       map.set(key, cur);
     }
   }
+  const duzeltme = ogunDuzeltmeleri(days);
+  map.forEach((v, k) => {
+    const d = duzeltme.get(duzeltmeAnahtari(v.name));
+    if (d) Object.assign(v, { kcal: d.kcal, protein: d.protein, carbs: d.carbs, fat: d.fat });
+  });
   return [...map.values()].sort((a, b) => b.sayi - a.sayi);
 }
 

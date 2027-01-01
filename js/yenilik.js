@@ -1,6 +1,6 @@
 // Tema Motoru (100/#94) & Güncelleme Günlüğü (100/#100) — Dalga 1
-import { APP_VERSION, escapeHtml } from "./state.js?v=9.86.0";
-import { showToast, haptic, hapticAcik } from "./ui.js?v=9.86.0";
+import { APP_VERSION, escapeHtml } from "./state.js?v=9.87.0";
+import { showToast, haptic, hapticAcik } from "./ui.js?v=9.87.0";
 
 const TEMA_KEY = "arslanlife_tema_modu";
 
@@ -13,6 +13,13 @@ const TEMALAR = [
 
 // Yeni sürümde kullanıcının göreceği bir şey değiştiyse en üste bir grup ekle (AI_KURALLARI.md §5).
 const SURUM_NOTLARI = [
+  {
+    baslik: "Kalori hesabı (9.87)",
+    maddeler: [
+      "Sık yenen 235 yiyecek artık gramajlı listeden hesaplanır; Ankara simidi 60 g, 220 kcal.",
+      "Kibrit kutusu, iskambil destesi, avuç, yumruk gibi ölçüler anlaşılır. Düzelttiğin değer hatırlanır."
+    ]
+  },
   {
     baslik: "Bar (9.82)",
     maddeler: [
@@ -40,14 +47,6 @@ const SURUM_NOTLARI = [
       "Hareket ve ısınmaların yanında \"Nasıl?\" anlatımı.",
       "Koç telefonun robot sesini kullanmıyor; zil daha yüksek.",
       "Koç uygun hareketlere drop set ekliyor; süpersette set düzeltme düzeldi."
-    ]
-  },
-  {
-    baslik: "Akış (9.62 – 9.75)",
-    maddeler: [
-      "Gazete görünümü, altta Gazete / Kaydır / Benim çubuğu.",
-      "En gerekli 50 haber, okunanlar katlı; sola kaydır sakla, sağa kaydır okundu.",
-      "Video özeti artık konuyu değil cevabı yazıyor."
     ]
   }
 ];
