@@ -81,6 +81,8 @@ M.masaYap("sikildik"); ok(K.HIZLI.some(k => k.id === M.kartAl(D.kayit("masa-yer"
 
 git(bul("fiyat")); for (const k of ["alperen", "zeynep"]) { kim(k); for (let i = 0; i < 6; i++) M.masaYap("fiyat", I.FIYAT[0][i][2]); }
 ok(M.masaHtml().includes("Sen 6"), "doğru fiyat tahmini puan olur");
+{ const bul0 = globalThis.document.getElementById; globalThis.document.getElementById = () => ({ value: "yastik", focus() {}, blur() {} });
+  git(bul("sir")); kim("alperen"); M.masaYap("sirCoz"); ok(M.masaHtml().includes("Doğru: YASTIK"), "noktalı i ile yazılan cevap da doğru sayılır"); globalThis.document.getElementById = bul0; }
 git(bul("dedektif")); kim("alperen"); M.masaYap("oyla", 1); ok(!M.masaHtml().includes(I.DEDEKTIF[0].cozum.slice(0, 20)), "çözüm ikisi de oylamadan görünmez");
 kim("zeynep"); M.masaYap("oyla", 0); ok(M.masaHtml().includes("Bıyığındaki"), "iki oy gelince çözüm açılır");
 git(bul("artirma")); yaz(["msT0", "70"], ["msT1", "50"]); M.masaYap("artirma"); ok(D.kayit(`masa-c-${t1[bul("artirma")].id}-zeynep`) === undefined, "açık artırmada 100 lira aşılamaz");

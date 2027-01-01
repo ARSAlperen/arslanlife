@@ -1,22 +1,22 @@
 // Masa gecesi oyunlarının içeriği. Dizilerin her elemanı bir turluktur; tur ilerledikçe sırayla döner.
 
-// [soru, [seçenekler], doğru sıra, açıklama]. Fiyatlar açık artırmalarda gerçekten ödenen tutarlardır.
+// "Kaça patlar?": [iş, [seçenekler], doğru sıra, açıklama]. Rakamlar yayımlanmış fiyatlardır (2025-2028 tarifeleri).
 export const FIYAT = [
   [
-    ["Duvara bantlanmış bir muz (“Comedian” adlı eser, 2024)", ["62 bin dolar", "620 bin dolar", "6,2 milyon dolar"], 2, "Alan kişi muzu sonra yedi."],
-    ["Leonardo da Vinci'nin “Salvator Mundi” tablosu (2017)", ["45 milyon dolar", "450 milyon dolar", "1,4 milyar dolar"], 1, "450,3 milyon dolar."],
-    ["Dorothy'nin Oz Büyücüsü'ndeki yakut pabuçları (2024)", ["325 bin dolar", "3,2 milyon dolar", "32,5 milyon dolar"], 2, "Pabuçlar daha önce bir müzeden çalınmıştı."],
-    ["2010'da iki pizzaya ödenen Bitcoin miktarı", ["10", "100", "10.000"], 2, "Tarihin en pahalı akşam yemeklerinden."],
-    ["1955 model Mercedes 300 SLR (2022)", ["13,5 milyon avro", "135 milyon avro", "1,3 milyar avro"], 1, "Yalnız iki tane üretildi."],
-    ["Süperman'in ilk göründüğü çizgi roman, Action Comics 1 (2024)", ["60 bin dolar", "600 bin dolar", "6 milyon dolar"], 2, "Çıktığı gün fiyatı 10 sentti."]
+    ["Bahçede bir fil beslemek, yalnız bir yıl", ["10 bin dolara kadar", "100 bin dolara kadar", "1 milyon dolara kadar"], 1, "Hayvanat bahçesi hesabı. Filin kendisi ve bahçe hariç."],
+    ["Evde iki panda: Çin'e ödenen yıllık kira", ["10 bin dolar", "100 bin dolar", "1 milyon dolar"], 2, "Bambu ayrı. Doğan yavru da Çin'in."],
+    ["Uzayın kıyısına çıkıp dönmek, tek kişilik bilet", ["750 bin dolar", "3 milyon dolar", "7,5 milyon dolar"], 0, "Virgin Galactic. Birkaç dakikalık ağırlıksızlık."],
+    ["Londra'dan eve özel jetle dönmek, tek yön", ["2.250 avro", "7.500 avro", "22.500 avro"], 2, "Bu da “şu fiyattan başlar” rakamı."],
+    ["Penguen görmeye Antarktika gemi turu, kişi başı en ucuzu", ["6 bin dolar", "20 bin dolar", "60 bin dolar"], 0, "En ucuzu bu. Penguenler koku konusunda uyarmıyor."],
+    ["Hollywood kaldırımına adını yıldızla yazdırmak", ["8.500 dolar", "85 bin dolar", "850 bin dolar"], 1, "Yıldız parayla bakılıyor ama önce aday seçilmen gerek."]
   ],
   [
-    ["Beeple'ın yalnız dijital dosya olan eseri (2021)", ["693 bin dolar", "6,9 milyon dolar", "69 milyon dolar"], 2, "Duvara asılacak bir şey yok."],
-    ["“Apex” adlı stegosaurus iskeleti (2024)", ["4,4 milyon dolar", "44,6 milyon dolar", "446 milyon dolar"], 1, "Boyu 8 metreyi geçiyor."],
-    ["Freddie Mercury'nin piyanosu (2023)", ["170 bin sterlin", "1,7 milyon sterlin", "17 milyon sterlin"], 1, "Bohemian Rhapsody'yi bestelediği piyano."],
-    ["Babe Ruth'un meşhur maç forması (2024)", ["240 bin dolar", "2,4 milyon dolar", "24 milyon dolar"], 2, "Bir forma, bir villa parası değil; bir sürü villa."],
-    ["1926 damıtımı tek bir şişe Macallan viski (2023)", ["21 bin sterlin", "210 bin sterlin", "2,1 milyon sterlin"], 2, "Bir yudumu ev peşinatı."],
-    ["Titanik'te çalındığı kabul edilen keman (2013)", ["11 bin sterlin", "110 bin sterlin", "1,1 milyon sterlin"], 2, "Orkestra gemi batarken çalmaya devam etmişti."]
+    ["Tokyo'da akşam balığı: 243 kiloluk tek bir orkinos (2026)", ["320 bin dolar", "3,2 milyon dolar", "32 milyon dolar"], 1, "Yılın ilk açık artırması, rekor: 510 milyon yen."],
+    ["Maç arasına Ra'nın 30 saniyelik reklamını koymak (Super Bowl 2026)", ["100 bin dolar", "1 milyon dolar", "10 milyon dolara kadar"], 2, "Saniyesi 300 bin doları geçebiliyor."],
+    ["Everest'e çıkmak için yalnız devlet izni, tek kişi", ["15 bin dolar", "50 bin dolar", "150 bin dolar"], 0, "Rehber, oksijen ve çadır ayrıca on binlerce dolar."],
+    ["Luna'yı Eton'da bir yıl yatılı okutmak", ["6.500 sterlin", "25 bin sterlin", "65 bin sterlin"], 2, "Kırtasiye hariç. Luna zaten derste uyurdu."],
+    ["50 kiloluk bir patates çuvalını uzaya göndermek", ["350 bin dolar", "3,5 milyon dolar", "35 milyon dolar"], 0, "SpaceX'in ortak seferindeki en küçük paket."],
+    ["Özel jetle 23 günlük dünya turu, kişi başı", ["21 bin avro", "213 bin avro", "2,1 milyon avro"], 1, "Four Seasons 2028 turu, “başlangıç” fiyatı."]
   ]
 ];
 
