@@ -4,7 +4,19 @@
 export const EN = 756, BOY = 1344, ZEMIN_Y = 1040;
 export const ZIPLAMA = 165, HIZ = 230, YERCEKIMI = 2200;
 export const X_MIN = 60, X_SOL = 255, X_SAG = 690, KAPI_X = 640;
-export const EL = { x1: 10, x2: 110, y1: 40, y2: 240 }; // lambayı tutan elin gidebildiği yer
+// Kaptanın omzu (ayaklarından), kolunun erişimi ve fenerin sapından alevine uzaklık.
+export const OMUZ = { x: -24, y: 184 }, KOL = { ust: 47, on: 61.6 }, ALEV = 41;
+// Alev yalnız elin yetiştiği yerde durabilir: omuzdan kol boyu kadar, gövdenin önünde.
+export function elSinirla(hx, hy) {
+  const cx = OMUZ.x, cy = OMUZ.y - ALEV, dx = hx - cx, dy = hy - cy, d = Math.hypot(dx, dy) || 1;
+  const r = sinirla(d, 30, KOL.ust + KOL.on - 2);
+  let x = Math.max(0, cx + (dx * r) / d), y = Math.max(35, cy + (dy * r) / d);
+  if (y > 140) { // yukarıdayken kol ve fener yüzün önüne gelmesin
+    x = Math.max(50, x);
+    y = Math.min(y, 190, cy + Math.sqrt((KOL.ust + KOL.on - 2) ** 2 - (x - cx) ** 2));
+  }
+  return { hx: x, hy: y };
+}
 export const DONDURMA = 6; // gölgeyi dondurma süresi (sn)
 
 // Gerçek nesneler (duvardakiler).
@@ -20,20 +32,21 @@ export const vincYeri = (p) => ({ x: VINC.bas.x + (VINC.son.x - VINC.bas.x) * p,
 // Derinlik: z=0 duvarın dibi, z=1 ön kenar.
 export const ayakY = (z) => 975 + 70 * z;
 export const olcek = (z) => 0.82 + 0.24 * z;
-export const yeniFenerci = () => ({ x: 130, z: 0.6, hx: 40, hy: 55, asili: false, tut: false });
+export const yeniFenerci = () => ({ x: 130, z: 0.6, hx: 40, hy: 60, yon: 1, asili: false, tut: false });
 export function lamba(f) {
   if (f.asili) return { ...KANCA.lamba };
   const k = olcek(f.z);
-  return { x: f.x + f.hx * k, y: ayakY(f.z) - f.hy * k, s: 2 - 0.8 * f.z };
+  return { x: f.x + (f.yon || 1) * f.hx * k, y: ayakY(f.z) - f.hy * k, s: 2 - 0.8 * f.z };
 }
 // yon: sol çubuk (x yürü, y derinlik), el: sağ çubuk. Hepsi -1..1.
 export function yurut(f, yon, el, dt, koprulu) {
+  const bakis = Math.abs(yon.x) > 0.35 ? Math.sign(yon.x) : f.yon || 1; // yürüdüğü yöne döner
   return {
     ...f,
+    ...(f.asili ? {} : elSinirla(f.hx + el.x * bakis * 150 * dt, f.hy - el.y * 170 * dt)),
+    yon: bakis,
     x: sinirla(f.x + yon.x * 130 * dt, X_MIN, koprulu ? X_SAG : X_SOL),
-    z: sinirla(f.z + yon.y * 0.8 * dt, 0, 1),
-    hx: f.asili ? f.hx : sinirla(f.hx + el.x * 150 * dt, EL.x1, EL.x2),
-    hy: f.asili ? f.hy : sinirla(f.hy - el.y * 170 * dt, EL.y1, EL.y2)
+    z: sinirla(f.z + yon.y * 0.8 * dt, 0, 1)
   };
 }
 export const kancada = (f) => Math.abs(f.x - KANCA.x) < 75;

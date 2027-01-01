@@ -29,7 +29,7 @@ f = yurutSure(f, sifir, { x: 0, y: -1 }, 1.2);
 ok(!!ziplar(g, 0, F.lamba(f), 0, false), "lamba kaldırılınca ilk basamağa çıkılıyor");
 let kolay = 0;
 for (let x = 60; x <= 250; x += 38) for (const z of [0.2, 0.6, 1]) {
-  const a = { ...F.yeniFenerci(), x, z, hy: 200 };
+  const a = { ...F.yeniFenerci(), x, z, hy: 190 };
   if (ziplar(F.yeniGolge(x), 0, F.lamba(a), 0, false)) kolay++;
 }
 ok(kolay >= 13, `ilk basamak cömert: fenercinin 18 yerinden ${kolay}'inde çıkılıyor`);

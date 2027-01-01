@@ -1,11 +1,12 @@
 // Son Nöbet: iki telefonla oynanan ışık ve gölge oyunu (deneme turu, İskele odası).
 // Kendi başına bir bölüm: uygulamadan yalnız { ben, bulut } alır; ileride ayrı uygulamaya taşınabilir.
 // Fenerci'nin telefonu lambayı, Gölge'nin telefonu gölge kadını hesaplar; ikisi birbirine yalnız konum yollar.
-import * as F from "./nobet-fizik.js?v=9.89.0";
-import { PARCA, OLCEK } from "./nobet-parca.js?v=9.89.0";
-import { baglan } from "./nobet-ag.js?v=9.89.0";
+import * as F from "./nobet-fizik.js?v=9.89.1";
+import { PARCA, OLCEK, KAPTAN } from "./nobet-parca.js?v=9.89.1";
+import { baglan } from "./nobet-ag.js?v=9.89.1";
 
 const ATLAS = new URL("../nobet/parcalar.webp", import.meta.url).href;
+const KAPTAN_RESIM = new URL("../nobet/kaptan.webp", import.meta.url).href;
 const ARKA = new URL("../nobet/iskele.jpg", import.meta.url).href;
 const ROL_AD = { fenerci: "Fenerci", golge: "Gölge" };
 // Sıradaki iş: [fenerciye, gölgeye]
@@ -31,7 +32,7 @@ const resim = (src) => new Promise((tamam, olmadi) => { const i = new Image(); i
 
 function yeniDurum(tur = 0) {
   const f = F.yeniFenerci();
-  return { tur, f, L: F.lamba(f), g: F.yeniGolge(f.x), gHedef: null, p: 0, mandal: false, kiris: false, son: false, don: null, donKalan: F.DONDURMA, dus: 0, anim: 0, yurur: false, cevir: false };
+  return { tur, f, L: F.lamba(f), g: F.yeniGolge(f.x), gHedef: null, p: 0, mandal: false, kiris: false, son: false, don: null, donKalan: F.DONDURMA, dus: 0, anim: 0, yol: 0, yurur: false, cevir: false };
 }
 
 export function ac({ ben, bulut }) {
@@ -54,9 +55,9 @@ export function ac({ ben, bulut }) {
   navigator.wakeLock?.request("screen").then((k) => { if (K) K.uyanik = k; else k.release(); }).catch(() => {});
   document.addEventListener("visibilitychange", () => { if (K) { K.basili = {}; for (const id in K.cubuk) cubukBirak(id); if (!document.hidden) navigator.wakeLock?.request("screen").then((k) => { if (K) K.uyanik = k; }).catch(() => {}); } }, o);
   kart(`<h2>Son Nöbet</h2><p>Görseller yükleniyor…</p>`);
-  Promise.all([resim(ATLAS), resim(ARKA)]).then(([atlas, arka]) => {
+  Promise.all([resim(ATLAS), resim(ARKA), resim(KAPTAN_RESIM)]).then(([atlas, arka, kaptan]) => {
     if (!K) return;
-    K.atlas = atlas; K.arka = arka; K.siyah = siyahKopya(atlas);
+    K.atlas = atlas; K.arka = arka; K.kaptan = kaptan; K.siyah = siyahKopya(atlas);
     secim();
   }).catch(() => kart(`<h2>Son Nöbet</h2><p>Görseller inemedi. İnterneti kontrol edip yeniden aç.</p><button data-is="kapat">Kapat</button>`));
 }
@@ -202,11 +203,19 @@ function guncelle(dt) {
       else K.p = Math.min(1, K.p + F.VINC.hiz * dt);
     } else if (!K.kiris && K.p > 0 && !binili && K.g.vy === 0) K.p = Math.max(0, K.p - 0.3 * dt); // boş vinç geri döner
   }
-  K.yurur = Math.hypot(K.f.x - onceki.x, (K.f.z - onceki.z) * 120) > 0.2;
+  // Adımlar gidilen yola bağlı: ayak kaymaz. Eşin telefonunda konum seyrek geldiği için kısa bir süre beklenir.
+  const onceX = K.sonKonum?.x ?? K.f.x, onceZ = K.sonKonum?.z ?? K.f.z;
+  const gidilen = Math.hypot(K.f.x - onceX, (K.f.z - onceZ) * 100) / F.olcek(K.f.z);
+  K.sonKonum = { x: K.f.x, z: K.f.z };
+  if (gidilen > 0.15) { K.yol += Math.min(gidilen, 8); K.durma = 0; } else K.durma = (K.durma || 0) + dt;
+  K.yurur = K.durma < 0.12;
 
   // Lamba hedefe yumuşakça kayar; gölgeler de onunla.
-  const hedef = F.lamba(K.f), a = Math.min(1, dt * 7);
+  // Eldeyken fener kaptanla birlikte gider; yalnız elin kendi hareketi yumuşatılır.
+  const hedef = F.lamba(K.f), a = Math.min(1, dt * 10);
   const once = F.basamaklar(K.L, K.vincOnce ?? K.p, K.don);
+  if (!K.f.asili && !K.oncekiAsili) K.L = { ...K.L, x: K.L.x + K.f.x - onceX, y: K.L.y + F.ayakY(K.f.z) - F.ayakY(onceZ) };
+  K.oncekiAsili = K.f.asili;
   K.L = { x: K.L.x + (hedef.x - K.L.x) * a, y: K.L.y + (hedef.y - K.L.y) * a, s: K.L.s + (hedef.s - K.L.s) * a };
   K.vincOnce = K.p;
 
@@ -258,7 +267,7 @@ function dongu(simdi) {
     K.gonderim = simdi;
     const g = K.g, f = K.f, y = (n) => Math.round(n), i = (n) => Math.round(n * 100) / 100;
     K.ag.gonder(K.rol === "fenerci"
-      ? { r: "fenerci", tur: K.tur, f: { x: y(f.x), z: i(f.z), hx: y(f.hx), hy: y(f.hy), asili: f.asili }, p: i(K.p), son: K.son }
+      ? { r: "fenerci", tur: K.tur, f: { x: y(f.x), z: i(f.z), hx: y(f.hx), hy: y(f.hy), yon: f.yon, asili: f.asili }, p: i(K.p), son: K.son }
       : { r: "golge", tur: K.tur, g: { x: y(g.x), y: y(g.y), vy: y(g.vy), on: g.on, yon: g.yon, yurur: g.yurur }, mandal: K.mandal, kiris: K.kiris, don: K.don && { i: K.don.i, x1: y(K.don.x1), x2: y(K.don.x2), y: y(K.don.y) } });
   }
   K.kare = requestAnimationFrame(dongu);
@@ -305,30 +314,48 @@ function cizgi(g, noktalar, renk, kalin) {
   g.strokeStyle = renk; g.lineWidth = kalin; g.lineCap = "round"; g.lineJoin = "round";
   g.beginPath(); noktalar.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
 }
-// Elinde sırık tutan fenerci; fener sırığın ucunda, ışığın tam yerinde.
-function fenerci(g) {
-  const f = K.f, k = F.olcek(f.z), fy = F.ayakY(f.z);
-  g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.ellipse(f.x, fy, 46 * k, 11 * k, 0, 0, 7); g.fill();
-  const ad = K.yurur ? `k_yur${Math.floor(K.anim * 9) % 8}` : "k_bel", p = PARCA[ad], [lx, ly] = p.l;
-  const ox = -p.ax / OLCEK, h = p.h / OLCEK;
+// Kaptanın parçaları atlas pikselidir; dünyaya OLCEK ile bölünerek çizilir.
+const kp = (g, p, x, y) => g.drawImage(K.kaptan, p.x, p.y, p.w, p.h, x, y, p.w / OLCEK, p.h / OLCEK);
+// Bir kol parçasını eklem noktası a'da, ucu b'ye bakacak şekilde çizer.
+function uzuv(g, p, a, b) {
   g.save();
-  g.translate(f.x, fy); g.scale(k, k);
-  g.beginPath(); // resimdeki feneri gizle
-  g.rect(-200, -400, 400, 420);
-  g.rect(ox + (lx - 27) / OLCEK, -h + (ly - 46) / OLCEK, 56 / OLCEK, 100 / OLCEK);
-  g.clip("evenodd");
-  g.drawImage(K.atlas, p.x, p.y, p.w, p.h, ox, -h, p.w / OLCEK, h);
+  g.translate(a.x, a.y);
+  g.rotate(Math.atan2(b.y - a.y, b.x - a.x) - Math.atan2(p.qy - p.py, p.qx - p.px));
+  kp(g, p, -p.px / OLCEK, -p.py / OLCEK);
   g.restore();
-  if (!f.asili) {
-    const el = [f.x + (ox + (lx - 20) / OLCEK) * k, fy + (-h + (ly - 44) / OLCEK) * k];
-    cizgi(g, [el, [K.L.x, K.L.y - 26]], "#5a4128", 6);
-  }
 }
+const carkKolu = () => ({ x: F.CARK.x + 32 * Math.cos(K.p * 12), y: 915 + 32 * Math.sin(K.p * 12) });
+// Kaptan: kolsuz gövde, omuzdan ve dirsekten dönen kol, elde fener. El fenerin ya da çarkın olduğu yere gider.
+function fenerci(g) {
+  const f = K.f, k = F.olcek(f.z), fy = F.ayakY(f.z), cevirir = f.asili && K.cevir;
+  const yon = cevirir ? Math.sign(F.CARK.x - f.x) || -1 : f.yon || 1;
+  g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.ellipse(f.x, fy, 46 * k, 11 * k, 0, 0, 7); g.fill();
+  const p = KAPTAN[K.yurur ? `yur${Math.floor(K.yol / 14) % 8}` : "dur"];
+  const omuz = { x: F.OMUZ.x, y: -(p.h - p.sy) / OLCEK };
+  const yerel = (d) => ({ x: ((d.x - f.x) * yon) / k, y: (d.y - fy) / k });
+  let el;
+  if (!f.asili) { const a = yerel(K.L); el = { x: a.x, y: a.y - F.ALEV }; }
+  else if (cevirir) el = yerel(carkKolu());
+  else el = { x: omuz.x + 10 + (K.yurur ? Math.sin((K.yol / 112) * 2 * Math.PI) * 18 : 0), y: omuz.y + 103 };
+  // İki kemikli kol: dirsek nerede?
+  const u = F.KOL.ust, o = F.KOL.on, dx = el.x - omuz.x, dy = el.y - omuz.y;
+  const d = Math.max(o - u + 1, Math.min(u + o - 0.5, Math.hypot(dx, dy))), aci = Math.atan2(dy, dx);
+  const bukum = Math.acos(Math.max(-1, Math.min(1, (u * u + d * d - o * o) / (2 * u * d))));
+  const dirsek = { x: omuz.x + u * Math.cos(aci + bukum), y: omuz.y + u * Math.sin(aci + bukum) };
+  const uc = { x: omuz.x + d * Math.cos(aci), y: omuz.y + d * Math.sin(aci) };
+  g.save();
+  g.translate(f.x, fy); g.scale(yon * k, k);
+  kp(g, p, omuz.x - p.sx / OLCEK, -p.h / OLCEK);
+  uzuv(g, KAPTAN.ust, omuz, dirsek);
+  if (!f.asili) fener(g, uc.x, uc.y + F.ALEV);
+  uzuv(g, KAPTAN.on, dirsek, uc);
+  g.restore();
+}
+// (x, y) alevin yeri.
 function fener(g, x, y) {
-  cizgi(g, [[x, y - 30], [x, y - 20]], "#c9a25f", 3);
-  g.drawImage(K.atlas, 678, 750, 42, 70, x - 17, y - 24, 34, 57);
+  const p = KAPTAN.fener;
+  kp(g, p, x - p.qx / OLCEK, y - p.qy / OLCEK);
 }
-
 function ciz() {
   const c = K.kok.querySelector("canvas"), g = c.getContext("2d"), L = K.L, golgeEkrani = K.rol === "golge";
   g.drawImage(K.arka, 0, 0, F.EN, F.BOY);
@@ -412,7 +439,7 @@ function ciz() {
   g.fillStyle = K.mandal ? "#7fd67f" : "#e4573d"; g.beginPath(); g.arc(ux, F.MANDAL.y, 9, 0, 7); g.fill();
 
   fenerci(g);
-  fener(g, L.x, L.y);
+  if (K.f.asili) fener(g, L.x, L.y);
   // Gölge kadın (önde çizilir)
   const o = K.g, kare = Math.floor(K.anim * 10) % 8;
   const havada = o.on < 0 && o.vy !== 0;
