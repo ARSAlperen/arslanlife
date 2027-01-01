@@ -5,7 +5,7 @@ export const EN = 756, BOY = 1344, ZEMIN_Y = 1040;
 export const UZAKLIK = [2.0, 1.55, 1.2]; // yakın, orta, uzak
 export const YUKSEKLIK = [{ dx: 60, h: 31 }, { dx: -20, h: 73 }, { dx: 67, h: 120 }, { dx: 63, h: 217 }]; // yere, aşağı, bel, yukarı (görseldeki lamba yeri)
 export const KAPAK_X = 70, SOL_X = 310, SAG_X = 690, KAPI_X = 640;
-export const ZIPLAMA = 140, HIZ = 230, YERCEKIMI = 2200;
+export const ZIPLAMA = 165, HIZ = 230, YERCEKIMI = 2200;
 
 export const ZEMIN = { x1: 0, x2: 330, y: ZEMIN_Y };
 export const SAG_SEKI = { x1: 540, x2: EN, y: ZEMIN_Y };
@@ -26,7 +26,7 @@ export function golgesi(p, L) {
 export const gecerli = (g) => g.y >= 260 && g.y <= 1010 && Math.min(g.x2, EN) - Math.max(g.x1, 0) >= 90;
 export const basamaklar = (L) => NESNE.map((p) => golgesi(p, L));
 
-export const yeniGolge = (kx = 130) => ({ x: Math.min(kx + 120, 305), y: ZEMIN_Y, vy: 0, on: -1, yon: 1, yurur: false });
+export const yeniGolge = (kx = 130) => ({ x: kx > 150 ? kx - 100 : kx + 120, y: ZEMIN_Y, vy: 0, on: -1, yon: 1, yurur: false });
 
 // giris: { yon: -1|0|1, zipla: bool }. onceki: bir önceki karedeki basamaklar (üstünde durulan gölge kayınca taşır).
 export function adim(g, giris, dt, simdi, onceki) {

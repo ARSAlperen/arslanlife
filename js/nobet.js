@@ -1,16 +1,16 @@
 // Son Nöbet: iki telefonla oynanan ışık ve gölge oyunu (deneme turu, İskele odası).
 // Kendi başına bir bölüm: uygulamadan yalnız { ben, bulut } alır; ileride ayrı uygulamaya taşınabilir.
 // Fenerci'nin telefonu lambayı, Gölge'nin telefonu gölge kadını hesaplar; ikisi birbirine yalnız konum yollar.
-import * as F from "./nobet-fizik.js?v=9.88.0";
-import { PARCA, OLCEK } from "./nobet-parca.js?v=9.88.0";
-import { baglan } from "./nobet-ag.js?v=9.88.0";
+import * as F from "./nobet-fizik.js?v=9.88.1";
+import { PARCA, OLCEK } from "./nobet-parca.js?v=9.88.1";
+import { baglan } from "./nobet-ag.js?v=9.88.1";
 
 const ATLAS = new URL("../nobet/parcalar.webp", import.meta.url).href;
 const ARKA = new URL("../nobet/iskele.jpg", import.meta.url).href;
 const POZ = ["k_yer", "k_alt", "k_bel", "k_ust"];
 const ROL_AD = { fenerci: "Fenerci", golge: "Gölge" };
 const IPUCU = [
-  "Lambayı oynatınca duvardaki gölgeler de oynar. Gölge kadın yalnız onların üstüne basabilir.",
+  "İlk adım: fenerci lambayı Yukarı alsın. Gölge, ▶ basılıyken Zıpla ile korkuluğun gölgesine çıksın.",
   "Tek bir lamba ayarı yetmez. Gölge bir basamakta dururken ayarı değiştirin: basamak onu da taşır.",
   "Kirişi itmek için lamba Uzak olmalı. Önce sekinin gölgesine yaklaşın, sonra uzaklaştırın."
 ];
@@ -75,7 +75,7 @@ function basla(rol, tek) {
   kart("");
   if (!tek) K.ag = baglan({ ben: K.ben, es: K.es, bulut: K.bulut, mesaj: gelen, durum: (d) => { if (K) { K.bag = d; ustYaz(); } } });
   tuslar(); ustYaz();
-  soz(rol === "fenerci" ? "Lambayı alçaltıp yükselt, duvardaki gölgeleri izle." : "Gölgelerin üstüne zıpla. Nereye basacağını fenerci belirler.", 6);
+  soz(rol === "fenerci" ? "Gölge korkuluğun gölgesine zıplayacak. Lambayı yükseltirsen o gölge alçalır." : "▶ basılıyken Zıpla: ilk durağın korkuluğun gölgesi. Yetişemiyorsan fenerci lambayı yükseltsin.", 6);
   K.son = performance.now();
   K.kare = requestAnimationFrame(dongu);
 }
@@ -281,18 +281,19 @@ function ciz() {
     parca(g, "kiris", x, y, ki.w + (270 - ki.w) * t, ki.h);
   }
 
+  // Fenerci
+  const kare = Math.floor(K.anim * 10) % 8;
+  const yurur = K.yurur && K.f.h === 2;
+  const fad = yurur ? `k_yur${kare}` : POZ[K.f.h];
+  kisi(g, fad, K.f.x, F.ZEMIN_Y + 2 - (K.yurur && !yurur ? Math.abs(Math.sin(K.anim * 9)) * 6 : 0));
   // Gölge kadın
-  const o = K.g, kare = Math.floor(K.anim * 10) % 8;
+  const o = K.g;
   const havada = o.on < 0 && o.vy !== 0;
   const gad = havada ? (o.vy < 0 ? "g_zip" : "g_dus") : o.yurur ? `g_yur${kare}` : "g_dur";
   g.shadowColor = "rgba(150,190,255,.75)"; g.shadowBlur = 16;
   kisi(g, gad, o.x, o.y + 2 + (gad === "g_dur" ? Math.sin(K.anim * 2) * 2 : 0), o.yon);
   g.shadowBlur = 0;
 
-  // Fenerci
-  const yurur = K.yurur && K.f.h === 2;
-  const ad = yurur ? `k_yur${kare}` : POZ[K.f.h];
-  kisi(g, ad, K.f.x, F.ZEMIN_Y + 2 - (K.yurur && !yurur ? Math.abs(Math.sin(K.anim * 9)) * 6 : 0));
   g.globalCompositeOperation = "lighter";
   q = g.createRadialGradient(L.x, L.y, 0, L.x, L.y, 46);
   q.addColorStop(0, "rgba(255,215,130,.75)"); q.addColorStop(1, "rgba(255,180,80,0)");
