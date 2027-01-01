@@ -1,9 +1,9 @@
 // Son Nöbet: iki telefonla oynanan ışık ve gölge oyunu (deneme turu, İskele odası).
 // Kendi başına bir bölüm: uygulamadan yalnız { ben, bulut } alır; ileride ayrı uygulamaya taşınabilir.
 // Fenerci'nin telefonu lambayı, Gölge'nin telefonu gölge kadını hesaplar; ikisi birbirine yalnız konum yollar.
-import * as F from "./nobet-fizik.js?v=9.89.2";
-import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.89.2";
-import { baglan } from "./nobet-ag.js?v=9.89.2";
+import * as F from "./nobet-fizik.js?v=9.89.3";
+import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.89.3";
+import { baglan } from "./nobet-ag.js?v=9.89.3";
 
 const ATLAS = new URL("../nobet/parcalar.webp", import.meta.url).href;
 const KAPTAN_RESIM = new URL("../nobet/kaptan.webp", import.meta.url).href;
@@ -33,7 +33,7 @@ const resim = (src) => new Promise((tamam, olmadi) => { const i = new Image(); i
 
 function yeniDurum(tur = 0) {
   const f = F.yeniFenerci();
-  return { tur, f, L: F.lamba(f), g: F.yeniGolge(f.x), gHedef: null, p: 0, mandal: false, kiris: false, son: false, don: null, donKalan: F.DONDURMA, dus: 0, anim: 0, yol: 0, golgeYol: 0, yurur: false, cevir: false };
+  return { tur, f, L: F.lamba(f), g: F.yeniGolge(f.x), gHedef: null, p: 0, mandal: false, kiris: false, son: false, don: null, donKalan: F.DONDURMA, dus: 0, anim: 0, indi: -1, havadaydi: false, yol: 0, golgeYol: 0, yurur: false, cevir: false };
 }
 
 export function ac({ ben, bulut }) {
@@ -363,7 +363,7 @@ function fener(g, x, y) {
 function golgeKadin(g, o, ad) {
   const p = GOLGE[ad];
   g.save();
-  g.translate(o.x, o.y + 2 + (o.yurur ? 0 : Math.sin(K.anim * 2) * 1.5));
+  g.translate(o.x, o.y + 2 + (o.yurur || o.vy ? 0 : Math.sin(K.anim * 2) * 1.5));
   g.scale(o.yon, 1);
   g.drawImage(K.golge, p.x, p.y, p.w, p.h, -p.ax / OLCEK, -p.h / OLCEK, p.w / OLCEK, p.h / OLCEK);
   g.restore();
@@ -456,9 +456,12 @@ function ciz() {
   // Gölge kadın (önde çizilir)
   const o = K.g, kare = Math.floor(K.golgeYol / 20) % 8;
   const havada = o.on < 0 && o.vy !== 0;
+  if (K.havadaydi && !havada) K.indi = K.anim;
+  K.havadaydi = havada;
   g.shadowColor = "rgba(150,190,255,.85)"; g.shadowBlur = 16;
-  if (havada) kisi(g, o.vy < 0 ? "g_zip" : "g_dus", o.x, o.y + 2, o.yon);
-  else golgeKadin(g, o, o.yurur ? `yur${kare}` : "yur7");
+  // Zıplama: parmak ucunda itiş, yükseliş, tepe, iniş, yere konuş.
+  const zip = havada ? (o.vy < -600 ? 1 : o.vy < -180 ? 2 : o.vy < 220 ? 3 : 4) : K.anim - K.indi < 0.14 ? 5 : 0;
+  golgeKadin(g, o, zip ? `zip${zip}` : o.yurur ? `yur${kare}` : "yur7");
   g.shadowBlur = 0;
   g.globalCompositeOperation = "lighter";
   isikla(g, L.x, L.y, 52, "rgba(255,215,130,.75)", "rgba(255,180,80,0)");

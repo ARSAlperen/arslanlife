@@ -1,19 +1,19 @@
 // Akış'ın ilk tasarımı: tam ekran fotoğraf, altta yazı, sağda dört düğme. Aşağı kaydırınca yeni haber, yana kaydırınca aynı haberin derini.
 // Yalnız çizer; durum ve işlevler akis.js'te, yapay zeka soruları akis-sayi.js'te.
-import { tamCumle } from "./akis-sira.js?v=9.89.2";
-import { escapeHtml as e } from "./state.js?v=9.89.2";
-import { turAdi } from "./akis-dergi.js?v=9.89.2";
-import { dil, dildeGoster } from "./akis-dil.js?v=9.89.2";
-import { gecmisOku, zamanSatiri } from "./akis-sayi.js?v=9.89.2";
-import { metinHtml, yarimSatir } from "./akis-yarim.js?v=9.89.2";
-import { boyHtml, rakamHtml } from "./akis-olcu.js?v=9.89.2";
-import { yerVar, yerHtml, yerDugme } from "./akis-yer.js?v=9.89.2";
-import { sekme } from "./akis-simge.js?v=9.89.2";
-import { konuSekmeleri, konuSekmesi, yapimVar, yapimHtml, yapimBaslik, yapimDugme, listeyiKapsar, anDugme } from "./akis-yapim.js?v=9.89.2";
-import { kararHtml } from "./akis-video.js?v=9.89.2";
-import { cubukHtml, videoBozuk } from "./akis-cubuk.js?v=9.89.2";
-import { merdivenHtml, merdivenSozu, sonraHtml, okuduHtml } from "./akis-takip.js?v=9.89.2";
-import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=9.89.2";
+import { tamCumle } from "./akis-sira.js?v=9.89.3";
+import { escapeHtml as e } from "./state.js?v=9.89.3";
+import { turAdi } from "./akis-dergi.js?v=9.89.3";
+import { dil, dildeGoster } from "./akis-dil.js?v=9.89.3";
+import { gecmisOku, zamanSatiri } from "./akis-sayi.js?v=9.89.3";
+import { metinHtml, yarimSatir } from "./akis-yarim.js?v=9.89.3";
+import { boyHtml, rakamHtml } from "./akis-olcu.js?v=9.89.3";
+import { yerVar, yerHtml, yerDugme } from "./akis-yer.js?v=9.89.3";
+import { sekme } from "./akis-simge.js?v=9.89.3";
+import { konuSekmeleri, konuSekmesi, yapimVar, yapimHtml, yapimBaslik, yapimDugme, listeyiKapsar, anDugme } from "./akis-yapim.js?v=9.89.3";
+import { kararHtml } from "./akis-video.js?v=9.89.3";
+import { cubukHtml, videoBozuk } from "./akis-cubuk.js?v=9.89.3";
+import { merdivenHtml, merdivenSozu, sonraHtml, okuduHtml } from "./akis-takip.js?v=9.89.3";
+import { guvenSozu, nedenSozu, yuvalar, kazancSozu } from "./akis-ilgi.js?v=9.89.3";
 
 const YOL = {
   kalp: "M12 20S3.5 14.8 3.5 8.8A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.5 2.5C20.5 14.8 12 20 12 20z",
