@@ -2,14 +2,14 @@
 // Kayıtlar shared.bar içinde, iki telefonda ortaktır. Her kayıt { id, updatedAt, ... }:
 //   d-<malzeme> { v }  var/bitti · puan-<tarif>-<kişi> { y } · olcu-<tarif> { e, t } · yapti-<tarif> { n } · kendi-<zaman> { ad, m, not, deleted }
 // Hangi ekranda olunduğu yalnız bu telefonda (bellekte) durur.
-import { state, saveLocal, todayISO, escapeHtml, partnerProfileId, profileDisplayName } from "./state.js?v=9.88.1";
-import { pushSharedToCloud } from "./firebase.js?v=9.88.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.88.1";
-import { showToast, fotoKucult } from "./ui.js?v=9.88.1";
-import { panelEkle, kutuEkle } from "./panel.js?v=9.88.1";
-import { alisveriseEkle } from "./liste.js?v=9.88.1";
-import { konuMu } from "./suzgec.js?v=9.88.1";
-import { MALZEME, HEP_VAR, YERINE, TATLAR, TARIFLER, ADIMLAR, SURUP_ADIMI, DERSLER } from "./bar-icerik.js?v=9.88.1";
+import { state, saveLocal, todayISO, escapeHtml, partnerProfileId, profileDisplayName } from "./state.js?v=9.89.0";
+import { pushSharedToCloud } from "./firebase.js?v=9.89.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.89.0";
+import { showToast, fotoKucult } from "./ui.js?v=9.89.0";
+import { panelEkle, kutuEkle } from "./panel.js?v=9.89.0";
+import { alisveriseEkle } from "./liste.js?v=9.89.0";
+import { konuMu } from "./suzgec.js?v=9.89.0";
+import { MALZEME, HEP_VAR, YERINE, TATLAR, TARIFLER, ADIMLAR, SURUP_ADIMI, DERSLER } from "./bar-icerik.js?v=9.89.0";
 
 const MAL = Object.fromEntries(MALZEME.map(m => [m.id, m]));
 const ben = () => state.config.profile || "alperen";

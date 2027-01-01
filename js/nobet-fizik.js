@@ -1,36 +1,62 @@
-// Son Nöbet, İskele odası: ışık, gölge ve hareket hesabı. Ekran ve ağ bilmez; tools/nobet_testi.mjs aynı kodu sınar.
+// Son Nöbet, İskele odası: ışık, gölge, hareket ve bulmaca kuralları. Ekran ve ağ bilmez; tools/nobet_testi.mjs aynı kodu sınar.
 // Dünya 756x1344 (arka plan görseli). Duvardaki gölge, gerçek nesnenin lambadan dışarı büyütülmüş kopyasıdır:
-// gölge = lamba + S * (nesne - lamba). Lamba alçalınca gölgeler yükselir, yaklaşınca büyür.
+// gölge = lamba + S * (nesne - lamba). Lamba yükselince gölgeler alçalır; fenerci duvara yaklaşınca büyür.
 export const EN = 756, BOY = 1344, ZEMIN_Y = 1040;
-export const UZAKLIK = [2.0, 1.55, 1.2]; // yakın, orta, uzak
-export const YUKSEKLIK = [{ dx: 60, h: 31 }, { dx: -20, h: 73 }, { dx: 67, h: 120 }, { dx: 63, h: 217 }]; // yere, aşağı, bel, yukarı (görseldeki lamba yeri)
-export const KAPAK_X = 70, SOL_X = 310, SAG_X = 690, KAPI_X = 640;
 export const ZIPLAMA = 165, HIZ = 230, YERCEKIMI = 2200;
+export const X_MIN = 60, X_SOL = 255, X_SAG = 690, KAPI_X = 640;
+export const EL = { x1: 10, x2: 110, y1: 40, y2: 240 }; // lambayı tutan elin gidebildiği yer
+export const DONDURMA = 6; // gölgeyi dondurma süresi (sn)
 
-export const ZEMIN = { x1: 0, x2: 330, y: ZEMIN_Y };
-export const SAG_SEKI = { x1: 540, x2: EN, y: ZEMIN_Y };
-// Gölge düşüren üç gerçek nesne (üst yüzeyleri). Yerleri bilgisayarla arandı: hiçbir tek lamba ayarı yetmiyor.
-export const NESNE = [
-  { ad: "korkuluk", x1: 340, x2: 520, y: 870 },
-  { ad: "konsol", x1: 610, x2: 756, y: 770 },
-  { ad: "seki", x1: 560, x2: 710, y: 680 }
-];
-export const KIRIS_NESNE = 2; // kiriş sekinin üstünde durur
+// Gerçek nesneler (duvardakiler).
+export const KORKULUK = { x1: 330, x2: 470, y: 890 };
+export const MANDAL = { x: 500, y: 850 };
+export const VINC = { en: 110, bas: { x: 500, y: 800 }, son: { x: 400, y: 700 }, hiz: 0.22 };
+export const KIRIS = { x1: 420, x2: 550, y: 590, boy: 41 };
+export const KANCA = { x: 170, lamba: { x: 214, y: 822, s: 1.6 } };
+export const CARK = { x: 80 };
 
-export function isik(kx, h, s) {
-  return { x: kx + h.dx, y: ZEMIN_Y - h.h, s };
+const sinirla = (v, a, b) => Math.max(a, Math.min(b, v));
+export const vincYeri = (p) => ({ x: VINC.bas.x + (VINC.son.x - VINC.bas.x) * p, y: VINC.bas.y + (VINC.son.y - VINC.bas.y) * p });
+// Derinlik: z=0 duvarın dibi, z=1 ön kenar.
+export const ayakY = (z) => 975 + 70 * z;
+export const olcek = (z) => 0.82 + 0.24 * z;
+export const yeniFenerci = () => ({ x: 130, z: 0.6, hx: 40, hy: 55, asili: false, tut: false });
+export function lamba(f) {
+  if (f.asili) return { ...KANCA.lamba };
+  const k = olcek(f.z);
+  return { x: f.x + f.hx * k, y: ayakY(f.z) - f.hy * k, s: 2 - 0.8 * f.z };
 }
-export function golgesi(p, L) {
-  return { x1: L.x + L.s * (p.x1 - L.x), x2: L.x + L.s * (p.x2 - L.x), y: L.y + L.s * (p.y - L.y) };
+// yon: sol çubuk (x yürü, y derinlik), el: sağ çubuk. Hepsi -1..1.
+export function yurut(f, yon, el, dt, koprulu) {
+  return {
+    ...f,
+    x: sinirla(f.x + yon.x * 130 * dt, X_MIN, koprulu ? X_SAG : X_SOL),
+    z: sinirla(f.z + yon.y * 0.8 * dt, 0, 1),
+    hx: f.asili ? f.hx : sinirla(f.hx + el.x * 150 * dt, EL.x1, EL.x2),
+    hy: f.asili ? f.hy : sinirla(f.hy - el.y * 170 * dt, EL.y1, EL.y2)
+  };
 }
-export const gecerli = (g) => g.y >= 260 && g.y <= 1010 && Math.min(g.x2, EN) - Math.max(g.x1, 0) >= 90;
-export const basamaklar = (L) => NESNE.map((p) => golgesi(p, L));
+export const kancada = (f) => Math.abs(f.x - KANCA.x) < 75;
+export const carkta = (f) => f.x < 135;
+
+export const golge = (x1, x2, y, L) => ({ x1: L.x + L.s * (x1 - L.x), x2: L.x + L.s * (x2 - L.x), y: L.y + L.s * (y - L.y) });
+export const nokta = (p, L) => ({ x: L.x + L.s * (p.x - L.x), y: L.y + L.s * (p.y - L.y) });
+export const gecerli = (g) => g.y >= 250 && g.y <= 1030 && Math.min(g.x2, EN) - Math.max(g.x1, 0) >= 80;
+export const VINC_NO = 1;
+// Gölge'nin basabildiği gölgeler: korkuluk ve vinç sandığı. don: dondurulmuş basamak.
+export function basamaklar(L, p, don) {
+  const v = vincYeri(p);
+  const b = [golge(KORKULUK.x1, KORKULUK.x2, KORKULUK.y, L), golge(v.x - VINC.en / 2, v.x + VINC.en / 2, v.y, L)];
+  if (don) b[don.i] = { x1: don.x1, x2: don.x2, y: don.y };
+  return b;
+}
+export const zemin = (koprulu) => ({ x1: 0, x2: koprulu ? EN : 330, y: ZEMIN_Y });
 
 export const yeniGolge = (kx = 130) => ({ x: kx > 150 ? kx - 100 : kx + 120, y: ZEMIN_Y, vy: 0, on: -1, yon: 1, yurur: false });
 
-// giris: { yon: -1|0|1, zipla: bool }. onceki: bir önceki karedeki basamaklar (üstünde durulan gölge kayınca taşır).
-export function adim(g, giris, dt, simdi, onceki) {
-  const o = { ...g };
+// giris: { yon: -1..1, zipla: bool }. onceki: bir önceki karedeki basamaklar (üstünde durulan gölge kayınca taşır).
+export function adim(g, giris, dt, simdi, onceki, koprulu) {
+  const o = { ...g }, z = zemin(koprulu);
   let yer = null; // üstünde durulan yüzey
   if (o.on >= 0) {
     const a = onceki[o.on], b = simdi[o.on];
@@ -40,13 +66,13 @@ export function adim(g, giris, dt, simdi, onceki) {
       if (o.x >= b.x1 - 18 && o.x <= b.x2 + 18) yer = b;
     }
     if (!yer) o.on = -1;
-  } else if (o.vy === 0 && o.y === ZEMIN_Y && o.x <= ZEMIN.x2 + 10) yer = ZEMIN;
-  o.yurur = giris.yon !== 0;
-  if (giris.yon) o.yon = giris.yon;
-  o.x = Math.max(20, Math.min(EN - 20, o.x + giris.yon * HIZ * dt));
+  } else if (o.vy === 0 && o.y === ZEMIN_Y && o.x <= z.x2 + 10) yer = z;
+  o.yurur = Math.abs(giris.yon) > 0.15;
+  if (o.yurur) o.yon = Math.sign(giris.yon);
+  o.x = sinirla(o.x + (o.yurur ? giris.yon : 0) * HIZ * dt, 20, EN - 20);
   if (yer) {
     if (giris.zipla) { o.vy = -Math.sqrt(2 * YERCEKIMI * ZIPLAMA); o.on = -1; yer = null; }
-    else if (o.x < yer.x1 - 18 || o.x > yer.x2 + (yer === ZEMIN ? 10 : 18)) { o.on = -1; yer = null; }
+    else if (o.x < yer.x1 - 18 || o.x > yer.x2 + 18) { o.on = -1; yer = null; }
     else o.vy = 0;
   }
   if (!yer) {
@@ -58,16 +84,25 @@ export function adim(g, giris, dt, simdi, onceki) {
       simdi.forEach((b, i) => {
         if (gecerli(b) && y0 <= b.y + 2 && o.y >= b.y && o.x >= b.x1 - 15 && o.x <= b.x2 + 15 && (!en || b.y < en.y)) en = { y: b.y, i };
       });
-      if (!en && y0 <= ZEMIN_Y + 2 && o.y >= ZEMIN_Y && o.x <= ZEMIN.x2 + 10) en = { y: ZEMIN_Y, i: -1 };
+      if (!en && y0 <= ZEMIN_Y + 2 && o.y >= ZEMIN_Y && o.x <= z.x2 + 10) en = { y: ZEMIN_Y, i: -1 };
       if (en) { o.y = en.y; o.vy = 0; o.on = en.i; }
     }
   }
   return o;
 }
 
-// Kirişi itebilir mi? Gölgesi ancak lamba uzaktayken ondan küçüktür.
-export function itme(g, L) {
-  if (g.on !== KIRIS_NESNE) return { olur: false, neden: "Kirişin gölgesine ulaşman gerek." };
-  if (L.s > 1.25) return { olur: false, neden: "Kirişin gölgesi senden büyük. Lamba uzaklaşmalı." };
-  return { olur: true, neden: "" };
+// Gölge'nin eli yetişiyor mu? Gerçek nesnenin gölgesine dokununca nesne de hareket eder.
+export function mandalda(g, L) {
+  const m = nokta(MANDAL, L);
+  return g.vy === 0 && Math.abs(g.x - m.x) < 140 && Math.abs(g.y - 70 - m.y) < 90;
+}
+export function kiriste(g, L) {
+  const k = golge(KIRIS.x1, KIRIS.x2, KIRIS.y, L), boy = KIRIS.boy * L.s;
+  return g.vy === 0 && g.x > k.x1 - 80 && g.x < k.x2 + 40 && g.y - 70 > k.y - 60 && g.y - 70 < k.y + boy + 60;
+}
+// Düşen gölge nereden devam eder: vinç yola çıktıysa vincin gölgesinden, yoksa fenercinin yanından.
+export function donus(f, L, p, kiris) {
+  const v = basamaklar(L, p)[VINC_NO];
+  if ((kiris || p > 0.05) && gecerli(v)) return { x: sinirla((v.x1 + v.x2) / 2, 20, EN - 20), y: v.y, vy: 0, on: VINC_NO, yon: 1, yurur: false };
+  return yeniGolge(Math.min(f.x, X_SOL));
 }

@@ -1,6 +1,6 @@
 // Tema Motoru (100/#94) & Güncelleme Günlüğü (100/#100) — Dalga 1
-import { APP_VERSION, escapeHtml } from "./state.js?v=9.88.1";
-import { showToast, haptic, hapticAcik } from "./ui.js?v=9.88.1";
+import { APP_VERSION, escapeHtml } from "./state.js?v=9.89.0";
+import { showToast, haptic, hapticAcik } from "./ui.js?v=9.89.0";
 
 const TEMA_KEY = "arslanlife_tema_modu";
 
@@ -13,6 +13,13 @@ const TEMALAR = [
 
 // Yeni sürümde kullanıcının göreceği bir şey değiştiyse en üste bir grup ekle (AI_KURALLARI.md §5).
 const SURUM_NOTLARI = [
+  {
+    baslik: "Son Nöbet: yeni İskele (9.89)",
+    maddeler: [
+      "Oyunun üstünde saydam çubuklar: fenerci her yöne yürür, lambayı tutan eli ayrı oynatır.",
+      "Lambayı kancaya asma, çarkla vinç, gölgeyi dondurma; sıradaki iş ekranda yazar."
+    ]
+  },
   {
     baslik: "Son Nöbet (9.88)",
     maddeler: [

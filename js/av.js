@@ -1,8 +1,8 @@
 // Bilet Avı: takip edilen ülkeler, bulunan fiyatlar, izin takvimi ve ana ekran uyarısı. Taramayı scripts/ucak_avi.py yapar.
-import { state, saveLocal, escapeHtml as e, todayISO } from "./state.js?v=9.88.1";
-import { pushSharedToCloud, radarOku } from "./firebase.js?v=9.88.1";
-import { showToast } from "./ui.js?v=9.88.1";
-import { kapiAcik, kapiAdres } from "./jarvis-kapi.js?v=9.88.1";
+import { state, saveLocal, escapeHtml as e, todayISO } from "./state.js?v=9.89.0";
+import { pushSharedToCloud, radarOku } from "./firebase.js?v=9.89.0";
+import { showToast } from "./ui.js?v=9.89.0";
+import { kapiAcik, kapiAdres } from "./jarvis-kapi.js?v=9.89.0";
 
 // Ad, arama sözleri (e-posta için) ve varsayılanlar; eşikler scripts/ucak_avi.py ULKE ile aynıdır.
 const ULKE = {

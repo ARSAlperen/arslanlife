@@ -1,8 +1,8 @@
 // Kaçış hikâyesi: iki telefonun farklı şey gördüğü 12 bölümlük ortak oyun. Bulmacalar tohumdan üretilir, iki telefonda aynıdır.
 // Kayıtlar shared.oyun içinde: "masa-kac" { o, b: bölüm, r: adım, d: deneme, son: mesaj } ve "masa-km-<kişi>" { o, k: "b.r.d", v }.
-import { D } from "./oyun-kap.js?v=9.88.1";
-import { panelEkle } from "./panel.js?v=9.88.1";
-import { BOLUMLER, tohum } from "./masa-kacis-bulmaca.js?v=9.88.1";
+import { D } from "./oyun-kap.js?v=9.89.0";
+import { panelEkle } from "./panel.js?v=9.89.0";
+import { BOLUMLER, tohum } from "./masa-kacis-bulmaca.js?v=9.89.0";
 
 const AD = { alperen: "Alperen", zeynep: "Zeynep" }, KISI = ["alperen", "zeynep"];
 const kayit = () => { const p = D.kayit("masa-kac"); return p?.o ? p : null; };
