@@ -1,13 +1,15 @@
 // Son Nöbet: iki telefonla oynanan ışık ve gölge oyunu (deneme turu, İskele odası).
 // Kendi başına bir bölüm: uygulamadan yalnız { ben, bulut } alır; ileride ayrı uygulamaya taşınabilir.
 // Fenerci'nin telefonu lambayı, Gölge'nin telefonu gölge kadını hesaplar; ikisi birbirine yalnız konum yollar.
-import * as F from "./nobet-fizik.js?v=9.89.1";
-import { PARCA, OLCEK, KAPTAN } from "./nobet-parca.js?v=9.89.1";
-import { baglan } from "./nobet-ag.js?v=9.89.1";
+import * as F from "./nobet-fizik.js?v=9.89.2";
+import { PARCA, OLCEK, KAPTAN } from "./nobet-parca.js?v=9.89.2";
+import { baglan } from "./nobet-ag.js?v=9.89.2";
 
 const ATLAS = new URL("../nobet/parcalar.webp", import.meta.url).href;
 const KAPTAN_RESIM = new URL("../nobet/kaptan.webp", import.meta.url).href;
 const ARKA = new URL("../nobet/iskele.jpg", import.meta.url).href;
+// Yürüyüş kareleri: çizimdeki iki çömelmiş kare (1 ve 5) kullanılmaz.
+const GOLGE_ADIM = [0, 2, 3, 4, 6, 7];
 const ROL_AD = { fenerci: "Fenerci", golge: "Gölge" };
 // Sıradaki iş: [fenerciye, gölgeye]
 const HEDEF = [
@@ -32,7 +34,7 @@ const resim = (src) => new Promise((tamam, olmadi) => { const i = new Image(); i
 
 function yeniDurum(tur = 0) {
   const f = F.yeniFenerci();
-  return { tur, f, L: F.lamba(f), g: F.yeniGolge(f.x), gHedef: null, p: 0, mandal: false, kiris: false, son: false, don: null, donKalan: F.DONDURMA, dus: 0, anim: 0, yol: 0, yurur: false, cevir: false };
+  return { tur, f, L: F.lamba(f), g: F.yeniGolge(f.x), gHedef: null, p: 0, mandal: false, kiris: false, son: false, don: null, donKalan: F.DONDURMA, dus: 0, anim: 0, yol: 0, golgeYol: 0, yurur: false, cevir: false };
 }
 
 export function ac({ ben, bulut }) {
@@ -209,6 +211,9 @@ function guncelle(dt) {
   K.sonKonum = { x: K.f.x, z: K.f.z };
   if (gidilen > 0.15) { K.yol += Math.min(gidilen, 8); K.durma = 0; } else K.durma = (K.durma || 0) + dt;
   K.yurur = K.durma < 0.12;
+  const onceG = K.sonGolge ?? K.g.x, adimG = Math.abs(K.g.x - onceG);
+  K.sonGolge = K.g.x;
+  if (K.g.vy === 0 && adimG < 20) K.golgeYol += adimG;
 
   // Lamba hedefe yumuşakça kayar; gölgeler de onunla.
   // Eldeyken fener kaptanla birlikte gider; yalnız elin kendi hareketi yumuşatılır.
@@ -441,7 +446,7 @@ function ciz() {
   fenerci(g);
   if (K.f.asili) fener(g, L.x, L.y);
   // Gölge kadın (önde çizilir)
-  const o = K.g, kare = Math.floor(K.anim * 10) % 8;
+  const o = K.g, kare = GOLGE_ADIM[Math.floor(K.golgeYol / 23) % GOLGE_ADIM.length];
   const havada = o.on < 0 && o.vy !== 0;
   const gad = havada ? (o.vy < 0 ? "g_zip" : "g_dus") : o.yurur ? `g_yur${kare}` : "g_dur";
   g.shadowColor = "rgba(150,190,255,.85)"; g.shadowBlur = 16;

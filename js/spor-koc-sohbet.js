@@ -1,15 +1,15 @@
 // Spor AI Koç (çok turlu canlı sohbet) — js/spor.js'ten ayrılmış modül.
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.89.1";
-import { pushPersonalToCloud } from "./firebase.js?v=9.89.1";
-import { callGemini } from "./gemini.js?v=9.89.1";
-import { showToast } from "./ui.js?v=9.89.1";
-import { hareketBaglami } from "./hareket.js?v=9.89.1";
-import { isKocActive, canliOzet, kocCevapYaz } from "./koc.js?v=9.89.1";
-import { programOzeti } from "./program.js?v=9.89.1";
-import { getDayNutrition } from "./beslenme.js?v=9.89.1";
-import { PHASES, getPhase, getPlateau, getMuscleMap, donemTip } from "./antrenor.js?v=9.89.1";
-import { isTum, ustAcik, korumaSozu } from "./tum-vucut.js?v=9.89.1";
-import { adimDurumu } from "./tum-program.js?v=9.89.1";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName } from "./state.js?v=9.89.2";
+import { pushPersonalToCloud } from "./firebase.js?v=9.89.2";
+import { callGemini } from "./gemini.js?v=9.89.2";
+import { showToast } from "./ui.js?v=9.89.2";
+import { hareketBaglami } from "./hareket.js?v=9.89.2";
+import { isKocActive, canliOzet, kocCevapYaz } from "./koc.js?v=9.89.2";
+import { programOzeti } from "./program.js?v=9.89.2";
+import { getDayNutrition } from "./beslenme.js?v=9.89.2";
+import { PHASES, getPhase, getPlateau, getMuscleMap, donemTip } from "./antrenor.js?v=9.89.2";
+import { isTum, ustAcik, korumaSozu } from "./tum-vucut.js?v=9.89.2";
+import { adimDurumu } from "./tum-program.js?v=9.89.2";
 
 let _renderSpor = () => {};
 let _getWeeklyStats = () => ({ completed: 0, target: 4, totalVol: 0 });

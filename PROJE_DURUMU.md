@@ -41,6 +41,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 2 Ocak 2027, Claude (v9.89.2): Son Nöbet gölge yürüyüşü: çömelmiş iki kare atıldı, gövde hizalandı, kopuk kırıntılar silindi, adımlar yola bağlı.
 - 2 Ocak 2027, Claude (v9.89.1): Son Nöbet kaptanı parçalı kukla oldu (Gemini görselleri, `nobet/kaptan.webp`): iki kemikli kol, yöne dönme, yola bağlı adımlar.
 - 2 Ocak 2027, Claude (v9.89.0): Son Nöbet İskele odası yeniden kuruldu (onaylı konsept): serbest yürüme ve derinlik, lamba eli, kanca, çark ve vinç, mandal, gölge dondurma, ışık çizgileri, zıplama yayı, saydam çubuklar. Yalnız İskele; diğer bölümler Alperen onaylayınca.
 - 2 Ocak 2027, Claude (v9.88.1): Son Nöbet ilk oyunda takıldılar: ilk basamağa tek ayarla çıkılıyordu ve gölge kadın fenercinin arkasında kayboluyordu. Zıplama 140→165, gölge önde çizilir ve yanına döner, ilk ipucu açık (`js/nobet.js`, `js/nobet-fizik.js`).

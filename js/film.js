@@ -1,19 +1,19 @@
 // Film ve dizi: tek sayfa. Arama, bu akşamın önerisi, kaldığınız yer, favori rafları, listeler ve film sayfası burada çizilir.
 // Veri film-veri.js'te; gizli seçim ve puan film-gece.js, puanlama destesi film-deste.js, defter film-defter.js, keşif film-kesif.js, abonelik ve resimden ekleme film-akil.js içindedir.
-import { copeAt } from "./cop.js?v=9.89.1";
-import { azFilmKitapBagHtml } from "./akis-zeka.js?v=9.89.1";
-import { callGemini } from "./gemini.js?v=9.89.1";
-import { metinSuz } from "./suzgec.js?v=9.89.1";
-import { eseBildir } from "./jarvis-beyin.js?v=9.89.1";
-import { pushSharedToCloud } from "./firebase.js?v=9.89.1";
+import { copeAt } from "./cop.js?v=9.89.2";
+import { azFilmKitapBagHtml } from "./akis-zeka.js?v=9.89.2";
+import { callGemini } from "./gemini.js?v=9.89.2";
+import { metinSuz } from "./suzgec.js?v=9.89.2";
+import { eseBildir } from "./jarvis-beyin.js?v=9.89.2";
+import { pushSharedToCloud } from "./firebase.js?v=9.89.2";
 import {
   cikmadi, hepsiCikti, bolumBekle, yayinGunu, kodOku, state, saveLocal, escapeHtml, todayISO, showToast, IS, filmIs, tik, cagir, filmCizHook, anahtar, filmAl, filmAyar, kaydet, ben, es, adi, canli, filmler, esFilmler, uygun, sureYaz, saatYaz, gunYaz, puanSayi, disPuan, disPuanLink,
   afisRenk, buyukAfis, afisIc, kucukAfis, bizimPlatform, platformlar, platformSimge, platformSimgeler, platformsuz, abonelikler, platformAdi, tmdb, tmdbAcik, listeKaydi, detayGetir, detayIsle, ozFilm, filmTazele, filmBul, esBul, filmEkle, izlemeYaz, izlemeler, getCoupleFilmMatches, esIstiyor,
   sezonBolum, sonrakiBolum, bolumSay, bolumSira, bolumYaz, acikSeans, seansBasla, seansBitir, seansSil, ortakYaz, izledikYaz, bolumBirlikte, seansIsle, yeniId, turler, nedenSize, ortakUyum, benimZevk, ayniFilm, tmdbVar, filmTur, seanslar
-} from "./film-veri.js?v=9.89.1";
-import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.89.1";
-import { tamKapat, tamAd, tamCiz, tamTazele, tamKapaninca, yaz, yamala } from "./film-tam.js?v=9.89.1";
-import { fetchWithTimeout } from "./ui.js?v=9.89.1";
+} from "./film-veri.js?v=9.89.2";
+import { aiSor, havuzL, havuzTazele, tmdbBul, tamamla, vakteUyar } from "./film-oneri.js?v=9.89.2";
+import { tamKapat, tamAd, tamCiz, tamTazele, tamKapaninca, yaz, yamala } from "./film-tam.js?v=9.89.2";
+import { fetchWithTimeout } from "./ui.js?v=9.89.2";
 
 export { getCoupleFilmMatches };
 
