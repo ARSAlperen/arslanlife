@@ -1,17 +1,17 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.87.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.87.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.87.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=9.87.0";
-import { logOlay } from "./olaylar.js?v=9.87.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.87.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.87.1";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.87.1";
+import { preserveInputsDuring, showToast } from "./ui.js?v=9.87.1";
+import { logOlay } from "./olaylar.js?v=9.87.1";
 import {
   registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, lokmaTahmin, listeTahmin, listeBasvuru, OLCU_ISTEK, ogunDuzeltmeleri, duzeltmeAnahtari, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=9.87.0";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.87.0";
-import { isTum } from "./tum-vucut.js?v=9.87.0";
-import { tabakHtml } from "./tabak.js?v=9.87.0";
-import { mutfakHtml } from "./mutfak.js?v=9.87.0";
-import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.87.0";
-import { bzOzetHapHtml, bzDinamikSuHedefi, bzSuBildirimAcik, bzOgunKafeinKontrol, bzOneriGuncelle, bzBarkodKiyasCiz, bzBarkodKiyasBaslat } from "./beslenme-zeka.js?v=9.87.0";
+} from "./mikro.js?v=9.87.1";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.87.1";
+import { isTum } from "./tum-vucut.js?v=9.87.1";
+import { tabakHtml } from "./tabak.js?v=9.87.1";
+import { mutfakHtml } from "./mutfak.js?v=9.87.1";
+import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.87.1";
+import { bzOzetHapHtml, bzDinamikSuHedefi, bzSuBildirimAcik, bzOgunKafeinKontrol, bzOneriGuncelle, bzBarkodKiyasCiz, bzBarkodKiyasBaslat } from "./beslenme-zeka.js?v=9.87.1";
 
 
 // Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).
@@ -810,14 +810,19 @@ const COUNT_ALL_RE = new RegExp(MEAL_COUNTABLE_RE.source, "giu");
 // "2 yumurta, 1 dilim ekmek" tek bir şeyin iki adedi değildir: + / − bütün öğünü katlamasın.
 const cokluOgun = (ad) => /[,;+&]|\sve\s|\sile\s/i.test(ad) || (ad.match(COUNT_ALL_RE) || []).length > 1;
 
+const SOZLE_ADET = { "yarım": 0.5, bir: 1, iki: 2, "üç": 3, "dört": 4, "beş": 5 };
+const SOZLE_ADET_RE = /^(yarım|bir|iki|üç|dört|beş)\s+(adet|tane|dilim|porsiyon|bardak|fincan|kase|tabak|kaşık)(?=$|[^\p{L}])/iu;
+
 function detectMealPortion(m) {
-  if (m.lokma) return null;
-  if (!m) return null;
+  if (!m || m.lokma) return null; // ısırık toplamı kendi parçalarından hesaplanır
   let qty = Number(m.qty);
   let unit = typeof m.unit === "string" ? m.unit.trim() : "";
-  if (!(qty > 0 && unit)) {
-    if (cokluOgun(String(m.name || ""))) return null;
-    const sources = [m.note || "", m.name || ""];
+  // Gramla yazılanı yarımşar artırmanın anlamı yok: porsiyon sayılır.
+  const gramli = /^(g|gr|gram|ml)$/i.test(unit);
+  if (gramli) { qty = 0; unit = ""; }
+  if (!(qty > 0 && unit) && !cokluOgun(String(m.name || ""))) {
+    const soz = String(m.name || "").match(SOZLE_ADET_RE);
+    const sources = [m.note || "", m.name || "", soz ? `${SOZLE_ADET[soz[1].toLocaleLowerCase("tr-TR")]} ${soz[2]}` : ""];
     for (const s of sources) {
       if ((String(s).match(COUNT_ALL_RE) || []).length > 1) continue;
       const match = String(s).match(MEAL_COUNTABLE_RE);
@@ -831,8 +836,9 @@ function detectMealPortion(m) {
       }
     }
   }
-  if (!(qty > 0 && unit)) return null;
-  const unitBase = (m.unitBase && Number(m.unitBase.kcal) >= 0)
+  // Sayısı anlaşılmayan ya da birkaç yiyecekli öğün, bütünüyle bir porsiyondur.
+  if (!(qty > 0 && unit)) { qty = 1; unit = "porsiyon"; }
+  const unitBase = (!gramli && m.unitBase && Number(m.unitBase.kcal) >= 0)
     ? m.unitBase
     : birimDeger(m, qty);
   return { qty, unit, unitBase };
@@ -844,7 +850,7 @@ export function adjustMealQty(id, delta) {
   if (!m) return;
   const portion = detectMealPortion(m);
   if (!portion) return;
-  const nextQty = Math.round((portion.qty + delta) * 10) / 10;
+  const nextQty = Math.round((portion.qty + delta) * 100) / 100;
   if (nextQty <= 0) {
     showToast("Silmek için ✕ butonunu kullan");
     return;
@@ -857,18 +863,15 @@ export function adjustMealQty(id, delta) {
   m.protein = Math.max(0, Math.round(m.unitBase.protein * nextQty));
   m.carbs = Math.max(0, Math.round(m.unitBase.carbs * nextQty));
   m.fat = Math.max(0, Math.round(m.unitBase.fat * nextQty));
-  const unitKcal = Math.round(m.unitBase.kcal);
-  if (m.note && MEAL_COUNTABLE_RE.test(m.note)) {
-    m.note = m.note.replace(MEAL_COUNTABLE_RE, (full, numStr, unitStr) => {
-      const idx = full.indexOf(numStr);
-      return full.slice(0, idx) + String(nextQty) + full.slice(idx + numStr.length);
-    });
-  } else {
-    m.note = `${nextQty} ${m.unit} × ~${unitKcal} kcal`;
+  // Notta aynı birimin sayısı varsa o, kaynaklı listede gramaj da güncellenir; gerisi olduğu gibi kalır.
+  const es = String(m.note || "").match(MEAL_COUNTABLE_RE);
+  if (es && (String(m.note).match(COUNT_ALL_RE) || []).length === 1 && es[2].toLowerCase().replace(/\s+/g, " ") === m.unit) {
+    m.note = m.note.replace(MEAL_COUNTABLE_RE, (full, numStr) => full.replace(numStr, nextQty.toLocaleString("tr-TR")));
   }
+  if (m.source === "liste" && m.note) m.note = m.note.replace(/(\d+) g(?= \()/g, (_, g) => `${Math.round(g * nextQty / portion.qty)} g`);
   saveLocal();
   pushPersonalToCloud();
-  showToast(`${delta > 0 ? "➕" : "➖"} ${m.name}: ${nextQty} ${m.unit} (${m.kcal} kcal)`, { type: "success", duration: 2200 });
+  showToast(`${delta > 0 ? "➕" : "➖"} ${m.name}: ${nextQty.toLocaleString("tr-TR")} ${m.unit} (${m.kcal} kcal)`, { type: "success", duration: 2200 });
   onAfterNutritionChange();
 }
 
@@ -1365,9 +1368,9 @@ function ogunListeHtml(day) {
           <div class="row" style="margin-top:6px;gap:6px;">
             ${portion ? `
               <div style="display:inline-flex;align-items:center;gap:2px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.32);border-radius:999px;padding:2px 3px;">
-                <button class="btn btn-xs btn-ghost" style="min-width:28px;height:26px;padding:0;border-radius:999px;font-weight:800;font-size:14px;" title="1 ${escapeHtml(portion.unit)} azalt" onclick="adjustMealQty(${m.id}, -1)" ${portion.qty - 1 <= 0 ? "disabled" : ""}>−</button>
+                <button class="btn btn-xs btn-ghost" style="min-width:28px;height:26px;padding:0;border-radius:999px;font-weight:800;font-size:14px;" title="Yarım ${escapeHtml(portion.unit)} azalt" onclick="adjustMealQty(${m.id}, -0.5)" ${portion.qty - 0.5 <= 0 ? "disabled" : ""}>−</button>
                 <span style="font-size:12px;font-weight:700;padding:0 6px;color:#e9d5ff;white-space:nowrap;">${portion.qty.toLocaleString("tr-TR")} ${escapeHtml(portion.unit)}</span>
-                <button class="btn btn-xs btn-ghost" style="min-width:28px;height:26px;padding:0;border-radius:999px;font-weight:800;font-size:14px;color:#6ee7b7;" title="1 ${escapeHtml(portion.unit)} artır" onclick="adjustMealQty(${m.id}, 1)">+</button>
+                <button class="btn btn-xs btn-ghost" style="min-width:28px;height:26px;padding:0;border-radius:999px;font-weight:800;font-size:14px;color:#6ee7b7;" title="Yarım ${escapeHtml(portion.unit)} artır" onclick="adjustMealQty(${m.id}, 0.5)">+</button>
               </div>` : ""}
             <div style="display:flex;gap:5px;flex-shrink:0;margin-left:auto;">
               <button class="btn btn-xs ${paylasilan === m.id ? "btn-cyan" : "btn-ghost"}" title="İkimiz de yedik" onclick="togglePaylas(${m.id})">👫</button>

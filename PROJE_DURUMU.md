@@ -11,6 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
+| Claude | Beslenme: her öğünde porsiyon düğmesi, yarımşar (v9.87.1) | `js/beslenme.js`, `tools/porsiyon_testi.mjs` | PR açık |
 | Claude | Beslenme: kaynaklı yiyecek listesi, ölçüler, düzeltme hafızası (v9.87.0) | `js/yiyecek-listesi.js`, `js/mikro.js`, `js/beslenme.js`, `js/beslenme-zeka.js`, `js/disari-ogun.js`, `tools/yiyecek_testi.mjs` | PR açık |
 | Claude | **Bar** (Keyif kutusu ve Mutfak kartı): evdekilerle içki, adım adım tarif, okul, puan (v9.82.0) | `js/bar.js`, `js/bar-icerik.js`, `js/app.js`, `js/anaekran.js`, `js/mutfak.js`, `js/state.js`, `js/firebase.js`, `css/style.css` sonu, `tools/bar_testi.mjs` | PR açık |
 | Claude | "Neler Değişti?" penceresi açılışta çıkmaz, yalnız Ayarlar'dan; notlar güncellendi (v9.81.1) | `js/yenilik.js`, `js/app.js`, `AI_KURALLARI.md` | PR açık |
@@ -39,6 +40,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 1 Ocak 2027, Claude (v9.87.1): Öğün satırındaki − / + artık her öğünde var ve yarım adım değiştirir; sayısı anlaşılmayan ya da karışık öğün "1 porsiyon" sayılır. Tek ısırık toplamında yok (parçalarından hesaplanır).
 - 1 Ocak 2027, Claude (v9.87.0): Kalori doğruluğu. Yeni `js/yiyecek-listesi.js` (235 yiyecek, gramaj + kaynak; USDA satırları TempoLife derlemesinden CC-BY-4.0, "y" satırları yaklaşık). Yazının tamamı listede tanınıyorsa yapay zekâya sorulmaz; göz kararı ölçüler (kibrit kutusu, iskambil destesi…); elle düzeltilen sayılar hatırlanır (`m.duzeltme`). Öğün satırında not her zaman görünür (`js/beslenme.js`). JARVIS'in eklediği öğünler hâlâ kendi tahminini kullanıyor.
 - 1 Ocak 2027, Claude (v9.86.0): Masa gecesinde fiyat kartı “Kaça patlar?” oldu (12 yeni soru); Luna'nın sırrı “yastik” yazımını doğru sayıyor.
 - 31 Aralık 2026, Claude (v9.85.0): Masa gecesi > Kaçış hikâyesi (`js/masa-kacis.js`, bulmacalar `js/masa-kacis-bulmaca.js`): iki telefonun farklı şey gördüğü 12 bölüm. Kayıtlar `masa-kac`, `masa-km-*`. İki gerçek telefonda denenmedi.

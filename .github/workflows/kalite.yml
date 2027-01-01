@@ -59,6 +59,9 @@ jobs:
       - name: Yiyecek listesi testi (gramaj, göz kararı ölçü, düzeltme)
         run: node --import ./tools/bolum_testi/reg.mjs tools/yiyecek_testi.mjs
 
+      - name: Porsiyon düğmesi testi (her öğünde, yarımşar)
+        run: node --import ./tools/bolum_testi/reg.mjs tools/porsiyon_testi.mjs
+
       - name: Bar testi (dolap, öneri, okul)
         run: node --import ./tools/bolum_testi/reg.mjs tools/bar_testi.mjs
 
