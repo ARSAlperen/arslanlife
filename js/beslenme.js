@@ -1,17 +1,17 @@
-import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.86.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.86.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.86.0";
-import { preserveInputsDuring, showToast } from "./ui.js?v=9.86.0";
-import { logOlay } from "./olaylar.js?v=9.86.0";
+import { state, saveLocal, todayISO, escapeHtml, profileDisplayName, partnerProfileId } from "./state.js?v=9.87.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.87.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.87.0";
+import { preserveInputsDuring, showToast } from "./ui.js?v=9.87.0";
+import { logOlay } from "./olaylar.js?v=9.87.0";
 import {
-  registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, lokmaTahmin, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
-} from "./mikro.js?v=9.86.0";
-import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.86.0";
-import { isTum } from "./tum-vucut.js?v=9.86.0";
-import { tabakHtml } from "./tabak.js?v=9.86.0";
-import { mutfakHtml } from "./mutfak.js?v=9.86.0";
-import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.86.0";
-import { bzOzetHapHtml, bzDinamikSuHedefi, bzSuBildirimAcik, bzOgunKafeinKontrol, bzOneriGuncelle, bzBarkodKiyasCiz, bzBarkodKiyasBaslat } from "./beslenme-zeka.js?v=9.86.0";
+  registerMikroHook, mikroKartHtml, mikroOzet, mikroOku, icerikOku, mikroCarp, yerelTahmin, lokmaTahmin, listeTahmin, listeBasvuru, OLCU_ISTEK, ogunDuzeltmeleri, duzeltmeAnahtari, gunMikro, kisiTuru, katla, MIKRO_ISTEK, MIKRO_ORNEK
+} from "./mikro.js?v=9.87.0";
+import { isStrengthEntry, addDaysISO } from "./antrenor.js?v=9.87.0";
+import { isTum } from "./tum-vucut.js?v=9.87.0";
+import { tabakHtml } from "./tabak.js?v=9.87.0";
+import { mutfakHtml } from "./mutfak.js?v=9.87.0";
+import { isirikHtml, ikiTabakHtml, ogunZekaHtml } from "./ogun-zeka.js?v=9.87.0";
+import { bzOzetHapHtml, bzDinamikSuHedefi, bzSuBildirimAcik, bzOgunKafeinKontrol, bzOneriGuncelle, bzBarkodKiyasCiz, bzBarkodKiyasBaslat } from "./beslenme-zeka.js?v=9.87.0";
 
 
 // Eşin hedefi de hesaplanabilsin diye profil ve kayıt dışarıdan verilebilir (js/mutfak.js).
@@ -663,7 +663,8 @@ export function clearMealPhoto() {
 // Metin ve/veya fotoğraftan tek seferde makro + vitamin + malzeme çıkarır.
 async function aiOgun(text, imgB64, imgMime) {
   const prompt = `Aşağıdaki öğünün (metin ve/veya fotoğraf) TOPLAM kalori, protein, karbonhidrat, yağ, vitamin ve mineral değerlerini Türkiye porsiyonlarına göre gerçekçi hesapla.
-ÖNEMLİ: Adet, dilim, gram veya porsiyon sayısını MUTLAKA çarp (örneğin "5 tane paçanga böreği" tek adet değil, 5 adedin toplam kalorisi ~1100-1300 kcal olmalıdır).
+${OLCU_ISTEK}
+${listeBasvuru(text) ? `Yazıda geçen şu besinlerde bu değerleri esas al:\n${listeBasvuru(text)}\n` : ""}ÖNEMLİ: Adet, dilim, gram veya porsiyon sayısını MUTLAKA çarp (örneğin "5 tane paçanga böreği" tek adet değil, 5 adedin toplam kalorisi ~1100-1300 kcal olmalıdır).
 Eğer öğün tek bir sayılabilir yiyecekse (adet, tane, dilim, porsiyon, bardak, fincan, kase, kaşık, ölçek, parça, paket, köfte, yumurta vb.) "qty" (sayı) ve "unit" (birim) alanlarını da doldur; birden çok farklı yiyecek varsa null bırak.
 ${MIKRO_ISTEK}
 Fotoğrafta veya metinde yiyecek/içecek yoksa {"yok":true} dön.
@@ -692,6 +693,17 @@ SADECE şu JSON formatında yanıt ver:
 }
 
 const MAKRO = ["kcal", "protein", "carbs", "fat"];
+
+// Yapay zekâya sormadan önce: kişinin kendi düzeltmesi, sonra kaynaklı liste.
+function hazirOgun(text, duzeltmeyeBak = true) {
+  const ad = text.charAt(0).toLocaleUpperCase("tr-TR") + text.slice(1);
+  const d = duzeltmeyeBak && ogunDuzeltmeleri().get(duzeltmeAnahtari(text));
+  if (d) return { name: ad, ...Object.fromEntries(MAKRO.map(k => [k, d[k]])), note: "Senin düzelttiğin değer", source: "duzeltme", duzeltme: { ...d } };
+  const t = listeTahmin(text);
+  if (!t) return null;
+  const { not, mikro, qty, unit, ...deger } = t;
+  return { name: ad, ...deger, note: not, source: "liste", ...(mikro ? { mikro, mikroK: "yerel" } : {}), ...(qty ? { qty, unit, unitBase: birimDeger(deger, qty) } : {}) };
+}
 const birimDeger = (m, qty) => Object.fromEntries(MAKRO.map(k => [k, (Number(m[k]) || 0) / qty]));
 
 const durumKutusu = (html, renk = "167,139,250") => `<div style="margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(${renk},0.14);border:1px solid rgba(${renk},0.35);font-size:12.5px;line-height:1.45;">${html}</div>`;
@@ -718,7 +730,10 @@ export async function analyzeAndAddMeal() {
 
   let result = null;
   let hata = "";
-  if (state.config.geminiKey) {
+  if (!imgB64) result = hazirOgun(text);
+  if (result) {
+    // Listeden ya da kendi düzeltmenden: beklemeden eklenir.
+  } else if (state.config.geminiKey) {
     try {
       result = await aiOgun(text, imgB64, pendingMealImageMime);
     } catch (e) {
@@ -764,7 +779,7 @@ export async function analyzeAndAddMeal() {
   if (mealDraftText.trim() === text) mealDraftText = "";
   if (pendingMealImageBase64 === imgB64) pendingMealImageBase64 = null;
   mealAiStatusHtml = "";
-  ogunEkle(result, targetDate);
+  ogunEkle(text && !imgB64 ? { ...result, yazi: duzeltmeAnahtari(text) } : result, targetDate);
 }
 
 // Türkçe klavyede ondalık virgüldür: "12,5" de okunur.
@@ -870,16 +885,21 @@ export function saveMealEdit(id) {
   // Boş bırakılan kutu sıfır sayılmaz, eski değer kalır.
   const yeniD = [["edKcal", m.kcal], ["edP", m.protein], ["edK", m.carbs], ["edY", m.fat]].map(([x, eski]) => String(document.getElementById(x)?.value ?? "").trim() === "" ? (Number(eski) || 0) : Math.round(sayiOku(x)));
   if (cokBuyuk(...yeniD) && !confirm(`${yeniD[0]} kcal tek öğün için çok yüksek. Doğru mu?`)) return;
+  const sayiDegisti = MAKRO.some((k, i) => yeniD[i] !== (Number(m[k]) || 0));
   [m.kcal, m.protein, m.carbs, m.fat] = yeniD;
   if (ad !== m.name) {
     // Başka bir yemek oldu: eski vitamin ve malzeme bilgisi geçersiz, arka planda yeniden hesaplanır.
     m.name = ad;
-    ["mikro", "mikroK", "icerik", "qty", "unit", "unitBase"].forEach(k => delete m[k]);
+    ["mikro", "mikroK", "icerik", "qty", "unit", "unitBase", "note", "duzeltme", "yazi"].forEach(k => delete m[k]);
   } else {
     if (m.mikro && eskiKcal > 0 && m.kcal > 0) m.mikro = mikroCarp(m.mikro, m.kcal / eskiKcal);
     if (Number(m.qty) > 0) m.unitBase = birimDeger(m, m.qty);
   }
   if (m.lokma) { delete m.lokma; m.source = "manual"; }
+  if (sayiDegisti) {
+    m.duzeltme = { ad: duzeltmeAnahtari(m.name), ...(m.yazi ? { yazi: m.yazi } : {}), ...Object.fromEntries(MAKRO.map(k => [k, m[k]])), ts: Date.now() };
+    m.note = "Senin düzelttiğin değer";
+  }
   duzenlenen = null;
   saveLocal();
   pushPersonalToCloud();
@@ -897,7 +917,8 @@ export async function recalcMeal(id) {
   onAfterNutritionChange();
   let yeni = null;
   try {
-    if (state.config.geminiKey) yeni = await aiOgun(ad, null, "");
+    yeni = hazirOgun(ad, false);
+    if (!yeni && state.config.geminiKey) yeni = await aiOgun(ad, null, "");
   } catch (e) {
     console.warn("Öğün yeniden hesap:", e);
   }
@@ -905,7 +926,7 @@ export async function recalcMeal(id) {
   duzenBusy = false;
   const m = (getDayNutrition(iso).day.meals || []).find(x => x.id === id);
   if (m && yeni) {
-    ["mikro", "mikroK", "icerik", "qty", "unit", "unitBase", "note"].forEach(k => delete m[k]);
+    ["mikro", "mikroK", "icerik", "qty", "unit", "unitBase", "note", "duzeltme", "yazi"].forEach(k => delete m[k]);
     Object.assign(m, yeni, { id, time: m.time });
     if (m.lokma) { delete m.lokma; m.source = "manual"; }
     duzenlenen = null;
@@ -1264,7 +1285,7 @@ export function ogunGirisHtml(favs = state.spor.nutrition.favorites || []) {
           <button class="btn btn-xs btn-ghost" onclick="quickAddProteinShake()">+25g Shake</button>
         </div>
       </div>
-      <textarea id="mealTextInput" rows="2" placeholder="Yemek adı yeter: karnıyarık, pilav, cacık. Fotoğraf da olur." oninput="setMealDraftText(this.value)">${escapeHtml(mealDraftText)}</textarea>
+      <textarea id="mealTextInput" rows="2" placeholder="Karnıyarık, 1 ankara simidi, 1 kibrit kutusu peynir. Fotoğraf da olur." oninput="setMealDraftText(this.value)">${escapeHtml(mealDraftText)}</textarea>
       <div id="mealSmartSuggest"></div>
       <div id="mealPhotoPreview">${pendingMealImageBase64 ? `<div class="row" style="margin-bottom:8px;background:rgba(16,185,129,0.12);padding:6px 10px;border-radius:10px;"><span class="al-fs-12">📸 Fotoğraf hazır (AI analizine eklenecek)</span><button class="btn btn-xs btn-ghost" onclick="clearMealPhoto()">Kaldır</button></div>` : ""}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap;">
@@ -1340,13 +1361,14 @@ function ogunListeHtml(day) {
         <div class="list-item" style="display:block;">
           <div style="font-weight:600;font-size:14px;">${escapeHtml(m.name)} <span class="muted" style="font-weight:400;">${m.time || ""}</span></div>
           <div class="muted" style="margin-top:2px;"><b>${m.kcal} kcal</b> • P: ${m.protein}g • K: ${m.carbs}g • Y: ${m.fat}g</div>
+          ${m.note ? `<div class="muted" style="font-size:12px;">${escapeHtml(m.note)}</div>` : ""}
           <div class="row" style="margin-top:6px;gap:6px;">
             ${portion ? `
               <div style="display:inline-flex;align-items:center;gap:2px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.32);border-radius:999px;padding:2px 3px;">
                 <button class="btn btn-xs btn-ghost" style="min-width:28px;height:26px;padding:0;border-radius:999px;font-weight:800;font-size:14px;" title="1 ${escapeHtml(portion.unit)} azalt" onclick="adjustMealQty(${m.id}, -1)" ${portion.qty - 1 <= 0 ? "disabled" : ""}>−</button>
                 <span style="font-size:12px;font-weight:700;padding:0 6px;color:#e9d5ff;white-space:nowrap;">${portion.qty.toLocaleString("tr-TR")} ${escapeHtml(portion.unit)}</span>
                 <button class="btn btn-xs btn-ghost" style="min-width:28px;height:26px;padding:0;border-radius:999px;font-weight:800;font-size:14px;color:#6ee7b7;" title="1 ${escapeHtml(portion.unit)} artır" onclick="adjustMealQty(${m.id}, 1)">+</button>
-              </div>` : `<span class="muted" style="font-size:12px;flex:1;min-width:0;">${escapeHtml(m.note || "")}</span>`}
+              </div>` : ""}
             <div style="display:flex;gap:5px;flex-shrink:0;margin-left:auto;">
               <button class="btn btn-xs ${paylasilan === m.id ? "btn-cyan" : "btn-ghost"}" title="İkimiz de yedik" onclick="togglePaylas(${m.id})">👫</button>
               <button class="btn btn-xs btn-ghost" title="Düzenle" onclick="editMeal(${m.id})">✏️</button>

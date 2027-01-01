@@ -56,6 +56,9 @@ jobs:
       - name: Masa gecesi testi (iki telefon, turlar, macera)
         run: node --import ./tools/bolum_testi/reg.mjs tools/masa_testi.mjs
 
+      - name: Yiyecek listesi testi (gramaj, göz kararı ölçü, düzeltme)
+        run: node --import ./tools/bolum_testi/reg.mjs tools/yiyecek_testi.mjs
+
       - name: Bar testi (dolap, öneri, okul)
         run: node --import ./tools/bolum_testi/reg.mjs tools/bar_testi.mjs
 

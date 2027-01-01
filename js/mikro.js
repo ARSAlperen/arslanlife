@@ -1,10 +1,11 @@
 // Vitamin ve mineral bilançosu: her öğünün içinden kabaca ne geldiğini ve günlük ihtiyaca oranını
 // hesaplar. Öğün adı ya da fotoğraf yeterlidir: önce yapay zekâ, o yoksa yerel tablo.
 // Tüm değerler TAHMİNDİR; ekranda da böyle yazılır. Tıbbi karar için kullanılmaz.
-import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.86.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.86.0";
-import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.86.0";
-import { showToast } from "./ui.js?v=9.86.0";
+import { state, saveLocal, todayISO, escapeHtml } from "./state.js?v=9.87.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.87.0";
+import { pushPersonalToCloud, pushSharedToCloud, profilHazir } from "./firebase.js?v=9.87.0";
+import { LISTE, KAYNAK_ADI } from "./yiyecek-listesi.js?v=9.87.0";
+import { showToast } from "./ui.js?v=9.87.0";
 
 let yenile = () => {};
 export function registerMikroHook(cb) { yenile = cb; }
@@ -195,6 +196,33 @@ function kelimeDeseni(k) {
 }
 KELIMELER.forEach(x => { x.re = kelimeDeseni(x.k); });
 
+// Kaynaklı liste (yiyecek-listesi.js) aynı kelimede yerel tablonun önüne geçer; vitaminler tablodaki en yakın besinden gelir.
+const mikroTabani = (ad) => KELIMELER.find(x => x.re.test(ad))?.b.mikro || null;
+const EKLER = LISTE.flatMap(s => {
+  const [kel, ad, por, adet, makro, kaynak] = s.split("|"), [kcal, protein, carbs, fat] = makro.split(" ").map(Number), kelimeler = kel.split(",").map(kokle);
+  const b = { kel: kelimeler, ad, kaynak, liste: true, por: Number(por), adet: Number(adet) || 0, kcal, protein, carbs, fat, mikro: mikroTabani(kelimeler[0]) };
+  return kelimeler.map(k => ({ k, b, re: kelimeDeseni(k) }));
+});
+{
+  const yeni = new Set(EKLER.map(x => x.k));
+  KELIMELER.splice(0, KELIMELER.length, ...EKLER, ...KELIMELER.filter(x => !yeni.has(x.k)));
+  KELIMELER.sort((a, b) => b.k.length - a.k.length);
+}
+// Göz kararı ölçüler grama çevrilir: "2 kibrit kutusu peynir" → "60 gr peynir".
+const OLCULER = [["kibrit kutu(?:su)?", 30], ["(?:iskambil )?deste(?:si)?(?= kadar| buyuklugunde)|iskambil destesi", 90], ["avuc ici", 90],
+  ["yumru(?:k|g[a-z]*)", 150], ["bas ?parma(?:k|g[a-z]*)", 15], ["tenis topu", 150], ["ceviz(?= kadar| buyuklugunde)", 25], ["cay tabagi", 80], ["kepce", 150], ["servis kasigi", 50]]
+  .map(([k, g]) => [new RegExp(`(?:((?:\\d*\\.)?\\d+)(?: (\\.5))? *(?:tane |adet )?)?(?<![a-z])(?:${k})(?![a-z])(?: kadar| buyuklugunde)?`, "g"), g]);
+export const olcuVar = (metin) => { const t = katla(metin); return OLCULER.some(([re]) => (re.lastIndex = 0, re.test(t))); };
+const hazirla = (metin) => {
+  let t = kokle(katla(metin)).replace(/(\d),(\d)/g, "$1.$2").replace(/yarim(?= yagli)/g, "az").replace(/[a-z]+/g, w => SAYILAR[w] || w);
+  OLCULER.forEach(([re, g]) => { t = t.replace(re, (_, n, yarim) => `${Math.round(((Number(n) || 1) + (Number(yarim) || 0)) * g)} gr`); });
+  // "Sucuk (8 dilim)": parantezdeki miktar besinden ayrılmaz.
+  return t.replace(/\(\s*(\d[^()]*)\)/g, " $1 ");
+};
+const AYIRAC = /[,;+\n()/•×]|\sve\s|\sile\s/;
+// "çay bardağı süt" içindeki "çay" bir ölçüdür, çay sayılmaz.
+const OLCU_ADI = /(?<![a-z])(cay|su|yemek|tatli) (bardag|bardak|kasig|kasik)[a-z]*/g;
+const SONDA = /^\s*(\d+(\.\d+)?|\.\d+)\s*(kg|gram|gr|g|ml|adet|tane|dilim|porsiyon|kase|tabak|bardak|kasik|avuc|parca)(?![a-z])\s*$/;
 const MIKTAR = /(\d+(?:\.\d+)?|\.\d+)\s*(kg|gram|gr|g|ml|cl|litre|lt|l)?(?![a-z])\s*(yemek kasig\w*|tatli kasig\w*|cay kasig\w*|su bardag\w*|cay bardag\w*|bardak|bardag\w*|fincan|kupa|kasik|avuc|dilim|porsiyon|kase|tabak|adet|tane|olcek|top|parca|paket|kutu)?/g;
 
 function miktarGram(onEk, b) {
@@ -221,25 +249,29 @@ function miktarGram(onEk, b) {
   return Math.min(2000, n * bir);
 }
 
+// Bir parçadaki besinler, yazıldıkları sırayla.
+function eslesmeler(parca) {
+  let kalan = parca.replace(OLCU_ADI, m => "#".repeat(m.length));
+  const yer = [];
+  for (const { re, b } of KELIMELER) {
+    const m = kalan.match(re);
+    if (!m) continue;
+    const bas = m.index + m[1].length;
+    yer.push({ bas, son: bas + m[2].length, b });
+    kalan = kalan.slice(0, bas) + "#".repeat(m[2].length) + kalan.slice(bas + m[2].length);
+  }
+  return yer.sort((a, b) => a.bas - b.bas);
+}
+
 // Metindeki bütün besinleri miktarıyla bulur. "2 yumurta, 1 kase mercimek çorbası" → iki kayıt.
 export function besinBul(metin) {
-  const t = kokle(katla(metin)).replace(/(\d),(\d)/g, "$1.$2").replace(/[a-z]+/g, w => SAYILAR[w] || w);
   const bulunan = [];
-  t.split(/[,;+\n()/•×]|\sve\s|\sile\s/).forEach(parca => {
-    let kalan = parca;
-    const yer = [];
-    for (const { re, b } of KELIMELER) {
-      const m = kalan.match(re);
-      if (!m) continue;
-      const bas = m.index + m[1].length;
-      yer.push({ bas, son: bas + m[2].length, b });
-      kalan = kalan.slice(0, bas) + "#".repeat(m[2].length) + kalan.slice(bas + m[2].length);
-    }
-    yer.sort((a, b) => a.bas - b.bas);
+  hazirla(metin).split(AYIRAC).forEach(parca => {
+    const yer = eslesmeler(parca);
     yer.forEach((y, i) => {
       const once = parca.slice(i ? yer[i - 1].son : 0, y.bas), sonra = parca.slice(y.son, yer[i + 1]?.bas);
-      // Miktar genelde önce yazılır; "ızgara köfte 200 gr" gibi sonda yazılan gram da okunur.
-      const gram = /\d/.test(once) ? miktarGram(once, y.b) : (/^\s*\d+(\.\d+)?\s*(kg|gram|gr|g|ml)(?![a-z])/.test(sonra) ? miktarGram(sonra, y.b) : 0);
+      // Miktar genelde önce yazılır; "ızgara köfte 200 gr" ya da "sucuk 8 dilim" gibi sonda yazılan da okunur.
+      const gram = /\d/.test(once) ? miktarGram(once, y.b) : (/^\s*\d+(\.\d+)?\s*(kg|gram|gr|g|ml)(?![a-z])/.test(sonra) || SONDA.test(sonra) ? miktarGram(sonra, y.b) : 0);
       // "etli kuru fasulye", "ıspanaklı börek": ilk besin yalnız katkıdır, tam porsiyon sayılmaz.
       const katki = !gram && i < yer.length - 1 && /l[iu]$/.test(parca.slice(y.bas, y.son));
       bulunan.push({ b: y.b, gram: gram || miktarGram("", y.b) * (katki ? 0.4 : 1) });
@@ -248,10 +280,42 @@ export function besinBul(metin) {
   return bulunan;
 }
 
+// Yazının TAMAMI kaynaklı listeden tanınıyorsa hesabı döner; tek bir yabancı kelime bile varsa null (yapay zekâya sorulur).
+const NOTR = /(?<![a-z])(orta|boy|kadar|tane|adet|dilim|porsiyon|kase|tabak|bardak|bardag[a-z]*|fincan|kupa|kasik|kasig[a-z]*|avuc|olcek|top|parca|paket|kutu|su|cay|yemek|tatli|gr|g|gram|kg|ml|cl|lt|l|litre|taze|sade)(?![a-z])/g;
+const CEKIM = /^(s?[iu]|y[iu]|[iu]m|l[ae]r[iu]?)?$/;
+export function listeTahmin(metin) {
+  const kalemler = [];
+  for (const parca of hazirla(metin).split(AYIRAC).filter(x => x.trim())) {
+    const yer = eslesmeler(parca), y = yer[0];
+    if (yer.length !== 1 || !y.b.liste) return null;
+    const soz = parca.slice(y.bas, y.son);
+    if (!y.b.kel.some(k => soz.startsWith(k) && CEKIM.test(soz.slice(k.length)))) return null;
+    const once = parca.slice(0, y.bas), sonra = parca.slice(y.son);
+    if (`${once} ${sonra}`.replace(MIKTAR, " ").replace(NOTR, " ").replace(/[\s.!?:-]+/g, "")) return null;
+    const onde = /\d/.test(once), gram = onde ? miktarGram(once, y.b) : (SONDA.test(sonra) ? miktarGram(sonra, y.b) : y.b.por);
+    if (!onde && /\d/.test(sonra) && !SONDA.test(sonra)) return null;
+    const m = [...(onde ? once : sonra).matchAll(MIKTAR)].pop(), birim = m?.[2] ? "" : (m?.[3] || "");
+    const qty = m && !m[2] && (birim || Number(m[1]) <= 30) && y.b.adet && !/porsiyon|kase|tabak|kasik|kasig|bardak|bardag|avuc/.test(birim) ? Number(m[1]) : 0;
+    kalemler.push({ b: y.b, gram, qty, unit: qty ? (birim === "dilim" ? "dilim" : "adet") : "" });
+  }
+  if (!kalemler.length) return null;
+  const t = topla(kalemler);
+  const not = kalemler.map(k => `${k.b.ad} ${Math.round(k.gram)} g (${KAYNAK_ADI[k.b.kaynak]})`).join(", ");
+  const tek = kalemler.length === 1 && kalemler[0].qty > 0 ? { qty: kalemler[0].qty, unit: kalemler[0].unit } : {};
+  return { ...t, ...(kalemler.every(k => k.b.mikro) ? {} : { mikro: null }), ...tek, not };
+}
+
+// Yapay zekâya verilecek başvuru satırları: yazıda adı geçen listedeki besinler.
+export function listeBasvuru(metin) {
+  const b = [...new Set(besinBul(metin).map(x => x.b).filter(x => x.liste))];
+  return b.map(x => `${x.ad}: 100 g = ${x.kcal} kcal, P ${x.protein}, K ${x.carbs}, Y ${x.fat}${x.adet ? `; 1 adet/dilim = ${x.adet} g` : ""}`).join("\n");
+}
+export const OLCU_ISTEK = "Göz kararı ölçüler: 1 kibrit kutusu ≈ 30 g peynir; iskambil destesi ya da avuç içi kadar et ≈ 90 g; 1 yumruk ≈ 150 g; başparmak kadar ≈ 15 g; 1 kepçe ≈ 150 g; 1 avuç kuruyemiş ≈ 25 g.";
+
 // "üç zeytin, bir dilim peynir, çikolata": miktarı yazılmayan ufak şey bir lokma sayılır. Tanınmayan parça ayrıca döner.
 export function lokmaTahmin(metin) {
   const bilinmeyen = [], liste = String(metin || "").split(/[,;+\n]|\sve\s|\sile\s/i).map(x => x.trim()).filter(Boolean).flatMap(parca => {
-    const l = besinBul(parca), sayili = /\d/.test(parca) || katla(parca).split(/[^a-z]+/).some(w => SAYILAR[w]);
+    const l = besinBul(parca), sayili = /\d/.test(parca) || olcuVar(parca) || katla(parca).split(/[^a-z]+/).some(w => SAYILAR[w]);
     if (!l.length) bilinmeyen.push(parca);
     return sayili ? l : l.map(x => ({ ...x, gram: x.b.adet || Math.min(20, x.b.por / 3) }));
   });
@@ -267,7 +331,7 @@ function topla(liste) {
   liste.forEach(({ b, gram }) => {
     const o = gram / 100;
     Object.keys(top).forEach(k => { top[k] += b[k] * o; });
-    ANAHTAR.forEach(k => { mikro[k] += b.mikro[k] * o; });
+    ANAHTAR.forEach(k => { mikro[k] += (b.mikro?.[k] || 0) * o; });
   });
   Object.keys(top).forEach(k => { top[k] = Math.round(top[k]); });
   return { ...top, mikro: yuvarla(mikro) };
@@ -368,6 +432,17 @@ SADECE şu JSON biçiminde dön, her öğün için sıra numarasıyla bir kayıt
       yenile();
     }
   })();
+}
+
+// ================= ELLE DÜZELTİLEN DEĞERLER =================
+// Kişi bir öğünün sayılarını düzeltince o an saklanır (m.duzeltme); aynı yazı yeniden girilince o sayılar kullanılır.
+// Saklanan kopya +/− düğmesiyle değişmez; en son düzeltme kazanır.
+export const duzeltmeAnahtari = (t) => katla(t).replace(/\s+/g, " ").trim();
+export function ogunDuzeltmeleri(gunler = state.spor?.nutrition?.days || {}) {
+  const m = new Map();
+  Object.values(gunler).flatMap(g => g.meals || []).map(x => x.duzeltme).filter(Boolean).sort((a, b) => a.ts - b.ts)
+    .forEach(d => [d.ad, d.yazi].filter(Boolean).forEach(k => m.set(k, d)));
+  return m;
 }
 
 // ================= GÜN VE HAFTA TOPLAMI =================
