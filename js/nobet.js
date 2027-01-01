@@ -2,14 +2,13 @@
 // Kendi başına bir bölüm: uygulamadan yalnız { ben, bulut } alır; ileride ayrı uygulamaya taşınabilir.
 // Fenerci'nin telefonu lambayı, Gölge'nin telefonu gölge kadını hesaplar; ikisi birbirine yalnız konum yollar.
 import * as F from "./nobet-fizik.js?v=9.89.2";
-import { PARCA, OLCEK, KAPTAN } from "./nobet-parca.js?v=9.89.2";
+import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.89.2";
 import { baglan } from "./nobet-ag.js?v=9.89.2";
 
 const ATLAS = new URL("../nobet/parcalar.webp", import.meta.url).href;
 const KAPTAN_RESIM = new URL("../nobet/kaptan.webp", import.meta.url).href;
+const GOLGE_RESIM = new URL("../nobet/golge.webp", import.meta.url).href;
 const ARKA = new URL("../nobet/iskele.jpg", import.meta.url).href;
-// Yürüyüş kareleri: çizimdeki iki çömelmiş kare (1 ve 5) kullanılmaz.
-const GOLGE_ADIM = [0, 2, 3, 4, 6, 7];
 const ROL_AD = { fenerci: "Fenerci", golge: "Gölge" };
 // Sıradaki iş: [fenerciye, gölgeye]
 const HEDEF = [
@@ -57,9 +56,9 @@ export function ac({ ben, bulut }) {
   navigator.wakeLock?.request("screen").then((k) => { if (K) K.uyanik = k; else k.release(); }).catch(() => {});
   document.addEventListener("visibilitychange", () => { if (K) { K.basili = {}; for (const id in K.cubuk) cubukBirak(id); if (!document.hidden) navigator.wakeLock?.request("screen").then((k) => { if (K) K.uyanik = k; }).catch(() => {}); } }, o);
   kart(`<h2>Son Nöbet</h2><p>Görseller yükleniyor…</p>`);
-  Promise.all([resim(ATLAS), resim(ARKA), resim(KAPTAN_RESIM)]).then(([atlas, arka, kaptan]) => {
+  Promise.all([resim(ATLAS), resim(ARKA), resim(KAPTAN_RESIM), resim(GOLGE_RESIM)]).then(([atlas, arka, kaptan, golge]) => {
     if (!K) return;
-    K.atlas = atlas; K.arka = arka; K.kaptan = kaptan; K.siyah = siyahKopya(atlas);
+    K.atlas = atlas; K.arka = arka; K.kaptan = kaptan; K.golge = golge; K.siyah = siyahKopya(atlas);
     secim();
   }).catch(() => kart(`<h2>Son Nöbet</h2><p>Görseller inemedi. İnterneti kontrol edip yeniden aç.</p><button data-is="kapat">Kapat</button>`));
 }
@@ -361,6 +360,15 @@ function fener(g, x, y) {
   const p = KAPTAN.fener;
   kp(g, p, x - p.qx / OLCEK, y - p.qy / OLCEK);
 }
+function golgeKadin(g, o, ad) {
+  const p = GOLGE[ad];
+  g.save();
+  g.translate(o.x, o.y + 2 + (o.yurur ? 0 : Math.sin(K.anim * 2) * 1.5));
+  g.scale(o.yon, 1);
+  g.drawImage(K.golge, p.x, p.y, p.w, p.h, -p.ax / OLCEK, -p.h / OLCEK, p.w / OLCEK, p.h / OLCEK);
+  g.restore();
+}
+
 function ciz() {
   const c = K.kok.querySelector("canvas"), g = c.getContext("2d"), L = K.L, golgeEkrani = K.rol === "golge";
   g.drawImage(K.arka, 0, 0, F.EN, F.BOY);
@@ -446,11 +454,11 @@ function ciz() {
   fenerci(g);
   if (K.f.asili) fener(g, L.x, L.y);
   // Gölge kadın (önde çizilir)
-  const o = K.g, kare = GOLGE_ADIM[Math.floor(K.golgeYol / 23) % GOLGE_ADIM.length];
+  const o = K.g, kare = Math.floor(K.golgeYol / 20) % 8;
   const havada = o.on < 0 && o.vy !== 0;
-  const gad = havada ? (o.vy < 0 ? "g_zip" : "g_dus") : o.yurur ? `g_yur${kare}` : "g_dur";
   g.shadowColor = "rgba(150,190,255,.85)"; g.shadowBlur = 16;
-  kisi(g, gad, o.x, o.y + 2 + (gad === "g_dur" ? Math.sin(K.anim * 2) * 2 : 0), o.yon);
+  if (havada) kisi(g, o.vy < 0 ? "g_zip" : "g_dus", o.x, o.y + 2, o.yon);
+  else golgeKadin(g, o, o.yurur ? `yur${kare}` : "yur7");
   g.shadowBlur = 0;
   g.globalCompositeOperation = "lighter";
   isikla(g, L.x, L.y, 52, "rgba(255,215,130,.75)", "rgba(255,180,80,0)");

@@ -15,7 +15,7 @@ const TEMALAR = [
 const SURUM_NOTLARI = [
   {
     baslik: "Son Nöbet: gölgenin yürüyüşü (9.89.2)",
-    maddeler: ["Gölge kadın yürürken artık çömelip kalkmıyor, adımları gidişine uyuyor."]
+    maddeler: ["Gölge kadın yeni çizimlerle dik ve sakin yürüyor, adımları gidişine uyuyor."]
   },
   {
     baslik: "Son Nöbet: canlanan kaptan (9.89.1)",
