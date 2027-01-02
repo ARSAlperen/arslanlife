@@ -67,6 +67,12 @@ for (const bak of [1, -1]) {
   ok(yurutSure({ ...a, x: 600 }, { x: 1, y: 0 }, sifir, 0.2, true).yon === -1, "platformları geçince onlara dönüyor");
 }
 
+// Köprüde ayaklar yerden yukarıda kalmaz.
+{
+  const a = yurutSure({ ...F.yeniFenerci(), x: 250, z: 0 }, { x: 1, y: -1 }, sifir, 2, true);
+  ok(a.x > 400 && F.ayakY(a.z) >= F.ZEMIN_Y - 1, "köprüde yer hizasında yürüyor");
+}
+
 // Kanca: ışık sabitlenir.
 f = yurutSure({ ...f }, { x: 1, y: 0 }, sifir, 0.3);
 ok(F.kancada(f), "fenerci kancaya ulaşıyor");

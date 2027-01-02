@@ -34,6 +34,7 @@ const sinirla = (v, a, b) => Math.max(a, Math.min(b, v));
 export const vincYeri = (p) => ({ x: VINC.bas.x + (VINC.son.x - VINC.bas.x) * p, y: VINC.bas.y + (VINC.son.y - VINC.bas.y) * p });
 // Derinlik: z=0 duvarın dibi, z=1 ön kenar.
 export const ayakY = (z) => 975 + 70 * z;
+export const KOPRU_Z = (ZEMIN_Y - 975) / 70; // bu derinlikte ayaklar yer çizgisinde
 export const olcek = (z) => 0.82 + 0.24 * z;
 export const yeniFenerci = () => ({ x: 130, z: 0.6, hx: 40, hy: 60, yon: 1, asili: false, tut: false });
 export function lamba(f) {
@@ -52,13 +53,10 @@ export function yurut(f, yon, el, dt, koprulu) {
   if (f.asili) { if (Math.abs(yon.x) > 0.35) bakis = Math.sign(yon.x); }
   else if (Math.abs(f.x - PLATFORM_X) > 30) bakis = Math.sign(PLATFORM_X - f.x);
   const eller = f.asili ? {} : elSinirla(f.hx - el.x * bakis * 150 * dt, f.hy + el.y * 170 * dt);
-  return {
-    ...f,
-    ...eller,
-    yon: bakis,
-    x: sinirla(f.x + yon.x * 130 * dt, X_MIN, koprulu ? X_SAG : X_SOL),
-    z: sinirla(f.z + yon.y * 0.8 * dt, 0, 1)
-  };
+  const x = sinirla(f.x + yon.x * 130 * dt, X_MIN, koprulu ? X_SAG : X_SOL);
+  // Köprüde ve karşı kıyıda derinlik yok: ayakları yer hizasına iner (havada yürümesin).
+  const alt = sinirla((x - X_SOL) / 50, 0, 1) * KOPRU_Z;
+  return { ...f, ...eller, yon: bakis, x, z: sinirla(f.z + yon.y * 0.8 * dt, alt, 1) };
 }
 export const kancada = (f) => Math.abs(f.x - KANCA.x) < 75;
 export const carkta = (f) => f.x < 135;
