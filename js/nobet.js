@@ -1,9 +1,9 @@
 // Son Nöbet: iki telefonla oynanan ışık ve gölge oyunu (deneme turu, İskele odası).
 // Kendi başına bir bölüm: uygulamadan yalnız { ben, bulut } alır; ileride ayrı uygulamaya taşınabilir.
 // Fenerci'nin telefonu lambayı, Gölge'nin telefonu gölge kadını hesaplar; ikisi birbirine yalnız konum yollar.
-import * as F from "./nobet-fizik.js?v=9.89.3";
-import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.89.3";
-import { baglan } from "./nobet-ag.js?v=9.89.3";
+import * as F from "./nobet-fizik.js?v=9.91.0";
+import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.91.0";
+import { baglan } from "./nobet-ag.js?v=9.91.0";
 
 const ATLAS = new URL("../nobet/parcalar.webp", import.meta.url).href;
 const KAPTAN_RESIM = new URL("../nobet/kaptan.webp", import.meta.url).href;
@@ -12,7 +12,7 @@ const ARKA = new URL("../nobet/iskele.jpg", import.meta.url).href;
 const ROL_AD = { fenerci: "Fenerci", golge: "Gölge" };
 // Sıradaki iş: [fenerciye, gölgeye]
 const HEDEF = [
-  ["Lambayı kaldır (sağ çubuk): korkuluğun gölgesi insin.", "Korkuluğun gölgesi inince üstüne zıpla."],
+  ["Sağ çubuğu aşağı çek: korkuluğun gölgesi insin.", "Korkuluğun gölgesi inince üstüne zıpla."],
   ["Işığı sabit tut, Gölge mandala uzanacak.", "Sağa yürü, mandalın gölgesini çek."],
   ["Vinç serbest. Kancaya git ve lambayı as.", "Vinç serbest. Fenerci lambayı kancaya assın."],
   ["Işık sabit. Gölge vincin gölgesine çıksın.", "Vincin gölgesine zıpla."],
@@ -23,7 +23,8 @@ const HEDEF = [
 const IPUCU = [
   "Lamba yükseldikçe gölgeler alçalır. Kesik çizgiler hangi gölgenin kime ait olduğunu gösterir.",
   "Fenerci duvara yaklaşırsa gölgeler büyür, öne gelirse küçülür.",
-  "Noktalı yay, zıplarsan nereye ineceğini gösterir."
+  "Noktalı yay, zıplarsan nereye ineceğini gösterir.",
+  "Gölge, Zıpla basılı tutulursa kısa süre süzülür: daha uzağa gider, daha yükseğe çıkmaz."
 ];
 
 let K = null; // açık oyun
@@ -109,8 +110,8 @@ function tuslar() {
   const cubuk = (ad, y) => `<div class="nb-cubuk" data-cubuk="${ad}"><i></i><span>${y}</span></div>`;
   const sekme = K.tek ? `<div class="nb-sekme">${["fenerci", "golge"].map((r) => `<button data-is="sekme" data-v="${r}" class="${K.rol === r ? "sec" : ""}">${ROL_AD[r]}</button>`).join("")}</div>` : "";
   K.kok.querySelector(".nb-alt").innerHTML = sekme + (K.rol === "fenerci"
-    ? `${cubuk("sol", "yürü")}<div class="nb-orta"><button data-is="kanca" hidden></button><button data-tut="cevir" hidden>Çarkı çevir</button></div>${cubuk("sag", "lamba")}`
-    : `${cubuk("sol", "yürü")}<div class="nb-orta"><button data-is="mandal" hidden>Mandalı çek</button><button data-is="it" hidden>Kirişi it</button><button data-tut="don" hidden>Dondur</button></div><button class="nb-zipla" data-tut="zipla">Zıpla</button>`);
+    ? `${cubuk("sol", "yürü")}<div class="nb-orta"><button data-is="kanca" hidden></button><button data-tut="cevir" hidden>Çarkı çevir</button></div>${cubuk("sag", "gölge")}`
+    : `${cubuk("sol", "yürü")}<div class="nb-orta"><button data-is="mandal" hidden>Mandalı çek</button><button data-is="it" hidden>Kirişi it</button><button data-tut="don" hidden>Dondur</button></div><button class="nb-zipla" data-tut="zipla">Zıpla<small>tut: süzül</small></button>`);
 }
 function dugmeler() {
   const q = (s) => K.kok.querySelector(s), ac = (e, k) => { if (e && e.hidden === k) e.hidden = !k; };
@@ -220,7 +221,7 @@ function guncelle(dt) {
   const once = F.basamaklar(K.L, K.vincOnce ?? K.p, K.don);
   if (!K.f.asili && !K.oncekiAsili) K.L = { ...K.L, x: K.L.x + K.f.x - onceX, y: K.L.y + F.ayakY(K.f.z) - F.ayakY(onceZ) };
   K.oncekiAsili = K.f.asili;
-  K.L = { x: K.L.x + (hedef.x - K.L.x) * a, y: K.L.y + (hedef.y - K.L.y) * a, s: K.L.s + (hedef.s - K.L.s) * a };
+  K.L = { x: K.L.x + (hedef.x - K.L.x) * a, y: K.L.y + (hedef.y - K.L.y) * a, s: K.L.s + (hedef.s - K.L.s) * a, asili: hedef.asili };
   K.vincOnce = K.p;
 
   if (benimG) {
@@ -243,7 +244,7 @@ function guncelle(dt) {
     const yon = aktif ? cubuk("sol").x : 0;
     const zipla = aktif && tutuluyor("zipla") && !K.zipladi;
     K.zipladi = tutuluyor("zipla");
-    K.g = F.adim(K.g, { yon, zipla }, dt, simdi, once, K.kiris);
+    K.g = F.adim(K.g, { yon, zipla, suzul: K.zipladi }, dt, simdi, once, K.kiris);
     if (K.g.y > F.BOY + 60) { K.g = F.donus(K.f, K.L, K.p, K.kiris); soz("Gölge karanlığa düştü, son sağlam yerden devam."); }
   } else if (K.gHedef) {
     const t = K.gHedef, b = Math.min(1, dt * 14);
@@ -272,7 +273,7 @@ function dongu(simdi) {
     const g = K.g, f = K.f, y = (n) => Math.round(n), i = (n) => Math.round(n * 100) / 100;
     K.ag.gonder(K.rol === "fenerci"
       ? { r: "fenerci", tur: K.tur, f: { x: y(f.x), z: i(f.z), hx: y(f.hx), hy: y(f.hy), yon: f.yon, asili: f.asili }, p: i(K.p), son: K.son }
-      : { r: "golge", tur: K.tur, g: { x: y(g.x), y: y(g.y), vy: y(g.vy), on: g.on, yon: g.yon, yurur: g.yurur }, mandal: K.mandal, kiris: K.kiris, don: K.don && { i: K.don.i, x1: y(K.don.x1), x2: y(K.don.x2), y: y(K.don.y) } });
+      : { r: "golge", tur: K.tur, g: { x: y(g.x), y: y(g.y), vy: y(g.vy), on: g.on, yon: g.yon, yurur: g.yurur, suzuyor: g.suzuyor, suz: i(g.suz ?? F.SUZULME) }, mandal: K.mandal, kiris: K.kiris, don: K.don && { i: K.don.i, x1: y(K.don.x1), x2: y(K.don.x2), y: y(K.don.y) } });
   }
   K.kare = requestAnimationFrame(dongu);
 }
@@ -373,9 +374,9 @@ function ciz() {
   const c = K.kok.querySelector("canvas"), g = c.getContext("2d"), L = K.L, golgeEkrani = K.rol === "golge";
   g.drawImage(K.arka, 0, 0, F.EN, F.BOY);
   // Karanlık ve lamba ışığı
-  const r = 360 + L.s * 190;
+  const r = F.ISIK.son + (L.asili ? F.ISIK.askida : 0) + 60; // aydınlık halka: gölgelerin belirdiği yer
   let q = g.createRadialGradient(L.x, L.y, 30, L.x, L.y, r);
-  q.addColorStop(0, "rgba(6,8,20,0)"); q.addColorStop(0.55, "rgba(6,8,20,.36)"); q.addColorStop(1, "rgba(6,8,20,.72)");
+  q.addColorStop(0, "rgba(6,8,20,0)"); q.addColorStop(0.65, "rgba(6,8,20,.3)"); q.addColorStop(1, "rgba(6,8,20,.76)");
   g.fillStyle = q; g.fillRect(0, 0, F.EN, F.BOY);
   g.globalCompositeOperation = "lighter";
   isikla(g, L.x, L.y, r * 0.8, "rgba(185,130,55,.55)", "rgba(150,100,35,0)");
@@ -384,22 +385,28 @@ function ciz() {
   // Gölgeler: gerçek nesnenin lambadan büyütülmüş siyah kopyası.
   const don = K.don, B = F.basamaklar(L, K.p, don), v = F.vincYeri(K.p), vx = v.x - F.VINC.en / 2, kk = F.KORKULUK;
   const golgesi = (ad, x, y, w, h) => { const n = F.nokta({ x, y }, L); parca(g, ad, n.x, n.y, w * L.s, h * L.s, K.siyah); };
-  g.globalAlpha = 0.92;
+  // Her gölge, nesnesine vuran ışık kadar görünür.
+  const gorunur = (i) => (don?.i === i || K.g.on === i ? 1 : B[i].isik) * 0.92;
+  const isMandal = F.isik(F.MANDAL, L), isKiris = F.isik(F.ORTA.kiris, L);
   const korkulukGolge = don?.i === 0 ? don : B[0], vincGolge = don?.i === F.VINC_NO ? don : B[F.VINC_NO];
+  g.globalAlpha = gorunur(0);
   parca(g, "korkuluk", korkulukGolge.x1, korkulukGolge.y - 6, korkulukGolge.x2 - korkulukGolge.x1, undefined, K.siyah);
+  g.globalAlpha = gorunur(F.VINC_NO);
   parca(g, "seki", vincGolge.x1, vincGolge.y - 5, vincGolge.x2 - vincGolge.x1, undefined, K.siyah);
+  g.globalAlpha = isKiris * 0.92;
   if (!K.kiris) golgesi("kiris", F.KIRIS.x1, F.KIRIS.y, F.KIRIS.x2 - F.KIRIS.x1, F.KIRIS.boy);
   g.globalAlpha = 1;
-  if (!K.kiris) { // itilebilen gölge: basamaktan farklı, turuncu kesik çerçeve
+  if (!K.kiris && isKiris >= F.YETER) { // itilebilen gölge: basamaktan farklı, turuncu kesik çerçeve
     const n = F.golge(F.KIRIS.x1, F.KIRIS.x2, F.KIRIS.y, L);
     g.setLineDash([12, 9]); g.strokeStyle = "rgba(255,190,110,.85)"; g.lineWidth = 4;
     g.strokeRect(n.x1, n.y, n.x2 - n.x1, F.KIRIS.boy * L.s); g.setLineDash([]);
   }
   const m = F.nokta(F.MANDAL, L), mdip = F.nokta({ x: F.MANDAL.x, y: F.MANDAL.y + 40 }, L), muc = F.nokta({ x: F.MANDAL.x + (K.mandal ? 22 : -22), y: F.MANDAL.y }, L);
+  g.globalAlpha = isMandal;
   g.shadowColor = "rgba(140,190,255,.95)"; g.shadowBlur = 14;
   cizgi(g, [[mdip.x, mdip.y], [muc.x, muc.y]], "#0a0d1c", 13);
   g.fillStyle = "#0a0d1c"; g.beginPath(); g.arc(muc.x, muc.y, 15, 0, 7); g.fill();
-  g.shadowBlur = 0;
+  g.shadowBlur = 0; g.globalAlpha = 1;
 
   // Hangi gölge kimin: lambadan nesneye, oradan gölgesine kesik çizgi.
   g.setLineDash([8, 12]);
@@ -462,6 +469,12 @@ function ciz() {
   // Zıplama: parmak ucunda itiş, yükseliş, tepe, iniş, yere konuş.
   const zip = havada ? (o.vy < -600 ? 1 : o.vy < -180 ? 2 : o.vy < 220 ? 3 : 4) : K.anim - K.indi < 0.14 ? 5 : 0;
   golgeKadin(g, o, zip ? `zip${zip}` : o.yurur ? `yur${kare}` : "yur7");
+  // Süzülme hakkı: havadayken başının üstünde eriyen ince çizgi.
+  if (havada) {
+    const kalan = Math.max(0, o.suz ?? F.SUZULME) / F.SUZULME, ust = o.y - 222;
+    cizgi(g, [[o.x - 30, ust], [o.x + 30, ust]], "rgba(20,26,46,.7)", 7);
+    if (kalan > 0.02) cizgi(g, [[o.x - 30, ust], [o.x - 30 + 60 * kalan, ust]], "#8fd8ff", 5);
+  }
   g.shadowBlur = 0;
   g.globalCompositeOperation = "lighter";
   isikla(g, L.x, L.y, 52, "rgba(255,215,130,.75)", "rgba(255,180,80,0)");
@@ -519,6 +532,7 @@ const STIL = `
 .nb-orta{display:flex;flex-direction:column;gap:8px;align-items:center;padding-bottom:8px}
 .nb .nb-orta button,.nb .nb-zipla,.nb .nb-sekme button{background:rgba(22,28,50,.5);border-color:rgba(215,228,255,.35);font-weight:600}
 .nb .nb-orta button{min-width:96px;font-size:14px;min-height:46px;border-radius:23px}
+.nb .nb-zipla small{display:block;font-size:11px;font-weight:400;opacity:.8}
 .nb .nb-zipla{flex:none;width:112px;height:112px;border-radius:50%;background:rgba(200,145,58,.42);font-size:18px}
 .nb-sekme{position:absolute;left:0;right:0;bottom:134px;display:flex;justify-content:center;gap:8px}
 .nb .nb-sekme button{min-height:30px;font-size:13px}
