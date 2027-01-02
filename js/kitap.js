@@ -1,12 +1,12 @@
 import {
   state, saveLocal, profileDisplayName, partnerProfileId, escapeHtml, formatShortDate, todayISO
-} from "./state.js?v=9.92.1";
-import { azKitapFilmBagHtml } from "./akis-zeka.js?v=9.92.1";
-import { fiyatIzle, benzer } from "./satin-veri.js?v=9.92.1";
-import { pushSharedToCloud } from "./firebase.js?v=9.92.1";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.92.1";
-import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.92.1";
-import { logOlay } from "./olaylar.js?v=9.92.1";
+} from "./state.js?v=9.92.2";
+import { azKitapFilmBagHtml } from "./akis-zeka.js?v=9.92.2";
+import { fiyatIzle, benzer } from "./satin-veri.js?v=9.92.2";
+import { pushSharedToCloud } from "./firebase.js?v=9.92.2";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.92.2";
+import { showToast, odakKoruyarak, tutarOku } from "./ui.js?v=9.92.2";
+import { logOlay } from "./olaylar.js?v=9.92.2";
 
 const BOOK_GENRES = [
   "Roman", "Klasik", "Bilim Kurgu", "Fantastik", "Polisiye & Gerilim",

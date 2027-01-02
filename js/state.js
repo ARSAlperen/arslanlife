@@ -1,9 +1,9 @@
-import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.92.1";
-import { ayikla, onbellekSuz } from "./suzgec.js?v=9.92.1";
+import { listeGeriGetir, ortakGeriGetir } from "./kisisel-birlestir.js?v=9.92.2";
+import { ayikla, onbellekSuz } from "./suzgec.js?v=9.92.2";
 
 onbellekSuz();
 
-export const APP_VERSION = "9.92.1 (2 Oca 09:09 — Son Nöbet dönüş)";
+export const APP_VERSION = "9.92.2 (2 Oca 10:07 — Son Nöbet köprü)";
 
 export const ASSIGNEES = ["Alperen", "Zeynep", "İkimiz"];
 

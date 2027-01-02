@@ -1,9 +1,9 @@
 // Son Nöbet: iki telefonla oynanan ışık ve gölge oyunu (deneme turu, İskele odası).
 // Kendi başına bir bölüm: uygulamadan yalnız { ben, bulut } alır; ileride ayrı uygulamaya taşınabilir.
 // Fenerci'nin telefonu lambayı, Gölge'nin telefonu gölge kadını hesaplar; ikisi birbirine yalnız konum yollar.
-import * as F from "./nobet-fizik.js?v=9.92.1";
-import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.92.1";
-import { baglan } from "./nobet-ag.js?v=9.92.1";
+import * as F from "./nobet-fizik.js?v=9.92.2";
+import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.92.2";
+import { baglan } from "./nobet-ag.js?v=9.92.2";
 
 const ATLAS = new URL("../nobet/parcalar.webp", import.meta.url).href;
 const KAPTAN_RESIM = new URL("../nobet/kaptan.webp", import.meta.url).href;
