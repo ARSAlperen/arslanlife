@@ -97,4 +97,61 @@ while (f.x < F.KAPI_X) { f = F.yurut(f, { x: 1, y: 0 }, sifir, DT, true); const 
 ok(g.on === F.VINC_NO && g.y === don.y, "donmuş basamakta beklerken fenerci kapıya varıyor");
 const geri = F.donus(f, F.lamba(f), p, true);
 ok(geri.y <= F.ZEMIN_Y && geri.x > 0 && geri.x < F.EN, "düşen gölge güvenli bir yerden devam ediyor");
+// Duraklar: her biri gerçek kurallarla oynanabiliyor mu?
+const U = await import(KOK + "nobet-durak.js" + V);
+const coz = (D, fen) => F.lamba({ ...F.yeniFenerci(), ...fen });
+// g'den hedef yüzeye yürüyüp zıplayarak (istenirse süzülerek) konulabiliyor mu?
+function git(D, L, g0, hedef) {
+  const B = U.basamaklar(D, L);
+  for (const suzul of [false, true]) for (const yon of [1, -1]) for (let bekle = 0; bekle < 1.6; bekle += 0.04) for (const birak of [9, 0.5, 0.35, 0.2]) {
+    let g = { ...g0 };
+    for (let i = 0; i < 300; i++) {
+      const t = i * DT;
+      g = F.adim(g, { yon: t > bekle + birak ? 0 : yon, zipla: Math.abs(t - bekle) < DT / 2, suzul: suzul && t > bekle }, DT, B, B, false);
+      if (g.y > F.BOY) break;
+      if (t > bekle + 0.1 && g.vy === 0) { if (g.on === hedef) return g; break; }
+    }
+  }
+  return null;
+}
+const basla = () => F.yeniGolge(130);
+{
+  const D = U.DURAKLAR[0], alcak = coz(D, {}), L = coz(D, { x: 180, hx: 80, hy: 180 });
+  ok(!git(D, alcak, basla(), 0), "1. durak: lamba alçakken çıkılmıyor");
+  let g = git(D, L, basla(), 0); ok(!!g, "1. durak: ilk gölge");
+  g = g && git(D, L, g, 1); ok(!!g, "1. durak: ikinci gölge");
+  ok(!!g && !!git(D, L, g, U.cikisNo(D)), "1. durak: çıkış");
+  ok(!git(D, L, basla(), U.cikisNo(D)), "1. durak: yerden çıkışa atlanamıyor");
+}
+{
+  const D = U.DURAKLAR[1], sag = coz(D, { x: 250, hx: 100, hy: 150 }), sol = coz(D, { x: 60, hx: 40, hy: 150 });
+  ok(!git(D, sag, basla(), U.cikisNo(D)) && !git(D, sol, basla(), U.cikisNo(D)), "2. durak: yerden karşıya atlanamıyor");
+  let g = git(D, sag, basla(), 0); ok(!!g, "2. durak: sala biniliyor");
+  // Sal taşınır: lamba yavaşça sola gider, Gölge üstünde kalır.
+  let once = U.basamaklar(D, sag);
+  for (let i = 1; g && i <= 180; i++) {
+    const L = coz(D, { x: 250 - (190 * i) / 180, hx: 100 - (60 * i) / 180, hy: 150 }), s = U.basamaklar(D, L);
+    g = F.adim(g, { yon: 0 }, DT, s, once, false); once = s;
+  }
+  ok(g && g.on === 0, "2. durak: sal karşıya kayarken Gölge üstünde");
+  ok(!!g && U.karanlikta(g, sol), "2. durak: uzakta karanlık bastırıyor");
+  ok(!!g && !!git(D, sol, g, U.cikisNo(D)), "2. durak: saldan karşıya");
+}
+{
+  const D = U.DURAKLAR[2], L = coz(D, { x: 180, hx: 90, hy: 165 });
+  let g = basla();
+  for (const h of [0, 1, 2, U.cikisNo(D)]) { g = g && git(D, L, g, h); ok(!!g, "3. durak: yüzey " + h); }
+  const siper = coz(D, { x: 180, hx: 90, hy: 165, siper: true });
+  ok(U.basamaklar(D, siper).slice(0, 3).filter(F.gecerli).length < 2, "3. durak: siperde gölgeler kayboluyor");
+  const B = U.basamaklar(D, L), donmus = U.basamaklar(D, siper, { i: 1, ...B[1] });
+  ok(F.gecerli(donmus[1]), "3. durak: donmuş gölge siperde de duruyor");
+  let t = U.yeniTehdit(), olaylar = [];
+  for (let i = 0; i < 60 * 14; i++) { const r = U.tehditAdim(D, t, { g: basla(), L, siper: false }, DT); t = r.t; if (r.olay) olaylar.push(r.olay); }
+  ok(olaylar[0] === "sondu", "3. durak: siper edilmeyen dalga lambayı söndürüyor");
+  t = U.yeniTehdit(); olaylar = [];
+  for (let i = 0; i < 60 * 14; i++) { const r = U.tehditAdim(D, t, { g: basla(), L, siper: true }, DT); t = r.t; if (r.olay) olaylar.push(r.olay); }
+  ok(olaylar[0] === "kurtuldu" && t.sonuk === 0, "3. durak: siper lambayı kurtarıyor");
+  t = { ...U.yeniTehdit(), yag: 0.001 };
+  ok(U.tehditAdim(U.DURAKLAR[0], t, { g: basla(), L }, 1).olay === "yag", "yağ bitince durak baştan");
+}
 process.exit(hata ? 1 : 0);

@@ -1,9 +1,10 @@
 // Son Nöbet: iki telefonla oynanan ışık ve gölge oyunu (deneme turu, İskele odası).
 // Kendi başına bir bölüm: uygulamadan yalnız { ben, bulut } alır; ileride ayrı uygulamaya taşınabilir.
 // Fenerci'nin telefonu lambayı, Gölge'nin telefonu gölge kadını hesaplar; ikisi birbirine yalnız konum yollar.
-import * as F from "./nobet-fizik.js?v=9.92.1";
-import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.92.1";
-import { baglan } from "./nobet-ag.js?v=9.92.1";
+import * as F from "./nobet-fizik.js?v=9.93.0";
+import * as U from "./nobet-durak.js?v=9.93.0";
+import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.93.0";
+import { baglan } from "./nobet-ag.js?v=9.93.0";
 
 const ATLAS = new URL("../nobet/parcalar.webp", import.meta.url).href;
 const KAPTAN_RESIM = new URL("../nobet/kaptan.webp", import.meta.url).href;
@@ -27,14 +28,18 @@ const IPUCU = [
   "Gölge, Zıpla basılı tutulursa kısa süre süzülür: daha uzağa gider, daha yükseğe çıkmaz."
 ];
 
+const KAYIT = "nobet_durak"; // bitirilen son yerden devam
+const kayitliDurak = () => { try { return Math.min(U.DURAKLAR.length - 1, Math.max(0, +localStorage.getItem(KAYIT) || 0)); } catch { return 0; } };
+const kaydet = (n) => { try { localStorage.setItem(KAYIT, n); } catch {} };
+
 let K = null; // açık oyun
 export const durumBak = () => K; // testler için
 
 const resim = (src) => new Promise((tamam, olmadi) => { const i = new Image(); i.onload = () => tamam(i); i.onerror = olmadi; i.src = src; });
 
-function yeniDurum(tur = 0) {
+function yeniDurum(tur = 0, durak = 0) {
   const f = F.yeniFenerci();
-  return { tur, f, L: F.lamba(f), g: F.yeniGolge(f.x), gHedef: null, p: 0, mandal: false, kiris: false, son: false, don: null, donKalan: F.DONDURMA, dus: 0, anim: 0, indi: -1, havadaydi: false, yol: 0, golgeYol: 0, yurur: false, cevir: false };
+  return { tur, durak, t: U.yeniTehdit(), basladi: false, sonKonum: null, sonGolge: null, vincOnce: null, oncekiAsili: false, f, L: F.lamba(f), g: F.yeniGolge(f.x), gHedef: null, p: 0, mandal: false, kiris: false, son: false, don: null, donKalan: F.DONDURMA, dus: 0, anim: 0, indi: -1, havadaydi: false, yol: 0, golgeYol: 0, yurur: false, cevir: false };
 }
 
 export function ac({ ben, bulut }) {
@@ -44,7 +49,7 @@ export function ac({ ben, bulut }) {
   kok.innerHTML = `<style>${STIL}</style><div class="nb-ust"><button data-is="kapat" aria-label="Kapat">✕</button><span class="nb-bag"></span><button data-is="ipucu">İpucu</button><button data-is="bastan">Baştan</button></div><div class="nb-sahne"><canvas width="${F.EN}" height="${F.BOY}"></canvas><div class="nb-hedef"></div><div class="nb-soz"></div><div class="nb-alt"></div></div><div class="nb-kart"></div>`;
   document.body.appendChild(kok);
   K = {
-    kok, ben, bulut, es: ben === "alperen" ? "zeynep" : "alperen", rol: "", tek: false, ...yeniDurum(), basili: {}, cubuk: {}, esRol: "",
+    kok, ben, bulut, es: ben === "alperen" ? "zeynep" : "alperen", rol: "", tek: false, ...yeniDurum(0, kayitliDurak()), basili: {}, cubuk: {}, esRol: "",
     bag: "bekliyor", sozSure: 0, ipucu: 0, zaman: 0, gonderim: 0, ag: null, kare: 0, olay: new AbortController()
   };
   const o = { signal: K.olay.signal };
@@ -81,11 +86,13 @@ function kart(ic) {
 }
 const secim = () => kart(`<h2>Son Nöbet</h2><p>Yıllar sonra adaya döndün. Lambayı yaktığında duvarda bir kadın gölgesi belirdi. Kule kapısı karşıda, köprü ise çoktan yıkılmış.</p><p>Fenerci'nin ışığı Gölge'nin zemini, Gölge'nin eli Fenerci'nin yolu. Yan yana oturun, konuşun.</p>
   <button data-is="rol" data-v="fenerci">🏮 Fenerci<small>Yürür, lambayı tutar, çarkı çevirir</small></button><button data-is="rol" data-v="golge">🌑 Gölge<small>Gölgelerde yürür, gölgeyle gerçeği oynatır</small></button>
+  <div class="nb-duraklar">Durak: ${U.DURAKLAR.map((d, i) => `<button data-is="durak" data-v="${i}" class="${K.durak === i ? "sec" : ""}">${i + 1}</button>`).join("")}</div>
   <button class="nb-ince" data-is="tek">Tek telefonda dene</button><button class="nb-ince" data-is="kapat">Vazgeç</button>`);
 
 function basla(rol, tek) {
   K.rol = rol; K.tek = tek;
   kart("");
+  ses(); // iOS sesi ancak dokunuşla açar
   if (!tek) K.ag = baglan({ ben: K.ben, es: K.es, bulut: K.bulut, mesaj: gelen, durum: (d) => { if (K) { K.bag = d; ustYaz(); } } });
   tuslar(); ustYaz();
   K.zaman = performance.now();
@@ -110,21 +117,27 @@ function tuslar() {
   const cubuk = (ad, y) => `<div class="nb-cubuk" data-cubuk="${ad}"><i></i><span>${y}</span></div>`;
   const sekme = K.tek ? `<div class="nb-sekme">${["fenerci", "golge"].map((r) => `<button data-is="sekme" data-v="${r}" class="${K.rol === r ? "sec" : ""}">${ROL_AD[r]}</button>`).join("")}</div>` : "";
   K.kok.querySelector(".nb-alt").innerHTML = sekme + (K.rol === "fenerci"
-    ? `${cubuk("sol", "yürü")}<div class="nb-orta"><button data-is="kanca" hidden></button><button data-tut="cevir" hidden>Çarkı çevir</button></div>${cubuk("sag", "gölge")}`
+    ? `${cubuk("sol", "yürü")}<div class="nb-orta"><button data-is="kanca" hidden></button><button data-tut="cevir" hidden>Çarkı çevir</button><button data-tut="siper" hidden>Siper et<small>basılı tut</small></button></div>${cubuk("sag", "gölge")}`
     : `${cubuk("sol", "yürü")}<div class="nb-orta"><button data-is="mandal" hidden>Mandalı çek</button><button data-is="it" hidden>Kirişi it</button><button data-tut="don" hidden>Dondur</button></div><button class="nb-zipla" data-tut="zipla">Zıpla<small>tut: süzül</small></button>`);
 }
+const durak = () => U.DURAKLAR[K.durak];
+const yuzeyler = (L, p, don) => (durak().vinc ? F.basamaklar(L, p, don) : U.basamaklar(durak(), L, don));
+// Dondurulabilen yalnız gölgedir; sabit sahanlıklar değil.
+const golgede = () => K.g.on >= 0 && (durak().vinc || K.g.on < durak().nesne.length);
 function dugmeler() {
   const q = (s) => K.kok.querySelector(s), ac = (e, k) => { if (e && e.hidden === k) e.hidden = !k; };
+  const vinc = !!durak().vinc;
   if (K.rol === "fenerci") {
     const k = q("[data-is=kanca]");
-    ac(k, F.kancada(K.f) && !K.son);
+    ac(k, vinc && F.kancada(K.f) && !K.son);
     if (k) { const y = K.f.asili ? "Lambayı al" : "Lambayı as"; if (k.textContent !== y) k.textContent = y; }
-    ac(q("[data-tut=cevir]"), F.carkta(K.f) && K.p < 1);
+    ac(q("[data-tut=cevir]"), vinc && F.carkta(K.f) && K.p < 1);
+    ac(q("[data-tut=siper]"), !!durak().dalga);
   } else {
-    ac(q("[data-is=mandal]"), !K.mandal && K.g.on === 0 && F.mandalda(K.g, K.L));
-    ac(q("[data-is=it]"), !K.kiris && K.g.on === F.VINC_NO && F.kiriste(K.g, K.L));
+    ac(q("[data-is=mandal]"), vinc && !K.mandal && K.g.on === 0 && F.mandalda(K.g, K.L));
+    ac(q("[data-is=it]"), vinc && !K.kiris && K.g.on === F.VINC_NO && F.kiriste(K.g, K.L));
     const d = q("[data-tut=don]");
-    ac(d, K.g.on >= 0 || !!K.don);
+    ac(d, golgede() || !!K.don);
     if (d) { const y = K.don ? `Donuk ${Math.ceil(K.donKalan)}` : "Dondur"; if (d.textContent !== y) d.textContent = y; }
   }
 }
@@ -153,12 +166,16 @@ function bas(e) {
   else if (is === "rol") basla(v, false);
   else if (is === "tek") basla("fenerci", true);
   else if (is === "sekme") { K.rol = v; tuslar(); }
+  else if (is === "durak") { kaydet(+v); Object.assign(K, yeniDurum(Date.now(), +v)); secim(); }
   else if (is === "kanca") { if (F.kancada(K.f)) K.f = { ...K.f, asili: !K.f.asili }; }
   else if (is === "mandal") { if (F.mandalda(K.g, K.L)) { K.mandal = true; soz("Mandal açıldı, vinç serbest!"); } }
   else if (is === "it") { if (F.kiriste(K.g, K.L)) { K.kiris = true; K.dus = 0; soz("Kiriş düştü, köprü oldu!"); } }
-  else if (is === "ipucu") { soz(IPUCU[K.ipucu % IPUCU.length], 8); K.ipucu++; }
+  else if (is === "ipucu") {
+    const liste = durak().vinc ? [HEDEF[adimNo()][K.rol === "fenerci" ? 0 : 1], ...IPUCU] : durak().ipucu;
+    soz(liste[K.ipucu % liste.length], 8); K.ipucu++;
+  }
   else if (is === "bastan") {
-    if (b.dataset.emin) { b.dataset.emin = ""; b.textContent = "Baştan"; Object.assign(K, yeniDurum(Date.now())); tuslar(); }
+    if (b.dataset.emin) { b.dataset.emin = ""; b.textContent = "Baştan"; Object.assign(K, yeniDurum(Date.now(), K.durak)); tuslar(); }
     else { b.dataset.emin = "1"; b.textContent = "Emin misin?"; setTimeout(() => { b.dataset.emin = ""; b.textContent = "Baştan"; }, 2500); }
   } else if (is === "devam") kart("");
 }
@@ -166,20 +183,30 @@ function surukle(e) { if (K && K.cubuk[e.pointerId]) cubukYaz(e.pointerId, e); }
 function birak(e) { if (K) { delete K.basili[e.pointerId]; cubukBirak(e.pointerId); } }
 const tutuluyor = (k) => Object.values(K.basili).includes(k);
 
+// Yalnız Fenerci'nin telefonu (ya da tek telefon) çağırır; eş yeni turu mesajdan öğrenir.
+function yenidenKur(no, sebep) {
+  kaydet(no);
+  Object.assign(K, yeniDurum(Date.now(), no), { sebep });
+  tuslar(); soz(sebep, 5);
+}
 function bitti() {
-  K.son = true;
-  kart(`<h2>Kapı açıldı</h2><p>Eşiğin ardında bir seyir defteri duruyor. Son sayfadaki yazı senin el yazın:</p><p class="nb-el">"Lambayı o gece ben söndürmedim."</p><p>Altındaki tarih: yarın.</p><p><small>İskele burada biter. Takıldığınız, sevdiğiniz, sıkıldığınız yerleri Claude'a yazın.</small></p><button data-is="devam">Odaya bak</button><button class="nb-ince" data-is="kapat">Kapat</button>`);
+  K.son = true; kaydet(0);
+  kart(`<h2>Kapı açıldı</h2><p>Eşiğin ardında bir seyir defteri duruyor. Son sayfadaki yazı senin el yazın:</p><p class="nb-el">"Lambayı o gece ben söndürmedim."</p><p>Altındaki tarih: yarın.</p><p><small>Şimdilik burada bitiyor: 5-10. duraklar yolda. Takıldığınız, sevdiğiniz, sıkıldığınız yerleri Claude'a yazın.</small></p><button data-is="devam">Odaya bak</button><button class="nb-ince" data-is="kapat">Kapat</button>`);
 }
 
 // Eşten gelen durum. tur büyükse eş "Baştan" demiştir. Fenerci kendisini ve vinci, Gölge kendisini, mandalı ve kirişi yollar.
 function gelen(m) {
   if (!K) return;
-  if (m.tur > K.tur) { Object.assign(K, yeniDurum(m.tur)); tuslar(); }
+  const yeniDurakNo = m.r === "fenerci" && m.r !== K.rol ? m.durak : K.durak;
+  if (m.tur > K.tur || (m.tur === K.tur && yeniDurakNo !== K.durak)) {
+    Object.assign(K, yeniDurum(m.tur, yeniDurakNo)); tuslar();
+    if (m.sebep) soz(m.sebep, 5);
+  }
   if (m.tur < K.tur) return;
   if (K.esRol !== m.r) { K.esRol = m.r; ustYaz(); }
   if (m.r === K.rol) return;
   if (m.r === "fenerci") {
-    K.f = m.f; K.p = m.p;
+    K.f = m.f; K.p = m.p; if (m.t) K.t = m.t;
     if (m.son && !K.son) bitti();
   } else if (m.r === "golge") {
     K.gHedef = m.g; K.don = m.don || null;
@@ -191,14 +218,32 @@ function gelen(m) {
 function guncelle(dt) {
   const benimF = K.tek || K.rol === "fenerci", benimG = K.tek || K.rol === "golge";
   const onceki = { x: K.f.x, z: K.f.z };
+  const D = durak();
+  if (Object.keys(K.cubuk).length || Object.keys(K.basili).length) K.basladi = true;
   if (benimF) {
     const aktif = K.rol === "fenerci";
+    K.f.siper = !!D.dalga && aktif && tutuluyor("siper");
+    // Tek telefonda diğer oyuncunun işini oyun yapar: Gölge'yi oynarken dalgaya karşı siper.
+    if (D.dalga && K.tek && !aktif && K.t.dalga < 0.6 && K.t.dalga > -U.DALGA.suren) K.f.siper = true;
     K.cevir = aktif && tutuluyor("cevir");
     const yon = aktif ? cubuk("sol") : { x: 0, y: 0 }, el = aktif ? cubuk("sag") : { x: 0, y: 0 };
     K.f = F.yurut(K.f, yon, el, dt, K.kiris);
+    // Tehditler eş bağlıyken ve oyun başlayınca işler.
+    const ikisi = K.tek || (K.esRol === "golge" && K.bag !== "bekliyor" && K.bag !== "yok");
+    if (!D.vinc && ikisi && K.basladi && !K.son) {
+      const r = U.tehditAdim(D, K.t, { g: K.g, L: K.L, siper: K.f.siper }, dt);
+      if (K.tek && r.t.karanlik > K.t.karanlik) r.t.karanlik = K.t.karanlik + dt / 2;
+      K.t = r.t; K.f.sonuk = K.t.sonuk > 0;
+      if (r.olay === "sondu") soz("Dalga lambayı söndürdü!", 3);
+      else if (r.olay === "kurtuldu") soz("Alev kurtuldu.", 2);
+      else if (r.olay === "yakalandi") return yenidenKur(K.durak, "Karanlıktaki Gölge'yi yakaladı. Durak baştan.");
+      else if (r.olay === "yag") return yenidenKur(K.durak, "Lambanın yağı bitti. Durak baştan.");
+    }
+    if (!D.vinc && ikisi && U.cikista(D, K.g) && K.g.vy === 0) return yenidenKur(K.durak + 1, `${D.ad} geçildi.`);
     // Vinç yalnız ışık asılıyken, mandal açıkken ve Gölge üstündeyken döner.
     const binili = K.g.on === F.VINC_NO;
-    if (K.cevir && K.p < 1) {
+    if (!D.vinc) { /* vinç yalnız 4. durakta */ }
+    else if (K.cevir && K.p < 1) {
       if (!K.mandal) soz("Vinç kilitli: Gölge mandalı açmalı.", 2);
       else if (!K.f.asili) soz("İki elin lazım: önce lambayı kancaya as.", 2);
       else if (!binili) soz("Önce Gölge vincin gölgesine çıksın.", 2);
@@ -219,25 +264,26 @@ function guncelle(dt) {
   // Lamba hedefe yumuşakça kayar; gölgeler de onunla.
   // Eldeyken fener kaptanla birlikte gider; yalnız elin kendi hareketi yumuşatılır.
   const hedef = F.lamba(K.f), a = Math.min(1, dt * 10);
-  const once = F.basamaklar(K.L, K.vincOnce ?? K.p, K.don);
+  const once = yuzeyler(K.L, K.vincOnce ?? K.p, K.don);
   if (!K.f.asili && !K.oncekiAsili) K.L = { ...K.L, x: K.L.x + K.f.x - onceX, y: K.L.y + F.ayakY(K.f.z) - F.ayakY(onceZ) };
   K.oncekiAsili = K.f.asili;
-  K.L = { x: K.L.x + (hedef.x - K.L.x) * a, y: K.L.y + (hedef.y - K.L.y) * a, s: K.L.s + (hedef.s - K.L.s) * a, asili: hedef.asili };
+  K.L = { x: K.L.x + (hedef.x - K.L.x) * a, y: K.L.y + (hedef.y - K.L.y) * a, s: K.L.s + (hedef.s - K.L.s) * a, asili: hedef.asili, carpan: hedef.carpan };
   K.vincOnce = K.p;
 
   if (benimG) {
     const aktif = K.rol === "golge";
     // Dondurma: basılı tuttukça üstünde durulan gölge olduğu yerde kalır.
-    const tut = aktif && tutuluyor("don") && K.donKalan > 0;
+    // Tek telefonda Fenerci siper ederken Gölge'nin basamağını oyun dondurur.
+    const tut = ((aktif && tutuluyor("don")) || (K.tek && !aktif && K.f.siper && (golgede() || K.don))) && K.donKalan > 0;
     let cozuldu = -1;
     if (tut) {
-      if (!K.don && K.g.on >= 0) K.don = { i: K.g.on, ...F.basamaklar(K.L, K.p)[K.g.on] };
+      if (!K.don && golgede()) K.don = { i: K.g.on, ...yuzeyler(K.L, K.p)[K.g.on] };
       if (K.don) K.donKalan = Math.max(0, K.donKalan - dt);
     } else {
       if (K.don) { cozuldu = K.don.i; K.don = null; }
       K.donKalan = Math.min(F.DONDURMA, K.donKalan + 1.5 * dt);
     }
-    const simdi = F.basamaklar(K.L, K.p, K.don);
+    const simdi = yuzeyler(K.L, K.p, K.don);
     if (cozuldu >= 0) {
       once[cozuldu] = simdi[cozuldu];
       if (K.g.on === cozuldu && Math.abs(simdi[cozuldu].y - K.g.y) > 30) K.g = { ...K.g, on: -1, vy: 1 };
@@ -246,7 +292,7 @@ function guncelle(dt) {
     const zipla = aktif && tutuluyor("zipla") && !K.zipladi;
     K.zipladi = tutuluyor("zipla");
     K.g = F.adim(K.g, { yon, zipla, suzul: K.zipladi }, dt, simdi, once, K.kiris);
-    if (K.g.y > F.BOY + 60) { K.g = F.donus(K.f, K.L, K.p, K.kiris); soz("Gölge karanlığa düştü, son sağlam yerden devam."); }
+    if (K.g.y > F.BOY + 60) { K.g = D.vinc ? F.donus(K.f, K.L, K.p, K.kiris) : F.yeniGolge(Math.min(K.f.x, F.X_SOL)); soz("Gölge karanlığa düştü, son sağlam yerden devam."); }
   } else if (K.gHedef) {
     const t = K.gHedef, b = Math.min(1, dt * 14);
     const uzak = Math.hypot(t.x - K.g.x, t.y - K.g.y) > 200;
@@ -266,14 +312,15 @@ function dongu(simdi) {
   K.zaman = simdi;
   guncelle(dt);
   dugmeler();
-  const h = K.kok.querySelector(".nb-hedef"), metin = HEDEF[adimNo()][K.rol === "fenerci" ? 0 : 1];
+  sesler(dt);
+  const h = K.kok.querySelector(".nb-hedef"), metin = `${K.durak + 1}. ${durak().ad}: ${durak().hedef}`;
   if (h.textContent !== metin) h.textContent = metin;
   ciz();
   if (K.ag && simdi - K.gonderim > 45) {
     K.gonderim = simdi;
     const g = K.g, f = K.f, y = (n) => Math.round(n), i = (n) => Math.round(n * 100) / 100;
     K.ag.gonder(K.rol === "fenerci"
-      ? { r: "fenerci", tur: K.tur, f: { x: y(f.x), z: i(f.z), hx: y(f.hx), hy: y(f.hy), yon: f.yon, asili: f.asili }, p: i(K.p), son: K.son }
+      ? { r: "fenerci", tur: K.tur, durak: K.durak, sebep: K.sebep || "", f: { x: y(f.x), z: i(f.z), hx: y(f.hx), hy: y(f.hy), yon: f.yon, asili: f.asili, siper: !!f.siper, sonuk: !!f.sonuk }, p: i(K.p), son: K.son, t: { yag: i(K.t.yag), karanlik: i(K.t.karanlik), dalga: i(K.t.dalga), sonuk: i(K.t.sonuk) } }
       : { r: "golge", tur: K.tur, g: { x: y(g.x), y: y(g.y), vy: y(g.vy), on: g.on, yon: g.yon, yurur: g.yurur, suzuyor: g.suzuyor, suz: i(g.suz ?? F.SUZULME) }, mandal: K.mandal, kiris: K.kiris, don: K.don && { i: K.don.i, x1: y(K.don.x1), x2: y(K.don.x2), y: y(K.don.y) } });
   }
   K.kare = requestAnimationFrame(dongu);
@@ -371,18 +418,8 @@ function golgeKadin(g, o, ad) {
   g.restore();
 }
 
-function ciz() {
-  const c = K.kok.querySelector("canvas"), g = c.getContext("2d"), L = K.L, golgeEkrani = K.rol === "golge";
-  g.drawImage(K.arka, 0, 0, F.EN, F.BOY);
-  // Karanlık ve lamba ışığı
-  const r = F.ISIK.son + (L.asili ? F.ISIK.askida : 0) + 60; // aydınlık halka: gölgelerin belirdiği yer
-  let q = g.createRadialGradient(L.x, L.y, 30, L.x, L.y, r);
-  q.addColorStop(0, "rgba(6,8,20,0)"); q.addColorStop(0.65, "rgba(6,8,20,.3)"); q.addColorStop(1, "rgba(6,8,20,.76)");
-  g.fillStyle = q; g.fillRect(0, 0, F.EN, F.BOY);
-  g.globalCompositeOperation = "lighter";
-  isikla(g, L.x, L.y, r * 0.8, "rgba(185,130,55,.55)", "rgba(150,100,35,0)");
-  g.globalCompositeOperation = "source-over";
-
+// 4. durak: vinç, mandal, kiriş.
+function cizVinc(g, L, golgeEkrani) {
   // Gölgeler: gerçek nesnenin lambadan büyütülmüş siyah kopyası.
   const don = K.don, B = F.basamaklar(L, K.p, don), v = F.vincYeri(K.p), vx = v.x - F.VINC.en / 2, kk = F.KORKULUK;
   const golgesi = (ad, x, y, w, h) => { const n = F.nokta({ x, y }, L); parca(g, ad, n.x, n.y, w * L.s, h * L.s, K.siyah); };
@@ -458,7 +495,119 @@ function ciz() {
   const ux = F.MANDAL.x + (K.mandal ? 22 : -22);
   cizgi(g, [[F.MANDAL.x, F.MANDAL.y + 40], [ux, F.MANDAL.y]], "#d9a65a", 8);
   g.fillStyle = K.mandal ? "#7fd67f" : "#e4573d"; g.beginPath(); g.arc(ux, F.MANDAL.y, 9, 0, 7); g.fill();
+  return { B };
+}
+// Merdiven durakları: gerçek nesneler, gölgeleri, sabit sahanlıklar, kapı.
+function cizDurak(g, D, L, golgeEkrani) {
+  const don = K.don, B = U.basamaklar(D, L, don);
+  D.nesne.forEach((o, i) => {
+    const b = B[i], isikta = don?.i === i || K.g.on === i ? 1 : b.isik ?? 1;
+    g.globalAlpha = isikta * 0.92;
+    parca(g, o.parca, b.x1, b.y - 5, b.x2 - b.x1, undefined, K.siyah);
+    g.globalAlpha = 1;
+    if (isikta > 0) {
+      g.setLineDash([8, 12]);
+      for (const [x, n] of [[o.x1, b.x1], [o.x2, b.x2]]) if (don?.i !== i) cizgi(g, [[L.x, L.y], [n, b.y]], "rgba(255,205,130,.38)", 2), cizgi(g, [[x, o.y], [x, o.y + 1]], "rgba(255,205,130,.5)", 4);
+      g.setLineDash([]);
+    }
+  });
+  g.shadowColor = "rgba(140,190,255,.95)"; g.shadowBlur = 14;
+  D.nesne.forEach((o, i) => {
+    const b = B[i];
+    if (F.gecerli(b)) cizgi(g, [[b.x1, b.y], [b.x2, b.y]], don?.i === i ? "#7ff4ff" : K.g.on === i ? "#ffffff" : "#cfe4ff", don?.i === i ? 14 : 10);
+  });
+  g.shadowBlur = 0;
+  g.fillStyle = "rgba(84,76,66,.9)";
+  g.beginPath(); g.moveTo(0, 955); g.lineTo(255, 955); g.lineTo(315, 1042); g.lineTo(0, 1042); g.fill();
+  parca(g, "ada", -15, F.ZEMIN_Y - 6, 352);
+  D.sabit.forEach((s) => { parca(g, "seki", s.x1, s.y - 5, s.x2 - s.x1); cizgi(g, [[s.x1, s.y], [s.x2, s.y]], "#e8d9b0", 5); });
+  const cikis = D.sabit[D.sabit.length - 1];
+  parca(g, "kapi", Math.min(cikis.x2 - 88, F.EN - 92), cikis.y - 128, 80);
+  g.globalAlpha = golgeEkrani ? 0.6 : 1;
+  for (const o of D.nesne) {
+    if (o.parca === "kiris") for (const x of [o.x1 + 8, o.x2 - 8]) cizgi(g, [[x, o.y - 90], [x, o.y]], "#6b6f7a", 3);
+    parca(g, o.parca, o.x1, o.y - 4, o.x2 - o.x1);
+  }
+  g.globalAlpha = 1;
+  return { B };
+}
+// Yağ göstergesi, karanlıktaki el, dalga. Resimler gelene kadar düz şekillerle.
+function cizTehdit(g, D) {
+  const t = K.t, w = 150, x = F.EN - w - 22, y = 150;
+  g.fillStyle = "rgba(8,10,22,.75)"; g.fillRect(x - 52, y - 10, w + 62, 38);
+  g.fillStyle = "#ffd98e"; g.font = "bold 22px system-ui"; g.fillText("Yağ", x - 44, y + 17);
+  g.strokeStyle = "#c99a55"; g.lineWidth = 3; g.strokeRect(x, y, w, 18);
+  g.fillStyle = t.yag < 0.25 && Math.sin(K.anim * 9) > 0 ? "#ff5b45" : "#ffbe3c";
+  g.fillRect(x + 3, y + 3, (w - 6) * t.yag, 12);
+  if (D.karanlik && t.karanlik > 0.05) {
+    const p = Math.min(1, t.karanlik / U.KARANLIK.sure), o = K.g;
+    const q = g.createRadialGradient(F.EN / 2, F.BOY / 2, 300, F.EN / 2, F.BOY / 2, 900);
+    q.addColorStop(0, "rgba(90,0,10,0)"); q.addColorStop(1, `rgba(90,0,10,${0.75 * p})`);
+    g.fillStyle = q; g.fillRect(0, 0, F.EN, F.BOY);
+    const bx = F.EN + 60, by = o.y - 190, ex = bx + (o.x + 26 - bx) * p, ey = by + (o.y - 76 - by) * p + Math.sin(K.anim * 11) * 5;
+    g.shadowColor = "rgba(230,60,70,.9)"; g.shadowBlur = 12;
+    cizgi(g, [[bx, by], [(bx + ex) / 2, (by + ey) / 2 + 30], [ex, ey]], "#07050d", 26);
+    for (const a of [-0.8, -0.3, 0.25, 0.75]) cizgi(g, [[ex, ey], [ex - 34 * Math.cos(a), ey + 34 * Math.sin(a)], [ex - 58 * Math.cos(a * 0.6), ey + 52 * Math.sin(a * 1.2)]], "#07050d", 9);
+    g.shadowBlur = 0;
+  }
+  if (D.dalga) {
+    if (t.dalga > 0 && t.dalga <= U.DALGA.uyari) {
+      const p = 1 - t.dalga / U.DALGA.uyari;
+      for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(120,200,255,${0.35 + 0.6 * p})`; g.lineWidth = 6 + 8 * p; g.beginPath(); g.arc(-30 + p * 110 + i * 14, 620 + i * 90, 60 + 70 * p, -1.9, 0.9); g.stroke(); }
+      g.fillStyle = "#9fdcff"; g.font = "bold 44px system-ui"; g.textAlign = "center"; g.fillText(`DALGA GELİYOR ${Math.ceil(t.dalga)}`, F.EN / 2, 240); g.textAlign = "left";
+    } else if (t.dalga <= 0 && t.dalga > -0.7) {
+      g.fillStyle = `rgba(150,205,255,${0.6 * (1 + t.dalga / 0.7)})`; g.fillRect(0, 0, F.EN, F.BOY);
+    }
+    if (K.f.siper) { g.strokeStyle = "rgba(160,215,255,.8)"; g.lineWidth = 6; g.beginPath(); g.arc(K.L.x, K.L.y, 58, 2.2, 5.9); g.stroke(); }
+  }
+}
+// Sesler dosyasız, o anda üretilir: dalganın uğultusu ve karanlıkta kalp atışı.
+let sesK = null;
+function ses() {
+  try { sesK ||= new (window.AudioContext || window.webkitAudioContext)(); sesK.resume(); } catch {}
+  return sesK;
+}
+function ugultu(sure) {
+  if (!sesK) return;
+  const n = Math.floor(sesK.sampleRate * sure), tampon = sesK.createBuffer(1, n, sesK.sampleRate), v = tampon.getChannelData(0);
+  for (let i = 0, y = 0; i < n; i++) { y = (y + 0.03 * (Math.random() * 2 - 1)) / 1.02; v[i] = y * 3.5 * Math.pow(i / n, 2) * Math.min(1, (n - i) / (n * 0.15)); }
+  const k = sesK.createBufferSource(); k.buffer = tampon; k.connect(sesK.destination); k.start();
+}
+function tik(hz) {
+  if (!sesK) return;
+  const o = sesK.createOscillator(), a = sesK.createGain(), t = sesK.currentTime;
+  o.frequency.value = hz; a.gain.setValueAtTime(0.5, t); a.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+  o.connect(a).connect(sesK.destination); o.start(t); o.stop(t + 0.2);
+}
+function sesler(dt) {
+  const D = durak(), t = K.t;
+  if (D.dalga) {
+    const yakin = t.dalga > 0 && t.dalga <= U.DALGA.uyari;
+    if (yakin && !K.ugulduyor) ugultu(t.dalga + 0.8);
+    K.ugulduyor = yakin;
+  }
+  if (D.karanlik && t.karanlik > 0.3) {
+    K.nabizSure = (K.nabizSure || 0) - dt;
+    if (K.nabizSure <= 0) { K.nabizSure = 0.9 - 0.11 * t.karanlik; tik(62); }
+  }
+}
 
+function ciz() {
+  const c = K.kok.querySelector("canvas"), g = c.getContext("2d"), L = K.L, golgeEkrani = K.rol === "golge";
+  g.drawImage(K.arka, 0, 0, F.EN, F.BOY);
+  // Karanlık ve lamba ışığı
+  const c1 = L.carpan ?? 1;
+  const r = c1 ? F.ISIK.son * c1 + (L.asili ? F.ISIK.askida : 0) + 60 : 70; // aydınlık halka: gölgelerin belirdiği yer
+  let q = g.createRadialGradient(L.x, L.y, 30, L.x, L.y, r);
+  q.addColorStop(0, "rgba(6,8,20,0)"); q.addColorStop(0.65, "rgba(6,8,20,.3)"); q.addColorStop(1, "rgba(6,8,20,.76)");
+  g.fillStyle = q; g.fillRect(0, 0, F.EN, F.BOY);
+  g.globalCompositeOperation = "lighter";
+  isikla(g, L.x, L.y, r * 0.8, "rgba(185,130,55,.55)", "rgba(150,100,35,0)");
+  g.globalCompositeOperation = "source-over";
+  if (!c1) { g.fillStyle = "rgba(3,5,14,.5)"; g.fillRect(0, 0, F.EN, F.BOY); } // alev söndü
+
+  const D = durak(), sahne = D.vinc ? cizVinc(g, L, golgeEkrani) : cizDurak(g, D, L, golgeEkrani);
+  const B = sahne.B;
   fenerci(g);
   if (K.f.asili) fener(g, L.x, L.y);
   // Gölge kadın (önde çizilir)
@@ -493,15 +642,7 @@ function ciz() {
       if (i % 5 === 2) { g.beginPath(); g.arc(s.x, s.y - 12, 5, 0, 7); g.fill(); }
     }
   }
-  // Sıradaki hedef: yanıp sönen halka
-  const n = adimNo(), orta = (b) => [(b.x1 + b.x2) / 2, b.y];
-  const kb = F.golge(F.KIRIS.x1, F.KIRIS.x2, F.KIRIS.y, L);
-  const [hx, hy] = [orta(B[0]), [m.x, m.y], [H.x, H.y], orta(B[F.VINC_NO]), [cx, cy], [kb.x1 + 20, kb.y + 30], [715, F.ZEMIN_Y - 90]][n];
-  if (!K.son) {
-    const nabiz = (K.anim * 1.2) % 1;
-    g.strokeStyle = `rgba(255,214,120,${1 - nabiz})`; g.lineWidth = 5;
-    g.beginPath(); g.arc(Math.max(30, Math.min(F.EN - 30, hx)), hy, 20 + 36 * nabiz, 0, 7); g.stroke();
-  }
+  if (!D.vinc) cizTehdit(g, D);
 
   // Yağmur
   g.strokeStyle = "rgba(190,210,255,.16)"; g.lineWidth = 2; g.beginPath();
@@ -533,6 +674,10 @@ const STIL = `
 .nb-orta{display:flex;flex-direction:column;gap:8px;align-items:center;padding-bottom:8px}
 .nb .nb-orta button,.nb .nb-zipla,.nb .nb-sekme button{background:rgba(22,28,50,.5);border-color:rgba(215,228,255,.35);font-weight:600}
 .nb .nb-orta button{min-width:96px;font-size:14px;min-height:46px;border-radius:23px}
+.nb .nb-duraklar{display:flex;gap:8px;align-items:center;justify-content:center;margin:6px 0}
+.nb .nb-duraklar button{min-width:44px}
+.nb .nb-duraklar button.sec{background:#c8913a;color:#14100a}
+.nb .nb-orta small{display:block;font-size:11px;font-weight:400;opacity:.8}
 .nb .nb-zipla small{display:block;font-size:11px;font-weight:400;opacity:.8}
 .nb .nb-zipla{flex:none;width:112px;height:112px;border-radius:50%;background:rgba(200,145,58,.42);font-size:18px}
 .nb-sekme{position:absolute;left:0;right:0;bottom:134px;display:flex;justify-content:center;gap:8px}
