@@ -34,12 +34,15 @@ const sinirla = (v, a, b) => Math.max(a, Math.min(b, v));
 export const vincYeri = (p) => ({ x: VINC.bas.x + (VINC.son.x - VINC.bas.x) * p, y: VINC.bas.y + (VINC.son.y - VINC.bas.y) * p });
 // Derinlik: z=0 duvarın dibi, z=1 ön kenar.
 export const ayakY = (z) => 975 + 70 * z;
+export const KOPRU_Z = (ZEMIN_Y - 975) / 70; // bu derinlikte ayaklar yer çizgisinde
 export const olcek = (z) => 0.82 + 0.24 * z;
 export const yeniFenerci = () => ({ x: 130, z: 0.6, hx: 40, hy: 60, yon: 1, asili: false, tut: false });
 export function lamba(f) {
-  if (f.asili) return { ...KANCA.lamba, asili: true };
+  // carpan: ışık alanının daralması (siper edilen lamba) ya da sönmesi.
+  const carpan = f.sonuk ? 0 : f.siper ? 0.35 : 1;
+  if (f.asili) return { ...KANCA.lamba, asili: true, carpan };
   const k = olcek(f.z);
-  return { x: f.x + (f.yon || 1) * f.hx * k, y: ayakY(f.z) - f.hy * k, s: 2 - 0.8 * f.z };
+  return { x: f.x + (f.yon || 1) * f.hx * k, y: ayakY(f.z) - f.hy * k, s: 2 - 0.8 * f.z, carpan };
 }
 // yon: sol çubuk (x yürü, y derinlik), el: sağ çubuk. Hepsi -1..1.
 // Sağ çubuk gölge kumandasıdır: el, gölgelerin gideceği yöndür; lamba ters yöne gider.
@@ -50,13 +53,10 @@ export function yurut(f, yon, el, dt, koprulu) {
   if (f.asili) { if (Math.abs(yon.x) > 0.35) bakis = Math.sign(yon.x); }
   else if (Math.abs(f.x - PLATFORM_X) > 30) bakis = Math.sign(PLATFORM_X - f.x);
   const eller = f.asili ? {} : elSinirla(f.hx - el.x * bakis * 150 * dt, f.hy + el.y * 170 * dt);
-  return {
-    ...f,
-    ...eller,
-    yon: bakis,
-    x: sinirla(f.x + yon.x * 130 * dt, X_MIN, koprulu ? X_SAG : X_SOL),
-    z: sinirla(f.z + yon.y * 0.8 * dt, 0, 1)
-  };
+  const x = sinirla(f.x + yon.x * 130 * dt, X_MIN, koprulu ? X_SAG : X_SOL);
+  // Köprüde ve karşı kıyıda derinlik yok: ayakları yer hizasına iner (havada yürümesin).
+  const alt = sinirla((x - X_SOL) / 50, 0, 1) * KOPRU_Z;
+  return { ...f, ...eller, yon: bakis, x, z: sinirla(f.z + yon.y * 0.8 * dt, alt, 1) };
 }
 export const kancada = (f) => Math.abs(f.x - KANCA.x) < 75;
 export const carkta = (f) => f.x < 135;
@@ -66,7 +66,10 @@ export const nokta = (p, L) => ({ x: L.x + L.s * (p.x - L.x), y: L.y + L.s * (p.
 // Bir nesneye lambadan ne kadar ışık vuruyor (0..1)? Gölgesi o kadar görünür; YETER'in altında basılamaz.
 // Kancadaki lamba yüksekte olduğu için daha uzağı aydınlatır.
 export const ISIK = { tam: 260, son: 370, askida: 70 }, YETER = 0.5;
-export const isik = (p, L) => sinirla((ISIK.son + (L.asili ? ISIK.askida : 0) - Math.hypot(p.x - L.x, p.y - L.y)) / (ISIK.son - ISIK.tam), 0, 1);
+export function isik(p, L) {
+  const c = L.carpan ?? 1;
+  return c ? sinirla((ISIK.son * c + (L.asili ? ISIK.askida : 0) - Math.hypot(p.x - L.x, p.y - L.y)) / ((ISIK.son - ISIK.tam) * c), 0, 1) : 0;
+}
 export const ORTA = { korkuluk: { x: (KORKULUK.x1 + KORKULUK.x2) / 2, y: KORKULUK.y }, kiris: { x: (KIRIS.x1 + KIRIS.x2) / 2, y: KIRIS.y + KIRIS.boy / 2 } };
 export const gecerli = (g) => (g.isik ?? 1) >= YETER && g.y >= 250 && g.y <= 1030 && Math.min(g.x2, EN) - Math.max(g.x1, 0) >= 80;
 export const VINC_NO = 1;

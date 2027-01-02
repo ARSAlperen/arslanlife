@@ -2,9 +2,9 @@
 // Her hareketin iki karesi (başlangıç ve bitiş) sırayla gösterilir, altında kısa püf noktaları durur.
 // Fotoğraflar free-exercise-db deposundan sabit bir sürümle okunur; bizim depoya kopyalanmaz.
 // Telefon gördüğü fotoğrafı saklar (sw.js, "arslanlife-hareket").
-import { escapeHtml } from "./state.js?v=9.92.1";
-import { recordAppError } from "./diagnostics.js?v=9.92.1";
-import { exerciseKey } from "./antrenor.js?v=9.92.1";
+import { escapeHtml } from "./state.js?v=9.93.0";
+import { recordAppError } from "./diagnostics.js?v=9.93.0";
+import { exerciseKey } from "./antrenor.js?v=9.93.0";
 
 const KOK = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/a304abf2afcf2d2e89db658431f2a1ae52b5ebf1/exercises/";
 const kare = (id, n) => `${KOK}${encodeURIComponent(id)}/${n}.jpg`;

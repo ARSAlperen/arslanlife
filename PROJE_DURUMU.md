@@ -11,7 +11,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 
 | Kim | Ekran / iş | Dosyalar | Durum |
 |---|---|---|---|
-| Claude | Oyunlar > **Son Nöbet**: iki telefonla gerçek zamanlı ışık ve gölge oyunu, İskele odası, yeni konsept (v9.89.0) | `js/nobet*.js`, `nobet/`, `tools/nobet_testi.mjs` | PR açık |
+| Claude | Oyunlar > **Son Nöbet**: iki telefonla gerçek zamanlı ışık ve gölge oyunu, ilk üç gergin durak ve vinç odası (v9.93.0) | `js/nobet*.js`, `nobet/`, `tools/nobet_testi.mjs` | PR açık |
 | Claude | Beslenme: her öğünde porsiyon düğmesi, yarımşar (v9.87.1) | `js/beslenme.js`, `tools/porsiyon_testi.mjs` | PR açık |
 | Claude | Beslenme: kaynaklı yiyecek listesi, ölçüler, düzeltme hafızası (v9.87.0) | `js/yiyecek-listesi.js`, `js/mikro.js`, `js/beslenme.js`, `js/beslenme-zeka.js`, `js/disari-ogun.js`, `tools/yiyecek_testi.mjs` | PR açık |
 | Claude | **Bar** (Keyif kutusu ve Mutfak kartı): evdekilerle içki, adım adım tarif, okul, puan (v9.82.0) | `js/bar.js`, `js/bar-icerik.js`, `js/app.js`, `js/anaekran.js`, `js/mutfak.js`, `js/state.js`, `js/firebase.js`, `css/style.css` sonu, `tools/bar_testi.mjs` | PR açık |
@@ -41,6 +41,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 2 Ocak 2027, Claude (v9.93.0): Son Nöbet: duraklar `js/nobet-durak.js` (1-3 yeni, 4 eski vinç odası); yağ, karanlık, dalga tehditleri; kayıt `nobet_durak`. Gemini resimleri `nobet/tehdit.webp` ve `nobet/durak*.jpg`.
 - 2 Ocak 2027, Claude (v9.92.1): Son Nöbet: fenercinin yönü platformlara (`PLATFORM_X`) bağlı, sağ çubuk döndürmez.
 - 2 Ocak 2027, Claude (v9.92.0): Son Nöbet: fenercinin yönü lambanın tarafı; yürüme yönü döndürmez (geri geri).
 - 2 Ocak 2027, Claude (v9.90.1): Son Nöbet: sağ çubuk gölge kumandası (iki eksende lamba tersine gider); gölge, nesnesine vuran ışık kadar görünür (`ISIK`, `YETER`).
