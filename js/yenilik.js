@@ -17,7 +17,8 @@ const SURUM_NOTLARI = [
     baslik: "Son Nöbet: ilk üç durak (9.93)",
     maddeler: ["Üç yeni durak: Korkuluk, Uçurum, Kırık pencere. Eski oda 4. durak oldu.",
       "Ekranda talimat yok, yalnız hedef; takılırsanız İpucu.",
-      "Lambanın yağı azalıyor, karanlıkta bir el uzanıyor, dalga lambayı söndürebiliyor."]
+      "Lambanın yağı azalıyor, karanlıkta bir el uzanıyor, dalga lambayı söndürebiliyor.",
+      "Yeni resimler: her durağa ayrı manzara ve şimşek, dalga, uzanan kol, yağ göstergesi, süzülme ve siper pozları."]
   },
   {
     baslik: "Son Nöbet: fenercinin dönüşü (9.92.1)",

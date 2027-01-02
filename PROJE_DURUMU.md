@@ -41,7 +41,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
-- 2 Ocak 2027, Claude (v9.93.0): Son Nöbet: duraklar `js/nobet-durak.js` (1-3 yeni, 4 eski vinç odası); yağ, karanlık, dalga tehditleri; kayıt `nobet_durak`.
+- 2 Ocak 2027, Claude (v9.93.0): Son Nöbet: duraklar `js/nobet-durak.js` (1-3 yeni, 4 eski vinç odası); yağ, karanlık, dalga tehditleri; kayıt `nobet_durak`. Gemini resimleri `nobet/tehdit.webp` ve `nobet/durak*.jpg`.
 - 2 Ocak 2027, Claude (v9.92.1): Son Nöbet: fenercinin yönü platformlara (`PLATFORM_X`) bağlı, sağ çubuk döndürmez.
 - 2 Ocak 2027, Claude (v9.92.0): Son Nöbet: fenercinin yönü lambanın tarafı; yürüme yönü döndürmez (geri geri).
 - 2 Ocak 2027, Claude (v9.90.1): Son Nöbet: sağ çubuk gölge kumandası (iki eksende lamba tersine gider); gölge, nesnesine vuran ışık kadar görünür (`ISIK`, `YETER`).

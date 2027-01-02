@@ -3,13 +3,16 @@
 // Fenerci'nin telefonu lambayı, Gölge'nin telefonu gölge kadını hesaplar; ikisi birbirine yalnız konum yollar.
 import * as F from "./nobet-fizik.js?v=9.93.0";
 import * as U from "./nobet-durak.js?v=9.93.0";
-import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.93.0";
+import { PARCA, OLCEK, KAPTAN, GOLGE, TEHDIT } from "./nobet-parca.js?v=9.93.0";
 import { baglan } from "./nobet-ag.js?v=9.93.0";
 
 const ATLAS = new URL("../nobet/parcalar.webp", import.meta.url).href;
 const KAPTAN_RESIM = new URL("../nobet/kaptan.webp", import.meta.url).href;
 const GOLGE_RESIM = new URL("../nobet/golge.webp", import.meta.url).href;
 const ARKA = new URL("../nobet/iskele.jpg", import.meta.url).href;
+const TEHDIT_RESIM = new URL("../nobet/tehdit.webp", import.meta.url).href;
+// 1-3. durakların arka planı: gece ve şimşek hali.
+const SAHNE = [1, 2, 3].flatMap((n) => [new URL(`../nobet/durak${n}.jpg`, import.meta.url).href, new URL(`../nobet/durak${n}s.jpg`, import.meta.url).href]);
 const ROL_AD = { fenerci: "Fenerci", golge: "Gölge" };
 // Sıradaki iş: [fenerciye, gölgeye]
 const HEDEF = [
@@ -62,9 +65,9 @@ export function ac({ ben, bulut }) {
   navigator.wakeLock?.request("screen").then((k) => { if (K) K.uyanik = k; else k.release(); }).catch(() => {});
   document.addEventListener("visibilitychange", () => { if (K) { K.basili = {}; for (const id in K.cubuk) cubukBirak(id); if (!document.hidden) navigator.wakeLock?.request("screen").then((k) => { if (K) K.uyanik = k; }).catch(() => {}); } }, o);
   kart(`<h2>Son Nöbet</h2><p>Görseller yükleniyor…</p>`);
-  Promise.all([resim(ATLAS), resim(ARKA), resim(KAPTAN_RESIM), resim(GOLGE_RESIM)]).then(([atlas, arka, kaptan, golge]) => {
+  Promise.all([resim(ATLAS), resim(ARKA), resim(KAPTAN_RESIM), resim(GOLGE_RESIM), resim(TEHDIT_RESIM), ...SAHNE.map(resim)]).then(([atlas, arka, kaptan, golge, tehdit, ...sahne]) => {
     if (!K) return;
-    K.atlas = atlas; K.arka = arka; K.kaptan = kaptan; K.golge = golge; K.siyah = siyahKopya(atlas);
+    K.atlas = atlas; K.arka = arka; K.kaptan = kaptan; K.golge = golge; K.tehdit = tehdit; K.sahne = sahne; K.siyah = siyahKopya(atlas);
     secim();
   }).catch(() => kart(`<h2>Son Nöbet</h2><p>Görseller inemedi. İnterneti kontrol edip yeniden aç.</p><button data-is="kapat">Kapat</button>`));
 }
@@ -358,6 +361,12 @@ function kisi(g, ad, x, y, yon = 1, ol = 1) {
   g.drawImage(K.atlas, p.x, p.y, p.w, p.h, -p.ax / OLCEK, -h, w, h);
   g.restore();
 }
+// nobet/tehdit.webp'ten bir parça.
+function th(g, ad, x, y, w, h) {
+  const p = TEHDIT[ad];
+  g.drawImage(K.tehdit, p.x, p.y, p.w, p.h, x, y, w, h ?? (p.h * w) / p.w);
+}
+const alevNo = () => (K.f.sonuk || K.t.sonuk > 0 ? 3 : K.t.yag < 0.25 ? 2 : K.t.yag < 0.55 ? 1 : 0);
 function isikla(g, x, y, r, ic, dis = "rgba(0,0,0,0)") {
   const q = g.createRadialGradient(x, y, 0, x, y, r);
   q.addColorStop(0, ic); q.addColorStop(1, dis);
@@ -383,6 +392,12 @@ function fenerci(g) {
   const f = K.f, k = F.olcek(f.z), fy = F.ayakY(f.z), cevirir = f.asili && K.cevir;
   const yon = cevirir ? Math.sign(F.CARK.x - f.x) || -1 : f.yon || 1;
   g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.ellipse(f.x, fy, 46 * k, 11 * k, 0, 0, 7); g.fill();
+  if (f.siper && !f.asili) { // lambayı paltosunun içine alır
+    const ad = durak().dalga && K.t.dalga <= 0 && K.t.dalga > -U.DALGA.suren ? "sipersu" : "siper", a = TEHDIT[ad];
+    const h = (ad === "siper" ? 232 : 246) * k, w = (a.w * h) / a.h;
+    g.save(); g.translate(f.x, fy + 3); g.scale(yon, 1); th(g, ad, -w * 0.52, -h, w, h); g.restore();
+    return;
+  }
   const p = KAPTAN[K.yurur ? `yur${((Math.floor(K.yol / 14) % 8) + 8) % 8}` : "dur"];
   const omuz = { x: F.OMUZ.x, y: -(p.h - p.sy) / OLCEK };
   const yerel = (d) => ({ x: ((d.x - f.x) * yon) / k, y: (d.y - fy) / k });
@@ -406,8 +421,7 @@ function fenerci(g) {
 }
 // (x, y) alevin yeri.
 function fener(g, x, y) {
-  const p = KAPTAN.fener;
-  kp(g, p, x - p.qx / OLCEK, y - p.qy / OLCEK);
+  th(g, `fener${alevNo()}`, x - 15.7, y - 43, 31.4, 69);
 }
 function golgeKadin(g, o, ad) {
   const p = GOLGE[ad];
@@ -522,7 +536,8 @@ function cizDurak(g, D, L, golgeEkrani) {
   parca(g, "ada", -15, F.ZEMIN_Y - 6, 352);
   D.sabit.forEach((s) => { parca(g, "seki", s.x1, s.y - 5, s.x2 - s.x1); cizgi(g, [[s.x1, s.y], [s.x2, s.y]], "#e8d9b0", 5); });
   const cikis = D.sabit[D.sabit.length - 1];
-  parca(g, "kapi", Math.min(cikis.x2 - 88, F.EN - 92), cikis.y - 128, 80);
+  const kx = Math.min(cikis.x2 - 104, F.EN - 108);
+  th(g, Math.hypot(K.g.x - kx - 52, K.g.y - cikis.y) < 110 ? "kapiacik" : "kapikapali", kx, cikis.y - 118, 104, 122);
   g.globalAlpha = golgeEkrani ? 0.6 : 1;
   for (const o of D.nesne) {
     if (o.parca === "kiris") for (const x of [o.x1 + 8, o.x2 - 8]) cizgi(g, [[x, o.y - 90], [x, o.y]], "#6b6f7a", 3);
@@ -531,34 +546,38 @@ function cizDurak(g, D, L, golgeEkrani) {
   g.globalAlpha = 1;
   return { B };
 }
-// Yağ göstergesi, karanlıktaki el, dalga. Resimler gelene kadar düz şekillerle.
+// Yağ göstergesi, karanlıktaki el, dalga.
 function cizTehdit(g, D) {
-  const t = K.t, w = 150, x = F.EN - w - 22, y = 150;
-  g.fillStyle = "rgba(8,10,22,.75)"; g.fillRect(x - 52, y - 10, w + 62, 38);
-  g.fillStyle = "#ffd98e"; g.font = "bold 22px system-ui"; g.fillText("Yağ", x - 44, y + 17);
-  g.strokeStyle = "#c99a55"; g.lineWidth = 3; g.strokeRect(x, y, w, 18);
-  g.fillStyle = t.yag < 0.25 && Math.sin(K.anim * 9) > 0 ? "#ff5b45" : "#ffbe3c";
-  g.fillRect(x + 3, y + 3, (w - 6) * t.yag, 12);
-  if (D.karanlik && t.karanlik > 0.05) {
+  const t = K.t, gh = 170, gw = 88, x = F.EN - gw - 6, y = 96;
+  if (t.yag < 0.25) isikla(g, x + gw / 2, y + gh / 2, 110, `rgba(255,70,45,${0.35 + 0.3 * Math.sin(K.anim * 9)})`, "rgba(255,70,45,0)");
+  th(g, "yagbos", x, y, gw, gh);
+  g.save(); g.beginPath(); g.rect(x, y + gh * (0.8 - 0.6 * t.yag), gw, gh); g.clip(); th(g, "yagdolu", x, y, gw, gh); g.restore();
+  if (D.karanlik) {
     const p = Math.min(1, t.karanlik / U.KARANLIK.sure), o = K.g;
-    const q = g.createRadialGradient(F.EN / 2, F.BOY / 2, 300, F.EN / 2, F.BOY / 2, 900);
-    q.addColorStop(0, "rgba(90,0,10,0)"); q.addColorStop(1, `rgba(90,0,10,${0.75 * p})`);
-    g.fillStyle = q; g.fillRect(0, 0, F.EN, F.BOY);
-    const bx = F.EN + 60, by = o.y - 190, ex = bx + (o.x + 26 - bx) * p, ey = by + (o.y - 76 - by) * p + Math.sin(K.anim * 11) * 5;
-    g.shadowColor = "rgba(230,60,70,.9)"; g.shadowBlur = 12;
-    cizgi(g, [[bx, by], [(bx + ex) / 2, (by + ey) / 2 + 30], [ex, ey]], "#07050d", 26);
-    for (const a of [-0.8, -0.3, 0.25, 0.75]) cizgi(g, [[ex, ey], [ex - 34 * Math.cos(a), ey + 34 * Math.sin(a)], [ex - 58 * Math.cos(a * 0.6), ey + 52 * Math.sin(a * 1.2)]], "#07050d", 9);
-    g.shadowBlur = 0;
+    if (t.karanlik < (K.karOnce ?? 0) - 0.001) K.cekiliyor = true; else if (t.karanlik > (K.karOnce ?? 0) + 0.001) K.cekiliyor = false;
+    K.karOnce = t.karanlik;
+    if (p > 0.01) {
+      // Kenarlardan karanlık sarar, sağdan kol uzanır.
+      g.globalAlpha = Math.min(0.68, p * 1.6); // en koyusunda bile oyun seçilsin
+      th(g, `kenar${p < 0.4 ? 0 : p < 0.75 ? 1 : 2}`, 0, 0, F.EN, F.BOY);
+      g.globalAlpha = K.cekiliyor ? Math.min(1, p * 2) : 1;
+      const ad = K.cekiliyor ? "el7" : `el${p < 0.12 ? 1 : p < 0.35 ? 2 : p < 0.65 ? 3 : p < 0.9 ? 4 : 5}`, a = TEHDIT[ad];
+      const uc = F.EN + (o.x + 20 - F.EN) * p, w = Math.max(240, F.EN + 30 - uc), h = Math.max(110, Math.min(250, (a.h * w) / a.w));
+      th(g, ad, uc, o.y - 100 - h * 0.4 + Math.sin(K.anim * 11) * 5, w, h);
+      g.globalAlpha = 1;
+    }
   }
   if (D.dalga) {
+    const ciz1 = (no, bx, w, alfa) => { const a = TEHDIT[`dalga${no}`], h = (a.h * w) / a.w; g.globalAlpha = alfa; th(g, `dalga${no}`, bx, F.ZEMIN_Y + 40 - h, w, h); g.globalAlpha = 1; };
     if (t.dalga > 0 && t.dalga <= U.DALGA.uyari) {
       const p = 1 - t.dalga / U.DALGA.uyari;
-      for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(120,200,255,${0.35 + 0.6 * p})`; g.lineWidth = 6 + 8 * p; g.beginPath(); g.arc(-30 + p * 110 + i * 14, 620 + i * 90, 60 + 70 * p, -1.9, 0.9); g.stroke(); }
-      g.fillStyle = "#9fdcff"; g.font = "bold 44px system-ui"; g.textAlign = "center"; g.fillText(`DALGA GELİYOR ${Math.ceil(t.dalga)}`, F.EN / 2, 240); g.textAlign = "left";
-    } else if (t.dalga <= 0 && t.dalga > -0.7) {
-      g.fillStyle = `rgba(150,205,255,${0.6 * (1 + t.dalga / 0.7)})`; g.fillRect(0, 0, F.EN, F.BOY);
+      ciz1(Math.min(2, Math.floor(p * 3)), -330 + p * 210, 420 + p * 180, 0.55 + 0.4 * p);
+      g.fillStyle = "#9fdcff"; g.font = "bold 44px system-ui"; g.textAlign = "center"; g.fillText(`DALGA GELİYOR ${Math.ceil(t.dalga)}`, F.EN / 2, 300); g.textAlign = "left";
+    } else if (t.dalga <= 0 && t.dalga > -U.DALGA.suren) {
+      const p = -t.dalga / U.DALGA.suren;
+      ciz1(3 + Math.min(2, Math.floor(p * 3)), -90 + p * 120, 720, 0.95 - 0.4 * p);
+      if (p < 0.25) { g.fillStyle = `rgba(200,230,255,${0.5 * (1 - p * 4)})`; g.fillRect(0, 0, F.EN, F.BOY); }
     }
-    if (K.f.siper) { g.strokeStyle = "rgba(160,215,255,.8)"; g.lineWidth = 6; g.beginPath(); g.arc(K.L.x, K.L.y, 58, 2.2, 5.9); g.stroke(); }
   }
 }
 // Sesler dosyasız, o anda üretilir: dalganın uğultusu ve karanlıkta kalp atışı.
@@ -594,7 +613,10 @@ function sesler(dt) {
 
 function ciz() {
   const c = K.kok.querySelector("canvas"), g = c.getContext("2d"), L = K.L, golgeEkrani = K.rol === "golge";
-  g.drawImage(K.arka, 0, 0, F.EN, F.BOY);
+  // Durağın arka planı; dalga çarparken ve arada bir şimşek çakar.
+  const sahneNo = durak().vinc ? -1 : K.durak, an = K.anim % 13;
+  const simsek = (an > 11 && an < 11.12) || (an > 11.24 && an < 11.34) || (durak().dalga && K.t.dalga <= 0 && K.t.dalga > -0.5);
+  g.drawImage(sahneNo < 0 ? K.arka : K.sahne[sahneNo * 2 + (simsek ? 1 : 0)], 0, 0, F.EN, F.BOY);
   // Karanlık ve lamba ışığı
   const c1 = L.carpan ?? 1;
   const r = c1 ? F.ISIK.son * c1 + (L.asili ? F.ISIK.askida : 0) + 60 : 70; // aydınlık halka: gölgelerin belirdiği yer
@@ -618,7 +640,11 @@ function ciz() {
   g.shadowColor = "rgba(150,190,255,.85)"; g.shadowBlur = 16;
   // Zıplama: parmak ucunda itiş, yükseliş, tepe, iniş, yere konuş.
   const zip = havada ? (o.vy < -600 ? 1 : o.vy < -180 ? 2 : o.vy < 220 ? 3 : 4) : K.anim - K.indi < 0.14 ? 5 : 0;
-  golgeKadin(g, o, zip ? `zip${zip}` : o.yurur ? `yur${kare}` : "yur7");
+  if (havada && o.suzuyor) { // süzülürken yatay uçar
+    g.save(); g.translate(o.x, o.y - 100); g.scale(o.yon, 1); th(g, "ucus", -95, -80 + Math.sin(K.anim * 7) * 3, 190); g.restore();
+  } else if (D.karanlik && K.t.karanlik > 1 && !zip && !o.yurur) { // karanlık onu dağıtıyor
+    g.save(); g.translate(o.x, o.y + 2); g.scale(o.yon, 1); th(g, "eriyor", -95, -204, 164); g.restore();
+  } else golgeKadin(g, o, zip ? `zip${zip}` : o.yurur ? `yur${kare}` : "yur7");
   // Süzülme hakkı: havadayken başının üstünde eriyen ince çizgi.
   if (havada) {
     const kalan = Math.max(0, o.suz ?? F.SUZULME) / F.SUZULME, ust = o.y - 222;
@@ -627,7 +653,9 @@ function ciz() {
   }
   g.shadowBlur = 0;
   g.globalCompositeOperation = "lighter";
-  isikla(g, L.x, L.y, 52, "rgba(255,215,130,.75)", "rgba(255,180,80,0)");
+  const icte = K.f.siper && !K.f.asili, lx = icte ? K.f.x + (K.f.yon || 1) * 22 : L.x, ly = icte ? F.ayakY(K.f.z) - 122 * F.olcek(K.f.z) : L.y;
+  const guc = [0.75, 0.6, 0.35, 0][alevNo()];
+  isikla(g, lx, ly, 52, `rgba(255,215,130,${guc})`, "rgba(255,180,80,0)");
   g.globalCompositeOperation = "source-over";
 
   // Zıplarsan nereye inersin
