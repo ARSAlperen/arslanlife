@@ -41,6 +41,7 @@ Kurallar: AI_KURALLARI.md §4-5. İşe başlamadan oku, bitirince yaz.
 | Claude | Harita: rastgele olaylar "Kupalık" süzgecinden çıktı (v9.49.9) | `js/harita-yuz.js`, `js/harita-veri.js` | PR açık |
 
 ### Notlar (en yeni üstte)
+- 2 Ocak 2027, Claude (v9.92.0): Son Nöbet: fenercinin yönü lambanın tarafı; yürüme yönü döndürmez (geri geri).
 - 2 Ocak 2027, Claude (v9.90.1): Son Nöbet: sağ çubuk gölge kumandası (iki eksende lamba tersine gider); gölge, nesnesine vuran ışık kadar görünür (`ISIK`, `YETER`).
 - 2 Ocak 2027, Claude (v9.90.0): Son Nöbet: Gölge, Zıpla basılıyken en çok 0.9 sn süzülür (`SUZULME`, `SUZ_HIZ`).
 - 2 Ocak 2027, Claude (v9.89.3): Son Nöbet gölge zıplaması: Gemini’nin 6 karesi, havada yatay hız 230→190 (`HAVA_HIZ`).

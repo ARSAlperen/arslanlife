@@ -1,9 +1,9 @@
 // Son Nöbet: iki telefonla oynanan ışık ve gölge oyunu (deneme turu, İskele odası).
 // Kendi başına bir bölüm: uygulamadan yalnız { ben, bulut } alır; ileride ayrı uygulamaya taşınabilir.
 // Fenerci'nin telefonu lambayı, Gölge'nin telefonu gölge kadını hesaplar; ikisi birbirine yalnız konum yollar.
-import * as F from "./nobet-fizik.js?v=9.91.0";
-import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.91.0";
-import { baglan } from "./nobet-ag.js?v=9.91.0";
+import * as F from "./nobet-fizik.js?v=9.92.0";
+import { PARCA, OLCEK, KAPTAN, GOLGE } from "./nobet-parca.js?v=9.92.0";
+import { baglan } from "./nobet-ag.js?v=9.92.0";
 
 const ATLAS = new URL("../nobet/parcalar.webp", import.meta.url).href;
 const KAPTAN_RESIM = new URL("../nobet/kaptan.webp", import.meta.url).href;
@@ -24,6 +24,7 @@ const IPUCU = [
   "Lamba yükseldikçe gölgeler alçalır. Kesik çizgiler hangi gölgenin kime ait olduğunu gösterir.",
   "Fenerci duvara yaklaşırsa gölgeler büyür, öne gelirse küçülür.",
   "Noktalı yay, zıplarsan nereye ineceğini gösterir.",
+  "Fenerci lambayı öbür yanına geçirmek için sağ çubuğu aynı yana itmeye devam eder.",
   "Gölge, Zıpla basılı tutulursa kısa süre süzülür: daha uzağa gider, daha yükseğe çıkmaz."
 ];
 
@@ -209,7 +210,8 @@ function guncelle(dt) {
   const onceX = K.sonKonum?.x ?? K.f.x, onceZ = K.sonKonum?.z ?? K.f.z;
   const gidilen = Math.hypot(K.f.x - onceX, (K.f.z - onceZ) * 100) / F.olcek(K.f.z);
   K.sonKonum = { x: K.f.x, z: K.f.z };
-  if (gidilen > 0.15) { K.yol += Math.min(gidilen, 8); K.durma = 0; } else K.durma = (K.durma || 0) + dt;
+  const geriGeri = (K.f.x - onceX) * (K.f.yon || 1) < -0.15; // yüzü bir yana, adımı öbür yana
+  if (gidilen > 0.15) { K.yol += Math.min(gidilen, 8) * (geriGeri ? -1 : 1); K.durma = 0; } else K.durma = (K.durma || 0) + dt;
   K.yurur = K.durma < 0.12;
   const onceG = K.sonGolge ?? K.g.x, adimG = Math.abs(K.g.x - onceG);
   K.sonGolge = K.g.x;
@@ -335,7 +337,7 @@ function fenerci(g) {
   const f = K.f, k = F.olcek(f.z), fy = F.ayakY(f.z), cevirir = f.asili && K.cevir;
   const yon = cevirir ? Math.sign(F.CARK.x - f.x) || -1 : f.yon || 1;
   g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.ellipse(f.x, fy, 46 * k, 11 * k, 0, 0, 7); g.fill();
-  const p = KAPTAN[K.yurur ? `yur${Math.floor(K.yol / 14) % 8}` : "dur"];
+  const p = KAPTAN[K.yurur ? `yur${((Math.floor(K.yol / 14) % 8) + 8) % 8}` : "dur"];
   const omuz = { x: F.OMUZ.x, y: -(p.h - p.sy) / OLCEK };
   const yerel = (d) => ({ x: ((d.x - f.x) * yon) / k, y: (d.y - fy) / k });
   let el;

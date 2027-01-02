@@ -59,6 +59,17 @@ for (const bak of [1, -1]) {
   ok(F.gecerli(asili[0]) && F.gecerli(asili[F.VINC_NO]) && F.isik(F.MANDAL, F.lamba({ asili: true })) === 1, "kancadaki lamba vinci ve mandalı da aydınlatıyor");
 }
 
+// Yüz lambanın tarafında kalır: ters yöne yürümek döndürmez, lambayı öbür yana itmek döndürür.
+{
+  const a = { ...F.yeniFenerci(), x: 200, hx: 70, hy: 120 };
+  ok(yurutSure(a, { x: -1, y: 0 }, sifir, 0.5).yon === 1, "sola yürürken yüzü sağda (geri geri)");
+  const b = yurutSure(a, sifir, { x: 1, y: 0 }, 0.8);
+  ok(b.yon === -1 && F.lamba(b).x < b.x, "çubuk sağa itilince lamba sola geçiyor, yüzü de sola");
+  ok(yurutSure(b, { x: 1, y: 0 }, sifir, 0.3).yon === -1, "sağa yürürken yüzü solda (geri geri)");
+  const c = yurutSure(b, sifir, { x: -1, y: 0 }, 1);
+  ok(c.yon === 1 && F.lamba(c).x > c.x, "çubuk sola itilince geri dönüyor");
+}
+
 // Kanca: ışık sabitlenir.
 f = yurutSure({ ...f }, { x: 1, y: 0 }, sifir, 0.3);
 ok(F.kancada(f), "fenerci kancaya ulaşıyor");

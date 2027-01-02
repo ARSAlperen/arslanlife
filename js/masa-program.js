@@ -1,11 +1,11 @@
 // Gece programı: birbirine benzemeyen yedi bölüm uç uca. Her bölüm atlanabilir.
 // Kayıtlar shared.oyun içinde: "masa-pr" { o, b: bölüm, a: adım, p: puan, ...bölüm verisi } ve "masa-pm-<kişi>" { o, k: adım adı, v }.
 // Yapay zekâ cevap vermezse hazır içerik kullanılır (sorgu odası hariç). Dizi içinde dizi yazılmaz.
-import { D } from "./oyun-kap.js?v=9.91.0";
-import { panelEkle } from "./panel.js?v=9.91.0";
-import { konuMu } from "./suzgec.js?v=9.91.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.91.0";
-import { VAKA, DAVA, SORU, SARKI, KRIZ, KALK, ZIHIN } from "./masa-program-icerik.js?v=9.91.0";
+import { D } from "./oyun-kap.js?v=9.92.0";
+import { panelEkle } from "./panel.js?v=9.92.0";
+import { konuMu } from "./suzgec.js?v=9.92.0";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.92.0";
+import { VAKA, DAVA, SORU, SARKI, KRIZ, KALK, ZIHIN } from "./masa-program-icerik.js?v=9.92.0";
 
 const AD = { alperen: "Alperen", zeynep: "Zeynep" }, KISI = ["alperen", "zeynep"];
 export const BOLUM = [

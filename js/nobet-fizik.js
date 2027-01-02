@@ -43,10 +43,19 @@ export function lamba(f) {
 // yon: sol çubuk (x yürü, y derinlik), el: sağ çubuk. Hepsi -1..1.
 // Sağ çubuk gölge kumandasıdır: el, gölgelerin gideceği yöndür; lamba ters yöne gider.
 export function yurut(f, yon, el, dt, koprulu) {
-  const bakis = Math.abs(yon.x) > 0.35 ? Math.sign(yon.x) : f.yon || 1; // yürüdüğü yöne döner
+  // Yüzü lambanın aydınlattığı yana bakar; ters yöne yürürse geri geri gider. Elinde lamba yoksa yürüdüğü yöne döner.
+  let bakis = f.yon || 1, eller = {};
+  if (f.asili) { if (Math.abs(yon.x) > 0.35) bakis = Math.sign(yon.x); }
+  else {
+    let hx = f.hx - el.x * bakis * 150 * dt;
+    const hy = f.hy + el.y * 170 * dt, sinir = f.hy > 140 ? 52 : 20;
+    // Lamba gövdeye dayanmışken itmeye devam edilirse öbür yanına geçer.
+    if (Math.abs(el.x) > 0.5 && el.x * bakis > 0 && hx < sinir) { bakis = -bakis; hx = sinir; }
+    eller = elSinirla(hx, hy);
+  }
   return {
     ...f,
-    ...(f.asili ? {} : elSinirla(f.hx - el.x * bakis * 150 * dt, f.hy + el.y * 170 * dt)),
+    ...eller,
     yon: bakis,
     x: sinirla(f.x + yon.x * 130 * dt, X_MIN, koprulu ? X_SAG : X_SOL),
     z: sinirla(f.z + yon.y * 0.8 * dt, 0, 1)
