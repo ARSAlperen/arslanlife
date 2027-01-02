@@ -1,6 +1,6 @@
 // Kaldığın yer: iPhone arkadaki uygulamayı kapatınca yeniden açılış ana sayfadan başlıyordu.
 // Arkaya geçerken ekran, sekme ve kaydırma yeri telefona yazılır; açılışta oraya dönülür.
-import { state } from "./state.js?v=9.92.0";
+import { state } from "./state.js?v=9.92.1";
 
 const ANAHTAR = "arslanlife_son_yer";
 const SURE = 12 * 3600000; // bundan uzun ara verilince ana sayfa açılır

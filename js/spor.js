@@ -1,47 +1,47 @@
-import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.92.0";
-import { kocSesHazirla, kisaZilCal } from "./koc-2.js?v=9.92.0";
-import { anlatimDugme } from "./anlatim.js?v=9.92.0";
-import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.92.0";
+import { ozelKapali, ozelKilitHtml } from "./security.js?v=9.92.1";
+import { kocSesHazirla, kisaZilCal } from "./koc-2.js?v=9.92.1";
+import { anlatimDugme } from "./anlatim.js?v=9.92.1";
+import { renderEnabizHtml, registerEnabizHooks, tahlilOzeti } from "./enabiz.js?v=9.92.1";
 import {
   registerHareketHooks, renderHareketOzet, renderHareketSeans, programSeansi, hazirSeans, seansKaydi, hareketBaglami
-} from "./hareket.js?v=9.92.0";
-import { renderOdakHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.92.0";
+} from "./hareket.js?v=9.92.1";
+import { renderOdakHtml, registerOdakHooks, isListeAcik, odakGorunur } from "./odak.js?v=9.92.1";
 import {
   state, saveLocal, todayISO, getStartOfWeekISO, formatShortDate, escapeHtml, profileDisplayName, tirnakKod
-} from "./state.js?v=9.92.0";
-import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.92.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.92.0";
-import { showToast, preserveInputsDuring } from "./ui.js?v=9.92.0";
-import { szUstSeritHtml, szAktifHareketEkHtml, szIlkSetTempoAnlat, szCanliEsGuncelle, szOtomatikIsinmaBloku, szAgriModalHtml, szWatchVucutHtml } from "./spor-zeka.js?v=9.92.0";
-import { logOlay } from "./olaylar.js?v=9.92.0";
+} from "./state.js?v=9.92.1";
+import { pushPersonalToCloud, getScaleBackgroundRestUrl } from "./firebase.js?v=9.92.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.92.1";
+import { showToast, preserveInputsDuring } from "./ui.js?v=9.92.1";
+import { szUstSeritHtml, szAktifHareketEkHtml, szIlkSetTempoAnlat, szCanliEsGuncelle, szOtomatikIsinmaBloku, szAgriModalHtml, szWatchVucutHtml } from "./spor-zeka.js?v=9.92.1";
+import { logOlay } from "./olaylar.js?v=9.92.1";
 import {
   WORKOUT_META, WORKOUT_TEMPLATES, PHASES, PAIN_AREAS, agriAlanlari, donemTip, calcEpley1RM, exerciseKey, getExerciseLogs, isAssisted, isBodyweight,
   dropSetPlanla, getPhase, getPlateau, getDeloadReason, ensureCoach,
   beginDeload, cancelDeload, snoozeDeload, buildWorkoutBlocks, getOverloadSuggestion, getLiveAdvice,
   applyAdaptation, estimateMinutes, getMuscleMap, getRepRecords, bestBodyweightReps, isStrengthEntry, isTemkinli
-} from "./antrenor.js?v=9.92.0";
+} from "./antrenor.js?v=9.92.1";
 import {
   registerKocHooks, kocZaman, isKocActive, kocTick, kocBasla, kocSet, kocCevapYaz, adiDegistir, canliOzet, kapanisNotlari, soyle, kocDinlenmeOnHazirla
-} from "./koc.js?v=9.92.0";
+} from "./koc.js?v=9.92.1";
 import {
   ogrenilenDinlenme, kocRaporHtml, sogumaKartHtml, kocSogumaDurdur, kocArkaPlanBaslat, kocArkaPlanDurdur, kocSesAyarHtml
-} from "./koc-2.js?v=9.92.0";
+} from "./koc-2.js?v=9.92.1";
 import {
   getGunProgrami, getHazirlik, hisKaydet, hedefAdaylari, hedefOneri, hedefKoy, getHedefDurumu, hedefMesaji, getHaftaRaporu, programOzeti
-} from "./program.js?v=9.92.0";
+} from "./program.js?v=9.92.1";
 import {
   renderBeslenme, getDayNutrition, setNutritionDateToday,
   getProfileGoal, calcProfileNutritionPlan, syncNutritionTargetsFromBodyIfAuto
-} from "./beslenme.js?v=9.92.0";
-import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.92.0";
-import { teraziHtml } from "./terazi.js?v=9.92.0";
-import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.92.0";
-import { tartiSupheli, ayniOlcum } from "./tarti-denetim.js?v=9.92.0";
-import { vucutUstHtml } from "./vucut.js?v=9.92.0";
-import { isTum, ustAcik, riskNotu, korumaSozu, GUN_SIRA } from "./tum-vucut.js?v=9.92.0";
-import { kurulumHtml, ayarHtml, adimHtml, kazanimHtml, adimDurumu, registerTumHook } from "./tum-program.js?v=9.92.0";
-import { registerSporSohbetHooks, isSporCoachBusy, renderSporCoachTabHtml, askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage } from "./spor-koc-sohbet.js?v=9.92.0";
-import { registerSporArsivHooks, sporArsivle, sporArsivAc, sporArsivHtml } from "./spor-arsiv.js?v=9.92.0";
+} from "./beslenme.js?v=9.92.1";
+import { kiloEgim, kiloHizHtml, hizDurumu } from "./kilo.js?v=9.92.1";
+import { teraziHtml } from "./terazi.js?v=9.92.1";
+import { gelisimHtml, pasHtml, eskiHtml, rekorDuvari, kisaProgram, gununSarkisi } from "./gelisim.js?v=9.92.1";
+import { tartiSupheli, ayniOlcum } from "./tarti-denetim.js?v=9.92.1";
+import { vucutUstHtml } from "./vucut.js?v=9.92.1";
+import { isTum, ustAcik, riskNotu, korumaSozu, GUN_SIRA } from "./tum-vucut.js?v=9.92.1";
+import { kurulumHtml, ayarHtml, adimHtml, kazanimHtml, adimDurumu, registerTumHook } from "./tum-program.js?v=9.92.1";
+import { registerSporSohbetHooks, isSporCoachBusy, renderSporCoachTabHtml, askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage } from "./spor-koc-sohbet.js?v=9.92.1";
+import { registerSporArsivHooks, sporArsivle, sporArsivAc, sporArsivHtml } from "./spor-arsiv.js?v=9.92.1";
 export { askSporCoachQuick, clearSporCoachChat, sendSporCoachMessage, sporArsivle, sporArsivAc };
 
 export { getDayNutrition, setNutritionDateToday };

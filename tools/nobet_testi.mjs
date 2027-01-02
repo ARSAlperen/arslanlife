@@ -42,7 +42,7 @@ ok(Math.abs(suzen.tepe - duz.tepe) < 1 && suzen.suz === F.SUZULME, "süzülme y�
 
 // Sağ çubuk sağa itilince lamba sola, gölgeler sağa gider (iki bakış yönünde de).
 for (const bak of [1, -1]) {
-  let a = { ...F.yeniFenerci(), yon: bak, hx: 60, hy: 150 };
+  let a = { ...F.yeniFenerci(), x: bak > 0 ? 130 : 600, yon: bak, hx: 60, hy: 150 };
   const b = F.yurut(a, { x: 0, y: 0 }, { x: 1, y: 0 }, 0.1, false);
   ok(F.lamba(b).x < F.lamba(a).x && F.golge(330, 470, 890, F.lamba(b)).x1 > F.golge(330, 470, 890, F.lamba(a)).x1, "çubuk sağa: gölge sağa (bakış " + bak + ")");
 }
@@ -59,15 +59,12 @@ for (const bak of [1, -1]) {
   ok(F.gecerli(asili[0]) && F.gecerli(asili[F.VINC_NO]) && F.isik(F.MANDAL, F.lamba({ asili: true })) === 1, "kancadaki lamba vinci ve mandalı da aydınlatıyor");
 }
 
-// Yüz lambanın tarafında kalır: ters yöne yürümek döndürmez, lambayı öbür yana itmek döndürür.
+// Yüz platformların tarafında kalır: ne yürümek ne sağ çubuk döndürür; platformların öbür yanına geçince döner.
 {
   const a = { ...F.yeniFenerci(), x: 200, hx: 70, hy: 120 };
-  ok(yurutSure(a, { x: -1, y: 0 }, sifir, 0.5).yon === 1, "sola yürürken yüzü sağda (geri geri)");
-  const b = yurutSure(a, sifir, { x: 1, y: 0 }, 0.8);
-  ok(b.yon === -1 && F.lamba(b).x < b.x, "çubuk sağa itilince lamba sola geçiyor, yüzü de sola");
-  ok(yurutSure(b, { x: 1, y: 0 }, sifir, 0.3).yon === -1, "sağa yürürken yüzü solda (geri geri)");
-  const c = yurutSure(b, sifir, { x: -1, y: 0 }, 1);
-  ok(c.yon === 1 && F.lamba(c).x > c.x, "çubuk sola itilince geri dönüyor");
+  ok(yurutSure(a, { x: -1, y: 0 }, sifir, 0.5).yon === 1, "sola yürürken yüzü platformlarda (geri geri)");
+  ok([1, -1].every((d) => yurutSure(a, sifir, { x: d, y: 0 }, 2).yon === 1), "sağ çubuk onu döndürmüyor");
+  ok(yurutSure({ ...a, x: 600 }, { x: 1, y: 0 }, sifir, 0.2, true).yon === -1, "platformları geçince onlara dönüyor");
 }
 
 // Kanca: ışık sabitlenir.

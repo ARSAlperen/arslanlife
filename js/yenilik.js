@@ -1,6 +1,6 @@
 // Tema Motoru (100/#94) & Güncelleme Günlüğü (100/#100) — Dalga 1
-import { APP_VERSION, escapeHtml } from "./state.js?v=9.92.0";
-import { showToast, haptic, hapticAcik } from "./ui.js?v=9.92.0";
+import { APP_VERSION, escapeHtml } from "./state.js?v=9.92.1";
+import { showToast, haptic, hapticAcik } from "./ui.js?v=9.92.1";
 
 const TEMA_KEY = "arslanlife_tema_modu";
 
@@ -13,6 +13,10 @@ const TEMALAR = [
 
 // Yeni sürümde kullanıcının göreceği bir şey değiştiyse en üste bir grup ekle (AI_KURALLARI.md §5).
 const SURUM_NOTLARI = [
+  {
+    baslik: "Son Nöbet: fenercinin dönüşü (9.92.1)",
+    maddeler: ["Fenerci artık sağ çubukla dönmüyor; yüzü hep platformların olduğu yana bakıyor."]
+  },
   {
     baslik: "Son Nöbet: fenerci geri geri yürüyor (9.92)",
     maddeler: ["Fenerci artık lambanın aydınlattığı yana bakar; ters yöne giderken geri geri yürür.",
