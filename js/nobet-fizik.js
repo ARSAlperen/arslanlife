@@ -28,6 +28,7 @@ export const VINC = { en: 110, bas: { x: 500, y: 800 }, son: { x: 400, y: 700 },
 export const KIRIS = { x1: 420, x2: 550, y: 590, boy: 41 };
 export const KANCA = { x: 170, lamba: { x: 214, y: 822, s: 1.6 } };
 export const CARK = { x: 80 };
+export const PLATFORM_X = 450; // gerçek platformların (korkuluk, vinç, mandal) ortası
 
 const sinirla = (v, a, b) => Math.max(a, Math.min(b, v));
 export const vincYeri = (p) => ({ x: VINC.bas.x + (VINC.son.x - VINC.bas.x) * p, y: VINC.bas.y + (VINC.son.y - VINC.bas.y) * p });
@@ -43,16 +44,12 @@ export function lamba(f) {
 // yon: sol çubuk (x yürü, y derinlik), el: sağ çubuk. Hepsi -1..1.
 // Sağ çubuk gölge kumandasıdır: el, gölgelerin gideceği yöndür; lamba ters yöne gider.
 export function yurut(f, yon, el, dt, koprulu) {
-  // Yüzü lambanın aydınlattığı yana bakar; ters yöne yürürse geri geri gider. Elinde lamba yoksa yürüdüğü yöne döner.
-  let bakis = f.yon || 1, eller = {};
+  // Lamba elindeyken yüzü hep platformların olduğu yana bakar (ters yöne yürürse geri geri gider);
+  // çubuk onu döndürmez. Elinde lamba yoksa yürüdüğü yöne döner.
+  let bakis = f.yon || 1;
   if (f.asili) { if (Math.abs(yon.x) > 0.35) bakis = Math.sign(yon.x); }
-  else {
-    let hx = f.hx - el.x * bakis * 150 * dt;
-    const hy = f.hy + el.y * 170 * dt, sinir = f.hy > 140 ? 52 : 20;
-    // Lamba gövdeye dayanmışken itmeye devam edilirse öbür yanına geçer.
-    if (Math.abs(el.x) > 0.5 && el.x * bakis > 0 && hx < sinir) { bakis = -bakis; hx = sinir; }
-    eller = elSinirla(hx, hy);
-  }
+  else if (Math.abs(f.x - PLATFORM_X) > 30) bakis = Math.sign(PLATFORM_X - f.x);
+  const eller = f.asili ? {} : elSinirla(f.hx - el.x * bakis * 150 * dt, f.hy + el.y * 170 * dt);
   return {
     ...f,
     ...eller,
