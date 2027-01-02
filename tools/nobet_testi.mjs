@@ -40,6 +40,13 @@ const duz = ucus(false), suzen = ucus(true);
 ok(suzen.x > duz.x + 80 && suzen.sure < duz.sure + F.SUZULME + 0.1, "basılı tutunca sınırlı süre süzülüyor");
 ok(Math.abs(suzen.tepe - duz.tepe) < 1 && suzen.suz === F.SUZULME, "süzülme yükseltmiyor, yere basınca yenileniyor");
 
+// Sağ çubuk sağa itilince lamba sola, gölgeler sağa gider (iki bakış yönünde de).
+for (const bak of [1, -1]) {
+  let a = { ...F.yeniFenerci(), yon: bak, hx: 60, hy: 150 };
+  const b = F.yurut(a, { x: 0, y: 0 }, { x: 1, y: 0 }, 0.1, false);
+  ok(F.lamba(b).x < F.lamba(a).x && F.golge(330, 470, 890, F.lamba(b)).x1 > F.golge(330, 470, 890, F.lamba(a)).x1, "çubuk sağa: gölge sağa (bakış " + bak + ")");
+}
+
 // Kanca: ışık sabitlenir.
 f = yurutSure({ ...f }, { x: 1, y: 0 }, sifir, 0.3);
 ok(F.kancada(f), "fenerci kancaya ulaşıyor");

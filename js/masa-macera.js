@@ -1,10 +1,10 @@
 // Canlı macera: anlatıcısı yapay zekâ olan iki kişilik hikâye. Her sahnede herkese ayrı gizli bilgi ve ayrı seçenek gelir.
 // Kayıtlar shared.oyun içinde: "masa-mac" { o, tema, s: [{ metin, gizli: {alperen, zeynep}, secenek: {alperen: [], zeynep: []}, son }] },
 // "masa-mc-<kişi>" { o, n, v }: o sahnedeki hamle. Panel adı "oy-" ile başladığı için açıkken 5 sn'de bir tazelenir.
-import { D } from "./oyun-kap.js?v=9.90.0";
-import { panelEkle } from "./panel.js?v=9.90.0";
-import { konuMu } from "./suzgec.js?v=9.90.0";
-import { callGemini, extractJsonObject } from "./gemini.js?v=9.90.0";
+import { D } from "./oyun-kap.js?v=9.90.1";
+import { panelEkle } from "./panel.js?v=9.90.1";
+import { konuMu } from "./suzgec.js?v=9.90.1";
+import { callGemini, extractJsonObject } from "./gemini.js?v=9.90.1";
 
 const AD = { alperen: "Alperen", zeynep: "Zeynep" }, KISI = ["alperen", "zeynep"];
 export const TEMA = ["Gece kapanan bir müzede mahsur kaldınız", "Issız bir adaya düştünüz, adada bir tuhaflık var", "Uzay gemisinde uyandınız, mürettebat kayıp", "Ra ve Luna'nın yönettiği kedi şehrindesiniz", "Yılbaşı gecesi durmayan bir trende herkes bir şey saklıyor"];

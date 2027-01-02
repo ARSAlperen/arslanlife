@@ -5,10 +5,10 @@
 // - Koç Ses Testi & Tempo 3-1-1: Ayarlar menüsünde (1. sette yazıyla gösterir)
 // - Watch nabız & HRV: mevcut Vücut ekranında
 // - Canlı çift salon satırı: yalnızca ikiniz de aktifken üstte ince tek satır
-import { state, saveLocal, todayISO, escapeHtml, partnerProfileId } from "./state.js?v=9.90.0";
-import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.90.0";
-import { showToast, haptic } from "./ui.js?v=9.90.0";
-import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.90.0";
+import { state, saveLocal, todayISO, escapeHtml, partnerProfileId } from "./state.js?v=9.90.1";
+import { pushPersonalToCloud, pushSharedToCloud } from "./firebase.js?v=9.90.1";
+import { showToast, haptic } from "./ui.js?v=9.90.1";
+import { watchVerisi, nabizBantlari } from "./ios-kopru.js?v=9.90.1";
 
 const KAS_HARITA = [
   { ad: "Göğüs", saat: 48, itis: true },

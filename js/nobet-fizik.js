@@ -41,11 +41,12 @@ export function lamba(f) {
   return { x: f.x + (f.yon || 1) * f.hx * k, y: ayakY(f.z) - f.hy * k, s: 2 - 0.8 * f.z };
 }
 // yon: sol çubuk (x yürü, y derinlik), el: sağ çubuk. Hepsi -1..1.
+// Yatayda el.x gölgelerin gideceği yöndür: lamba ters yöne gider.
 export function yurut(f, yon, el, dt, koprulu) {
   const bakis = Math.abs(yon.x) > 0.35 ? Math.sign(yon.x) : f.yon || 1; // yürüdüğü yöne döner
   return {
     ...f,
-    ...(f.asili ? {} : elSinirla(f.hx + el.x * bakis * 150 * dt, f.hy - el.y * 170 * dt)),
+    ...(f.asili ? {} : elSinirla(f.hx - el.x * bakis * 150 * dt, f.hy - el.y * 170 * dt)),
     yon: bakis,
     x: sinirla(f.x + yon.x * 130 * dt, X_MIN, koprulu ? X_SAG : X_SOL),
     z: sinirla(f.z + yon.y * 0.8 * dt, 0, 1)

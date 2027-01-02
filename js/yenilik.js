@@ -1,6 +1,6 @@
 // Tema Motoru (100/#94) & Güncelleme Günlüğü (100/#100) — Dalga 1
-import { APP_VERSION, escapeHtml } from "./state.js?v=9.90.0";
-import { showToast, haptic, hapticAcik } from "./ui.js?v=9.90.0";
+import { APP_VERSION, escapeHtml } from "./state.js?v=9.90.1";
+import { showToast, haptic, hapticAcik } from "./ui.js?v=9.90.1";
 
 const TEMA_KEY = "arslanlife_tema_modu";
 
@@ -13,6 +13,10 @@ const TEMALAR = [
 
 // Yeni sürümde kullanıcının göreceği bir şey değiştiyse en üste bir grup ekle (AI_KURALLARI.md §5).
 const SURUM_NOTLARI = [
+  {
+    baslik: "Son Nöbet: lamba çubuğu (9.90.1)",
+    maddeler: ["Sağ çubuğu hangi yana itersen gölgeler o yana gider; lamba ters yöne geçer."]
+  },
   {
     baslik: "Son Nöbet: süzülen gölge (9.90)",
     maddeler: ["Zıpla'yı basılı tutunca gölge kadın kısa süre süzülür; yere basınca hakkı yenilenir."]
