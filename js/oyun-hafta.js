@@ -1,7 +1,7 @@
 // Günlere yayılan oyunlar: mama avı (hafta boyu, günde beş atış) ve dört pati (vakit buldukça birer hamle).
 // shared.oyun: "mama-<hafta % 2>-<profil>" { t: pazartesi, g: saklandığı gün, yer: "0,1,2|…", atis: "5,9" } ve tek kayıt "dortpati" { t, no, h: "3342", bas, k: { alperen, zeynep } }.
-import { zar } from "./gizem-bulmaca.js?v=9.90.1";
-import { D, YENI, dugme, karsi, skor } from "./oyun-kap.js?v=9.90.1";
+import { zar } from "./gizem-bulmaca.js?v=9.91.0";
+import { D, YENI, dugme, karsi, skor } from "./oyun-kap.js?v=9.91.0";
 
 // ---- mama avı: 7x7, üç, iki ve iki kutuluk mamalar ----
 const N = 7, BOY = [3, 2, 2], KUTU = 7, GUNLUK = 5;

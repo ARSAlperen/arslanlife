@@ -25,7 +25,7 @@ const sifir = { x: 0, y: 0 };
 
 let f = F.yeniFenerci(), g = F.yeniGolge(f.x);
 ok(!ziplar(g, 0, F.lamba(f), 0, false), "başta lamba alçak: korkuluğun gölgesine yetişilmiyor");
-f = yurutSure(f, sifir, { x: 0, y: -1 }, 1.2);
+f = yurutSure(f, sifir, { x: 0, y: 1 }, 1.2);
 ok(!!ziplar(g, 0, F.lamba(f), 0, false), "lamba kaldırılınca ilk basamağa çıkılıyor");
 let kolay = 0;
 for (let x = 60; x <= 250; x += 38) for (const z of [0.2, 0.6, 1]) {
@@ -45,6 +45,18 @@ for (const bak of [1, -1]) {
   let a = { ...F.yeniFenerci(), yon: bak, hx: 60, hy: 150 };
   const b = F.yurut(a, { x: 0, y: 0 }, { x: 1, y: 0 }, 0.1, false);
   ok(F.lamba(b).x < F.lamba(a).x && F.golge(330, 470, 890, F.lamba(b)).x1 > F.golge(330, 470, 890, F.lamba(a)).x1, "çubuk sağa: gölge sağa (bakış " + bak + ")");
+}
+
+// Sağ çubuk aşağı: lamba yükselir, gölge aşağı iner.
+{
+  const a = { ...F.yeniFenerci(), hy: 100 }, b = F.yurut(a, { x: 0, y: 0 }, { x: 0, y: 1 }, 0.1, false);
+  ok(F.basamaklar(F.lamba(b), 0)[0].y > F.basamaklar(F.lamba(a), 0)[0].y, "çubuk aşağı: gölge aşağı");
+}
+// Işık yetmeyen nesnenin gölgesine basılamaz.
+{
+  const uzak = F.basamaklar(F.lamba(F.yeniFenerci()), 0), asili = F.basamaklar(F.lamba({ asili: true }), 0);
+  ok(F.gecerli(uzak[0]) && !F.gecerli(uzak[F.VINC_NO]), "baştaki lamba yalnız korkuluğu aydınlatıyor");
+  ok(F.gecerli(asili[0]) && F.gecerli(asili[F.VINC_NO]) && F.isik(F.MANDAL, F.lamba({ asili: true })) === 1, "kancadaki lamba vinci ve mandalı da aydınlatıyor");
 }
 
 // Kanca: ışık sabitlenir.

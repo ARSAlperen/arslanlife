@@ -36,17 +36,17 @@ export const ayakY = (z) => 975 + 70 * z;
 export const olcek = (z) => 0.82 + 0.24 * z;
 export const yeniFenerci = () => ({ x: 130, z: 0.6, hx: 40, hy: 60, yon: 1, asili: false, tut: false });
 export function lamba(f) {
-  if (f.asili) return { ...KANCA.lamba };
+  if (f.asili) return { ...KANCA.lamba, asili: true };
   const k = olcek(f.z);
   return { x: f.x + (f.yon || 1) * f.hx * k, y: ayakY(f.z) - f.hy * k, s: 2 - 0.8 * f.z };
 }
 // yon: sol çubuk (x yürü, y derinlik), el: sağ çubuk. Hepsi -1..1.
-// Yatayda el.x gölgelerin gideceği yöndür: lamba ters yöne gider.
+// Sağ çubuk gölge kumandasıdır: el, gölgelerin gideceği yöndür; lamba ters yöne gider.
 export function yurut(f, yon, el, dt, koprulu) {
   const bakis = Math.abs(yon.x) > 0.35 ? Math.sign(yon.x) : f.yon || 1; // yürüdüğü yöne döner
   return {
     ...f,
-    ...(f.asili ? {} : elSinirla(f.hx - el.x * bakis * 150 * dt, f.hy - el.y * 170 * dt)),
+    ...(f.asili ? {} : elSinirla(f.hx - el.x * bakis * 150 * dt, f.hy + el.y * 170 * dt)),
     yon: bakis,
     x: sinirla(f.x + yon.x * 130 * dt, X_MIN, koprulu ? X_SAG : X_SOL),
     z: sinirla(f.z + yon.y * 0.8 * dt, 0, 1)
@@ -57,12 +57,20 @@ export const carkta = (f) => f.x < 135;
 
 export const golge = (x1, x2, y, L) => ({ x1: L.x + L.s * (x1 - L.x), x2: L.x + L.s * (x2 - L.x), y: L.y + L.s * (y - L.y) });
 export const nokta = (p, L) => ({ x: L.x + L.s * (p.x - L.x), y: L.y + L.s * (p.y - L.y) });
-export const gecerli = (g) => g.y >= 250 && g.y <= 1030 && Math.min(g.x2, EN) - Math.max(g.x1, 0) >= 80;
+// Bir nesneye lambadan ne kadar ışık vuruyor (0..1)? Gölgesi o kadar görünür; YETER'in altında basılamaz.
+// Kancadaki lamba yüksekte olduğu için daha uzağı aydınlatır.
+export const ISIK = { tam: 260, son: 370, askida: 70 }, YETER = 0.5;
+export const isik = (p, L) => sinirla((ISIK.son + (L.asili ? ISIK.askida : 0) - Math.hypot(p.x - L.x, p.y - L.y)) / (ISIK.son - ISIK.tam), 0, 1);
+export const ORTA = { korkuluk: { x: (KORKULUK.x1 + KORKULUK.x2) / 2, y: KORKULUK.y }, kiris: { x: (KIRIS.x1 + KIRIS.x2) / 2, y: KIRIS.y + KIRIS.boy / 2 } };
+export const gecerli = (g) => (g.isik ?? 1) >= YETER && g.y >= 250 && g.y <= 1030 && Math.min(g.x2, EN) - Math.max(g.x1, 0) >= 80;
 export const VINC_NO = 1;
 // Gölge'nin basabildiği gölgeler: korkuluk ve vinç sandığı. don: dondurulmuş basamak.
 export function basamaklar(L, p, don) {
   const v = vincYeri(p);
-  const b = [golge(KORKULUK.x1, KORKULUK.x2, KORKULUK.y, L), golge(v.x - VINC.en / 2, v.x + VINC.en / 2, v.y, L)];
+  const b = [
+    { ...golge(KORKULUK.x1, KORKULUK.x2, KORKULUK.y, L), isik: isik(ORTA.korkuluk, L) },
+    { ...golge(v.x - VINC.en / 2, v.x + VINC.en / 2, v.y, L), isik: isik(v, L) }
+  ];
   if (don) b[don.i] = { x1: don.x1, x2: don.x2, y: don.y };
   return b;
 }
@@ -116,11 +124,11 @@ export function adim(g, giris, dt, simdi, onceki, koprulu) {
 // Gölge'nin eli yetişiyor mu? Gerçek nesnenin gölgesine dokununca nesne de hareket eder.
 export function mandalda(g, L) {
   const m = nokta(MANDAL, L);
-  return g.vy === 0 && Math.abs(g.x - m.x) < 140 && Math.abs(g.y - 70 - m.y) < 90;
+  return isik(MANDAL, L) >= YETER && g.vy === 0 && Math.abs(g.x - m.x) < 140 && Math.abs(g.y - 70 - m.y) < 90;
 }
 export function kiriste(g, L) {
   const k = golge(KIRIS.x1, KIRIS.x2, KIRIS.y, L), boy = KIRIS.boy * L.s;
-  return g.vy === 0 && g.x > k.x1 - 80 && g.x < k.x2 + 40 && g.y - 70 > k.y - 60 && g.y - 70 < k.y + boy + 60;
+  return isik(ORTA.kiris, L) >= YETER && g.vy === 0 && g.x > k.x1 - 80 && g.x < k.x2 + 40 && g.y - 70 > k.y - 60 && g.y - 70 < k.y + boy + 60;
 }
 // Düşen gölge nereden devam eder: vinç yola çıktıysa vincin gölgesinden, yoksa fenercinin yanından.
 export function donus(f, L, p, kiris) {
